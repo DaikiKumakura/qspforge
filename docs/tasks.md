@@ -159,16 +159,16 @@ M0 状況（2026-10-05）: Windows x86-64 / R 4.5.1 で `R CMD check --no-manual
 
 | 状態 | ID | タスク | 仕様 | 依存 | 完了条件 |
 |---|---|---|---|---|---|
-| [ ] | T1-REF-01 | `tools/make-reference.R`（analytic 解 + deSolve/qspforge 二重生成、hash 記録） | 07 §7.2 | T1-SIM-01 | 生成物と hash がコミット済み |
-| [ ] | T1-REF-02 | R01–R05 reference model と test | 07 §7.2–7.3 | T1-REF-01 | e ≤ 1e-6 |
-| [ ] | T1-REF-03 | R06–R09 reference model と test | 07 §7.2–7.3 | T1-REF-01 | e ≤ 1e-6 |
-| [ ] | T1-REF-04 | R10–R13 reference model と test | 07 §7.2–7.3 | T1-REF-01 | e ≤ 1e-6、event 時刻誤差基準 |
-| [ ] | T1-REF-05 | R15 UX 受入、R16 初期化順序 | 01 §1.5, 03 §3.3 | T1-REF-01 | 合格 |
-| [ ] | T1-DOC-01 | vignettes: getting-started, model-building, units, dosing-and-events, reproducibility | 07 §7.12 | T1-REF-05 | 全 vignette build |
+| [x] | T1-REF-01 | `tools/make-reference.R`（analytic 解 + deSolve/qspforge 二重生成、hash 記録） | 07 §7.2 | T1-SIM-01 | 生成物と hash がコミット済み |
+| [x] | T1-REF-02 | R01–R05 reference model と test | 07 §7.2–7.3 | T1-REF-01 | e ≤ 1e-6 |
+| [x] | T1-REF-03 | R06–R09 reference model と test | 07 §7.2–7.3 | T1-REF-01 | e ≤ 1e-6 |
+| [x] | T1-REF-04 | R10–R13 reference model と test | 07 §7.2–7.3 | T1-REF-01 | e ≤ 1e-6、event 時刻誤差基準 |
+| [x] | T1-REF-05 | R15 UX 受入、R16 初期化順序 | 01 §1.5, 03 §3.3 | T1-REF-01 | 合格 |
+| [x] | T1-DOC-01 | vignettes: getting-started, model-building, units, dosing-and-events, reproducibility | 07 §7.12 | T1-REF-05 | 全 vignette build |
 
 **M1 完了条件**: R01–R13, R15, R16 合格、4 OS CI 緑、全 M1 機能が DoD 充足。
 
-M1 状況（2026-10-08）: 57/63 タスク完了。Windows x86-64 / R 4.5.3 で `R CMD check --no-manual` Status OK、testthat 1028 PASS。残り: T1-REF-01〜05（reference model と解析解・高精度数値解の照合）、T1-DOC-01（vignette）。CI は GitHub remote 未作成のため未実行。
+M1 状況（2026-10-08）: 63/63 タスク完了（ローカル）。Windows x86-64 / R 4.5.3 で vignette 再構築を含む `R CMD check --no-manual` Status OK、testthat 1119 PASS。reference model R01–R13, R15, R16 は全出力で誤差指標 ≤ 1e-6。**未達: 4 OS CI 緑**（GitHub remote 未作成のため CI 未実行）。この 1 条件を満たすまで M1 は「ローカル完了」扱いとし、M2 には進まない。
 
 ---
 

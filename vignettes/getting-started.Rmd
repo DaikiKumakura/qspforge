@@ -1,0 +1,85 @@
+---
+title: "Getting started with qspforge"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with qspforge}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6,
+                      fig.height = 4)
+```
+
+qspforge builds mechanistic models from a small set of familiar pieces —
+compartments, species, parameters, equations — and simulates them with the
+SUNDIALS solvers. Every quantity has a unit, and units are checked before
+anything is simulated.
+
+```{r}
+library(qspforge)
+```
+
+## A one-compartment PK model
+
+```{r}
+model <- qsp_model("PK model", time_unit = "h") |>
+  add_compartment("central", volume = 3, unit = "L") |>
+  add_species("Drug", compartment = "central", initial = 0, unit = "mg/L") |>
+  add_parameter("CL", value = 5, unit = "L/h") |>
+  add_ode(target = "Drug", rhs = "-CL / central * Drug",
+          basis = "concentration")
+model
+```
+
+In expressions, `central` is the volume of the compartment and `Drug` is
+the concentration of the species. The right-hand side has unit
+`(L/h) / L * mg/L = mg/L/h`, which matches the concentration of `Drug` per
+hour, so the model is valid:
+
+```{r}
+validate(model)
+```
+
+## Dosing and simulation
+
+Doses are kept separate from the model. Here, 100 mg is given every 24 hours,
+7 times in total:
+
+```{r}
+regimen <- dose(target = "Drug", amount = 100, unit = "mg",
+                time = 0, interval = 24, n = 7)
+result <- simulate(model, dose = regimen, end = 168, step = 0.1)
+result
+```
+
+```{r}
+plot(result)
+head(as.data.frame(result))
+```
+
+## What happened during the calculation
+
+Every result records how it was computed: solver statistics, executed
+doses and events, unit conversions, and the full provenance including a
+SHA-256 hash of the model.
+
+```{r}
+result$diagnostics$stats$steps
+head(result$diagnostics$dose_log)
+result$provenance$model_hash
+result$provenance$sundials_version
+```
+
+## Saving the model
+
+Models are stored as canonical JSON. The same model always gives the same
+file and the same hash.
+
+```{r}
+path <- tempfile(fileext = ".qsp.json")
+write_model(model, path)
+identical(qspforge:::qsp_model_hash(read_model(path)),
+          result$provenance$model_hash)
+```

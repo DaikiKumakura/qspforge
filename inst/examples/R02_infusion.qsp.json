@@ -1,0 +1,47 @@
+{
+  "compartments": {
+    "central": {
+      "label": null,
+      "unit": "L",
+      "volume": 10
+    }
+  },
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "R02 one-compartment infusion",
+  "observables": {},
+  "odes": {},
+  "parameters": {
+    "CL": {
+      "label": null,
+      "unit": "L/h",
+      "value": 2
+    }
+  },
+  "reactions": {
+    "elimination": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "CL / central * Drug",
+      "rate_basis": "concentration",
+      "reaction": "Drug ->",
+      "reverse_rate": null
+    }
+  },
+  "rules": {},
+  "schema_version": "1.0",
+  "species": {
+    "Drug": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 0,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "mg/L"
+    }
+  },
+  "states": {},
+  "time_unit": "h"
+}

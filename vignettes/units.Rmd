@@ -1,0 +1,88 @@
+---
+title: "Units"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Units}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+```{r}
+library(qspforge)
+```
+
+Dimensional analysis is always on. Every parameter, species, state,
+compartment and observable has a unit, and every expression is checked
+before simulation.
+
+## Recognised units
+
+| Kind | Units |
+|---|---|
+| mass | `kg g mg ug ng pg` |
+| substance | `mol mmol umol nmol pmol fmol` |
+| volume | `L dL mL uL` (and lengths cubed, e.g. `mm3`) |
+| length | `m cm mm` |
+| time | `s min h day week` |
+| count | `item` |
+| dimensionless | `1` |
+
+Compound units use `*`, `/` and integer powers (`^2`, or digits as in
+`mm3`); `/` is left-associative, so `L/nmol/h` means `L / (nmol * h)`.
+Units are case-sensitive and have no aliases (`mcg`, `hr` or `ml` are
+errors). Mass and amount of substance are never converted into each other.
+
+## Literal numbers
+
+Numbers in expressions are dimensionless, with two exceptions: `0` is
+compatible with any unit, and an assignment whose whole right-hand side is a
+number takes the target's unit. So `Drug > 10` is an error — define the
+threshold as a parameter:
+
+```{r}
+m <- qsp_model("threshold", time_unit = "h") |>
+  add_compartment("central", volume = 1, unit = "L") |>
+  add_species("Drug", "central", initial = 20, unit = "mg/L") |>
+  add_parameter("k", value = 0.5, unit = "1/h") |>
+  add_parameter("rate", value = 1, unit = "1/h") |>
+  add_ode("Drug", "-k * Drug", basis = "concentration") |>
+  add_event("stop", "Drug > 10", c(k = "0"))
+tryCatch(validate(m), qspforge_validation_error = function(e) {
+  e$issues[, c("message", "suggestion")]
+})
+```
+
+```{r}
+m_ok <- qsp_model("threshold", time_unit = "h") |>
+  add_compartment("central", volume = 1, unit = "L") |>
+  add_species("Drug", "central", initial = 20, unit = "mg/L") |>
+  add_parameter("k", value = 0.5, unit = "1/h") |>
+  add_parameter("C_stop", value = 10, unit = "mg/L") |>
+  add_ode("Drug", "-k * Drug", basis = "concentration") |>
+  add_event("stop", "Drug < C_stop", c(k = "0"))
+res <- simulate(m_ok, times = c(0, 1, 2, 5))
+res$diagnostics$event_log
+```
+
+## Automatic conversion between compatible units
+
+Quantities with the same dimension but different scales are converted with
+exact factors, and every conversion is recorded:
+
+```{r}
+m_conv <- m_ok |> add_observable("Drug_ng_mL", "Drug", "ng/mL")
+res <- simulate(m_conv, times = c(0, 1))
+as.data.frame(res)
+res$diagnostics$unit_conversions
+```
+
+## Species units
+
+A species' `unit` is the unit of its `initial` value: an amount unit when
+`initial_type = "amount"`, a concentration unit otherwise. The other unit is
+derived from the compartment: `nmol/L` in a `mL` compartment has amounts in
+`nmol*mL/L` (1e-3 nmol), shown as such in outputs.

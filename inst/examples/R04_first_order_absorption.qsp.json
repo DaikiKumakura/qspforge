@@ -1,0 +1,74 @@
+{
+  "compartments": {
+    "central": {
+      "label": null,
+      "unit": "L",
+      "volume": 10
+    },
+    "gut": {
+      "label": null,
+      "unit": "L",
+      "volume": 1
+    }
+  },
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "R04 first-order absorption",
+  "observables": {},
+  "odes": {},
+  "parameters": {
+    "ka": {
+      "label": null,
+      "unit": "1/h",
+      "value": 1
+    },
+    "ke": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.2
+    }
+  },
+  "reactions": {
+    "absorption": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "ka * amount(Depot)",
+      "rate_basis": "amount",
+      "reaction": "Depot -> Drug",
+      "reverse_rate": null
+    },
+    "elimination": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "ke * Drug",
+      "rate_basis": "concentration",
+      "reaction": "Drug ->",
+      "reverse_rate": null
+    }
+  },
+  "rules": {},
+  "schema_version": "1.0",
+  "species": {
+    "Depot": {
+      "boundary": false,
+      "compartment": "gut",
+      "initial": 0,
+      "initial_type": "amount",
+      "label": null,
+      "nonnegative": true,
+      "unit": "mg"
+    },
+    "Drug": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 0,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "mg/L"
+    }
+  },
+  "states": {},
+  "time_unit": "h"
+}

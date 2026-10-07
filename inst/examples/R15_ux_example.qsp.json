@@ -1,0 +1,43 @@
+{
+  "compartments": {
+    "central": {
+      "label": null,
+      "unit": "L",
+      "volume": 3
+    }
+  },
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "PK model",
+  "observables": {},
+  "odes": {
+    "Drug": {
+      "basis": "concentration",
+      "rhs": "-CL / central * Drug"
+    }
+  },
+  "parameters": {
+    "CL": {
+      "label": null,
+      "unit": "L/h",
+      "value": 5
+    }
+  },
+  "reactions": {},
+  "rules": {},
+  "schema_version": "1.0",
+  "species": {
+    "Drug": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 0,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "mg/L"
+    }
+  },
+  "states": {},
+  "time_unit": "h"
+}

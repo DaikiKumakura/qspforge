@@ -1,0 +1,70 @@
+---
+title: "Reproducibility and provenance"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Reproducibility and provenance}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+```{r}
+library(qspforge)
+model <- qsp_model("PK model", time_unit = "h") |>
+  add_compartment("central", volume = 3, unit = "L") |>
+  add_species("Drug", compartment = "central", initial = 0, unit = "mg/L") |>
+  add_parameter("CL", value = 5, unit = "L/h") |>
+  add_ode("Drug", "-CL / central * Drug", basis = "concentration")
+res <- simulate(model, dose = dose("Drug", 100, "mg"), end = 24, step = 1)
+```
+
+## Provenance
+
+Every result stores what was computed and how:
+
+```{r}
+str(res$provenance[c("qspforge_version", "model_schema_version",
+                     "model_hash", "solver", "sundials_version", "rtol",
+                     "atol", "seed", "r_version", "platform")])
+res$provenance$solver_settings
+```
+
+Running the same simulation again gives bit-identical values and the same
+provenance apart from the timestamp and the recorded call.
+
+## Model files and hashes
+
+Models are saved as canonical JSON (`.qsp.json`): keys sorted, numbers in
+their shortest exact form, LF line endings. Writing, reading and writing
+again gives identical bytes, and the model hash (SHA-256 of the RFC 8785
+canonical form, excluding `metadata`) identifies the model content.
+
+```{r}
+path <- tempfile(fileext = ".qsp.json")
+write_model(model, path)
+cat(readLines(path)[1:12], sep = "\n")
+```
+
+Metadata such as author names can be stored without changing the hash:
+
+```{r}
+model$metadata <- list(author = "Analyst", project = "demo")
+res_meta <- simulate(model, dose = dose("Drug", 100, "mg"), end = 24, step = 1)
+identical(res_meta$provenance$model_hash, res$provenance$model_hash)
+```
+
+## Diagnostics
+
+Nothing is changed silently. Small negative values of nonnegative species
+produced by the solver are set to zero and counted; values far below zero
+are errors. Unit conversions, executed doses and events, and solver
+statistics are all available:
+
+```{r}
+names(res$diagnostics)
+res$diagnostics$nonnegative_corrections
+res$diagnostics$processing
+```

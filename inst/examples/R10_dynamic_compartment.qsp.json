@@ -1,0 +1,52 @@
+{
+  "compartments": {
+    "V": {
+      "label": null,
+      "unit": "L",
+      "volume": 2
+    }
+  },
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "R10 dynamic compartment",
+  "observables": {},
+  "odes": {
+    "S": {
+      "basis": "concentration",
+      "rhs": "-k * S - S * g / V"
+    },
+    "V": {
+      "basis": null,
+      "rhs": "g"
+    }
+  },
+  "parameters": {
+    "g": {
+      "label": null,
+      "unit": "L/h",
+      "value": 0.5
+    },
+    "k": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.1
+    }
+  },
+  "reactions": {},
+  "rules": {},
+  "schema_version": "1.0",
+  "species": {
+    "S": {
+      "boundary": false,
+      "compartment": "V",
+      "initial": 10,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "mg/L"
+    }
+  },
+  "states": {},
+  "time_unit": "h"
+}

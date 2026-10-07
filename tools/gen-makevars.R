@@ -38,7 +38,14 @@ makevars <- c(
   ""
 )
 
-writeLines(makevars, file.path("src", "Makevars"), useBytes = TRUE)
-writeLines(makevars, file.path("src", "Makevars.win"), useBytes = TRUE)
+# Binary connections keep LF line endings on Windows.
+write_lf <- function(lines, path) {
+  con <- file(path, open = "wb")
+  on.exit(close(con))
+  writeLines(lines, con, sep = "
+", useBytes = TRUE)
+}
+write_lf(makevars, file.path("src", "Makevars"))
+write_lf(makevars, file.path("src", "Makevars.win"))
 message("Wrote src/Makevars and src/Makevars.win (", length(objects),
         " objects)")

@@ -1,0 +1,70 @@
+{
+  "compartments": {
+    "central": {
+      "label": null,
+      "unit": "L",
+      "volume": 1
+    }
+  },
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "R06 receptor-ligand binding",
+  "observables": {},
+  "odes": {},
+  "parameters": {
+    "koff": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.05
+    },
+    "kon": {
+      "label": null,
+      "unit": "L/nmol/h",
+      "value": 0.5
+    }
+  },
+  "reactions": {
+    "binding": {
+      "forward_rate": "kon * L * R",
+      "label": null,
+      "rate": null,
+      "rate_basis": "concentration",
+      "reaction": "L + R <-> C",
+      "reverse_rate": "koff * C"
+    }
+  },
+  "rules": {},
+  "schema_version": "1.0",
+  "species": {
+    "C": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 0,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "nmol/L"
+    },
+    "L": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 10,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "nmol/L"
+    },
+    "R": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 5,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "nmol/L"
+    }
+  },
+  "states": {},
+  "time_unit": "h"
+}

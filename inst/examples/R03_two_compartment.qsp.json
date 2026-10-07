@@ -1,0 +1,82 @@
+{
+  "compartments": {
+    "central": {
+      "label": null,
+      "unit": "L",
+      "volume": 10
+    },
+    "peripheral": {
+      "label": null,
+      "unit": "L",
+      "volume": 20
+    }
+  },
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "R03 two-compartment PK",
+  "observables": {},
+  "odes": {},
+  "parameters": {
+    "CL": {
+      "label": null,
+      "unit": "L/h",
+      "value": 2
+    },
+    "Q": {
+      "label": null,
+      "unit": "L/h",
+      "value": 3
+    }
+  },
+  "reactions": {
+    "distribution": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "Q * Drug_c",
+      "rate_basis": "amount",
+      "reaction": "Drug_c -> Drug_p",
+      "reverse_rate": null
+    },
+    "elimination": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "CL / central * Drug_c",
+      "rate_basis": "concentration",
+      "reaction": "Drug_c ->",
+      "reverse_rate": null
+    },
+    "redistribution": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "Q * Drug_p",
+      "rate_basis": "amount",
+      "reaction": "Drug_p -> Drug_c",
+      "reverse_rate": null
+    }
+  },
+  "rules": {},
+  "schema_version": "1.0",
+  "species": {
+    "Drug_c": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 0,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "mg/L"
+    },
+    "Drug_p": {
+      "boundary": false,
+      "compartment": "peripheral",
+      "initial": 0,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "mg/L"
+    }
+  },
+  "states": {},
+  "time_unit": "h"
+}

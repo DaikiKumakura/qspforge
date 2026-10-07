@@ -1,0 +1,85 @@
+{
+  "compartments": {
+    "central": {
+      "label": null,
+      "unit": "L",
+      "volume": 10
+    }
+  },
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "R11 assignment rules",
+  "observables": {
+    "Drug_ug_mL": {
+      "expression": "Drug",
+      "label": null,
+      "unit": "ug/mL"
+    }
+  },
+  "odes": {
+    "Drug": {
+      "basis": "concentration",
+      "rhs": "-kel * Drug"
+    }
+  },
+  "parameters": {
+    "WT": {
+      "label": null,
+      "unit": "kg",
+      "value": 70
+    },
+    "a": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.1
+    },
+    "dose_per_kg": {
+      "label": null,
+      "unit": "mg/kg",
+      "value": 0.5
+    },
+    "k0": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.2
+    },
+    "kel": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0
+    },
+    "total_dose": {
+      "label": null,
+      "unit": "mg",
+      "value": 0
+    }
+  },
+  "reactions": {},
+  "rules": {
+    "kel": {
+      "expression": "k0 * (1 + a * time)",
+      "target": "kel",
+      "type": "assignment"
+    },
+    "total_dose": {
+      "expression": "dose_per_kg * WT",
+      "target": "total_dose",
+      "type": "assignment"
+    }
+  },
+  "schema_version": "1.0",
+  "species": {
+    "Drug": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 5,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "mg/L"
+    }
+  },
+  "states": {},
+  "time_unit": "h"
+}

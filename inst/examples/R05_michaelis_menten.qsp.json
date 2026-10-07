@@ -1,0 +1,52 @@
+{
+  "compartments": {
+    "central": {
+      "label": null,
+      "unit": "L",
+      "volume": 10
+    }
+  },
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "R05 Michaelis-Menten elimination",
+  "observables": {},
+  "odes": {},
+  "parameters": {
+    "Km": {
+      "label": null,
+      "unit": "mg/L",
+      "value": 5
+    },
+    "Vmax": {
+      "label": null,
+      "unit": "mg/L/h",
+      "value": 2
+    }
+  },
+  "reactions": {
+    "elimination": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "Vmax * Drug / (Km + Drug)",
+      "rate_basis": "concentration",
+      "reaction": "Drug ->",
+      "reverse_rate": null
+    }
+  },
+  "rules": {},
+  "schema_version": "1.0",
+  "species": {
+    "Drug": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 0,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "mg/L"
+    }
+  },
+  "states": {},
+  "time_unit": "h"
+}

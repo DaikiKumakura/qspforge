@@ -1,0 +1,77 @@
+{
+  "compartments": {},
+  "description": null,
+  "events": {
+    "reset": {
+      "assignments": {
+        "x": "x_reset"
+      },
+      "delay": 0,
+      "persistent": true,
+      "priority": 0,
+      "trigger": "x < thr",
+      "trigger_initial_value": false,
+      "use_values_from_trigger_time": true
+    },
+    "switch": {
+      "assignments": {
+        "k": "k_late"
+      },
+      "delay": 0,
+      "persistent": true,
+      "priority": 1,
+      "trigger": "time >= t_switch",
+      "trigger_initial_value": false,
+      "use_values_from_trigger_time": true
+    }
+  },
+  "metadata": {},
+  "name": "R12 state and time events",
+  "observables": {},
+  "odes": {
+    "x": {
+      "basis": null,
+      "rhs": "-k * x"
+    }
+  },
+  "parameters": {
+    "k": {
+      "label": null,
+      "unit": "1/h",
+      "value": 1
+    },
+    "k_late": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.5
+    },
+    "t_switch": {
+      "label": null,
+      "unit": "h",
+      "value": 2.5
+    },
+    "thr": {
+      "label": null,
+      "unit": "1",
+      "value": 0.4
+    },
+    "x_reset": {
+      "label": null,
+      "unit": "1",
+      "value": 1
+    }
+  },
+  "reactions": {},
+  "rules": {},
+  "schema_version": "1.0",
+  "species": {},
+  "states": {
+    "x": {
+      "initial": 1,
+      "label": null,
+      "nonnegative": false,
+      "unit": "1"
+    }
+  },
+  "time_unit": "h"
+}

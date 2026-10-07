@@ -15,3 +15,5 @@ inst/doc
 *.tar.gz
 qspforge.Rcheck/
 .env
+vignettes/*.html
+vignettes/*.R

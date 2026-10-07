@@ -10,7 +10,7 @@
 
 ## 7.2 Reference models
 
-`inst/examples/` に `.qsp.json`、`tests/reference/` に reference 解（CSV）と生成 script を置く。
+`inst/examples/` に `.qsp.json`、`tests/testthat/reference/` に数値 reference 解（CSV）と SHA-256 manifest を置き、生成 script は `tools/make-reference.R` とする（R CMD check 時に test から読めるよう tests/testthat 配下に置く）。
 
 | # | model | reference |
 |---|---|---|
@@ -19,7 +19,7 @@
 | R03 | 2-compartment PK | analytic（bi-exponential） |
 | R04 | first-order absorption（depot + reaction） | analytic（Bateman） |
 | R05 | Michaelis–Menten elimination | analytic（Lambert W） |
-| R06 | receptor-ligand binding | 平衡値は analytic、過渡は高精度数値解 |
+| R06 | receptor-ligand binding | analytic（閉鎖系は Riccati 型で解析解をもつ。平衡条件も確認） |
 | R07 | TMDD（full） | 高精度数値解 |
 | R08 | indirect response（Type I–IV） | 高精度数値解 |
 | R09 | tumor growth inhibition（Simeoni 型） | 高精度数値解 |
@@ -31,7 +31,12 @@
 | R15 | UX 受入例（§1.5） | analytic |
 | R16 | 初期化順序（§3.3 の各段階が観測できる model） | 期待値の手計算表 |
 
-高精度数値解は deSolve `radau`（rtol = atol = 1e-13）と qspforge 自身（rtol = 1e-12）の両方で生成し、互いに 1e-9 以内で一致したものだけを採用する。生成 script は `tools/make-reference.R` に置き、生成物の SHA-256 を記録する。
+高精度数値解は次の 2 つを独立に計算し、§7.3 の指標で互いに 1e-9 以内、かつ RK4 の Richardson 誤差推定が 1e-11 以下のときだけ採用する（2026-10-08 改訂。旧案の deSolve `radau` は新規依存の追加を避けるため不採用。deSolve は将来 Suggests として追加照合に使ってよい）:
+
+1. qspforge（rtol = 1e-12, atol = 1e-14）
+2. モデル式を `tools/make-reference.R` 内に R で別途手書きし、固定刻みの古典的 RK4 を刻み h と h/2 で解いて Richardson 外挿した値（SUNDIALS にも qspforge の式処理にも依存しない）
+
+CSV には (2) の値を 17 有効桁で書き、生成物の SHA-256 を `tests/testthat/reference/MANIFEST` に記録する。
 
 ## 7.3 Numerical acceptance criteria
 

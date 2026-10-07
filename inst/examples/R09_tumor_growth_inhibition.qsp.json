@@ -1,0 +1,116 @@
+{
+  "compartments": {},
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "R09 tumor growth inhibition (Simeoni)",
+  "observables": {
+    "w": {
+      "expression": "x1 + x2 + x3 + x4",
+      "label": null,
+      "unit": "mm3"
+    }
+  },
+  "odes": {
+    "C": {
+      "basis": null,
+      "rhs": "-k * C"
+    },
+    "x1": {
+      "basis": null,
+      "rhs": "lambda0 * x1 / (1 + (lambda0 / lambda1 * wtot)^psi)^(1 / psi) - k2 * C * x1"
+    },
+    "x2": {
+      "basis": null,
+      "rhs": "k2 * C * x1 - k1 * x2"
+    },
+    "x3": {
+      "basis": null,
+      "rhs": "k1 * (x2 - x3)"
+    },
+    "x4": {
+      "basis": null,
+      "rhs": "k1 * (x3 - x4)"
+    }
+  },
+  "parameters": {
+    "k": {
+      "label": null,
+      "unit": "1/day",
+      "value": 0.5
+    },
+    "k1": {
+      "label": null,
+      "unit": "1/day",
+      "value": 0.8
+    },
+    "k2": {
+      "label": null,
+      "unit": "L/mg/day",
+      "value": 0.05
+    },
+    "lambda0": {
+      "label": null,
+      "unit": "1/day",
+      "value": 0.3
+    },
+    "lambda1": {
+      "label": null,
+      "unit": "mm3/day",
+      "value": 50
+    },
+    "psi": {
+      "label": null,
+      "unit": "1",
+      "value": 20
+    },
+    "wtot": {
+      "label": null,
+      "unit": "mm3",
+      "value": 100
+    }
+  },
+  "reactions": {},
+  "rules": {
+    "wtot": {
+      "expression": "x1 + x2 + x3 + x4",
+      "target": "wtot",
+      "type": "assignment"
+    }
+  },
+  "schema_version": "1.0",
+  "species": {},
+  "states": {
+    "C": {
+      "initial": 5,
+      "label": null,
+      "nonnegative": true,
+      "unit": "mg/L"
+    },
+    "x1": {
+      "initial": 100,
+      "label": null,
+      "nonnegative": true,
+      "unit": "mm3"
+    },
+    "x2": {
+      "initial": 0,
+      "label": null,
+      "nonnegative": true,
+      "unit": "mm3"
+    },
+    "x3": {
+      "initial": 0,
+      "label": null,
+      "nonnegative": true,
+      "unit": "mm3"
+    },
+    "x4": {
+      "initial": 0,
+      "label": null,
+      "nonnegative": true,
+      "unit": "mm3"
+    }
+  },
+  "time_unit": "day"
+}

@@ -1,0 +1,137 @@
+---
+title: "Building models"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Building models}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6,
+                      fig.height = 4)
+```
+
+```{r}
+library(qspforge)
+```
+
+There is a single model class, `qsp_model`. Components are added with
+`add_*()` functions, each returning a modified copy of the model.
+
+| Component | Function | In expressions |
+|---|---|---|
+| compartment | `add_compartment()` | its volume |
+| species | `add_species()` | its concentration; `amount(X)` for the amount |
+| state | `add_state()` | its value |
+| parameter | `add_parameter()` | its value |
+| reaction | `add_reaction()` | — |
+| ODE | `add_ode()` | — |
+| rule | `add_rule()` | — |
+| event | `add_event()` | — |
+| observable | `add_observable()` | its value (in other observables only) |
+
+IDs must be unique across the whole model and may contain only letters,
+digits and `_`.
+
+## Reactions: target-mediated drug disposition
+
+Reaction rates with the default `rate_basis = "concentration"` are in
+concentration per time; qspforge multiplies them by the compartment volume.
+
+```{r}
+tmdd <- qsp_model("TMDD", time_unit = "h") |>
+  add_compartment("central", volume = 2, unit = "L") |>
+  add_species("L", "central", initial = 0, unit = "nmol/L") |>
+  add_species("R", "central", initial = 4, unit = "nmol/L") |>
+  add_species("P", "central", initial = 0, unit = "nmol/L") |>
+  add_parameter("kon", value = 0.1, unit = "L/nmol/h") |>
+  add_parameter("koff", value = 0.01, unit = "1/h") |>
+  add_parameter("kel", value = 0.05, unit = "1/h") |>
+  add_parameter("ksyn", value = 1, unit = "nmol/L/h") |>
+  add_parameter("kdeg", value = 0.25, unit = "1/h") |>
+  add_parameter("kint", value = 0.1, unit = "1/h") |>
+  add_reaction("binding", "L + R <-> P",
+               forward_rate = "kon * L * R", reverse_rate = "koff * P") |>
+  add_reaction("elimination", "L ->", rate = "kel * L") |>
+  add_reaction("synthesis", "-> R", rate = "ksyn") |>
+  add_reaction("degradation", "R ->", rate = "kdeg * R") |>
+  add_reaction("internalization", "P ->", rate = "kint * P") |>
+  add_observable("RO", "P / (R + P)", unit = "1")
+plot(tmdd)
+```
+
+```{r}
+res <- simulate(tmdd, dose = dose("L", 100, "nmol"), end = 168, step = 1)
+plot(res, outputs = c("L", "RO"))
+```
+
+## Transfer between compartments
+
+Reactions whose participants are in different compartments need
+`rate_basis = "amount"` (rate in amount per time):
+
+```{r}
+two_cmt <- qsp_model("two-compartment", time_unit = "h") |>
+  add_compartment("central", volume = 10, unit = "L") |>
+  add_compartment("peripheral", volume = 20, unit = "L") |>
+  add_species("Drug_c", "central", initial = 0, unit = "mg/L") |>
+  add_species("Drug_p", "peripheral", initial = 0, unit = "mg/L") |>
+  add_parameter("CL", value = 2, unit = "L/h") |>
+  add_parameter("Q", value = 3, unit = "L/h") |>
+  add_reaction("elimination", "Drug_c ->", rate = "CL / central * Drug_c") |>
+  add_reaction("distribution", "Drug_c <-> Drug_p",
+               forward_rate = "Q * Drug_c", reverse_rate = "Q * Drug_p",
+               rate_basis = "amount")
+plot(simulate(two_cmt, dose = dose("Drug_c", 100, "mg"),
+              times = seq(0.5, 48, by = 0.5)),
+     log = "y")
+```
+
+## ODEs and states
+
+Quantities that are not species, such as a tumor volume, are states with
+their own ODE:
+
+```{r}
+tgi <- qsp_model("tumor growth", time_unit = "day") |>
+  add_state("Tumor", initial = 100, unit = "mm3", nonnegative = TRUE) |>
+  add_parameter("kg", value = 0.1, unit = "1/day") |>
+  add_parameter("Tmax", value = 2000, unit = "mm3") |>
+  add_ode("Tumor", "kg * Tumor * (1 - Tumor / Tmax)")
+plot(simulate(tgi, end = 60, step = 1))
+```
+
+## Rules
+
+* `initial` rules set values once at time 0 (after variants);
+* `assignment` rules hold at every time;
+* `algebraic` rules (`expression = 0`) are solved for their target with the
+  DAE solver.
+
+```{r}
+weight_based <- qsp_model("weight-based clearance", time_unit = "h") |>
+  add_compartment("central", volume = 10, unit = "L") |>
+  add_species("Drug", "central", initial = 0, unit = "mg/L") |>
+  add_parameter("WT", value = 70, unit = "kg") |>
+  add_parameter("CL_per_kg", value = 0.05, unit = "L/h/kg") |>
+  add_parameter("CL", value = 1, unit = "L/h") |>
+  add_rule("assignment", "CL", "CL_per_kg * WT") |>
+  add_ode("Drug", "-CL / central * Drug", basis = "concentration")
+res <- simulate(weight_based, dose = dose("Drug", 100, "mg"), times = 0:4,
+                outputs = c("Drug", "CL"))
+as.data.frame(res)
+```
+
+## Validation
+
+`validate()` reports every problem it finds, with the component involved.
+Checks run in three stages — structure, expressions, dependencies — and a
+later stage runs only when the earlier ones pass:
+
+```{r}
+broken <- weight_based |>
+  add_observable("Cobs", "Drug * k_missing", "mg/L") |>
+  add_observable("Camount", "Drug", "mg")
+tryCatch(validate(broken), qspforge_validation_error = function(e) e$issues)
+```

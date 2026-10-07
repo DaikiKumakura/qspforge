@@ -1,0 +1,122 @@
+{
+  "compartments": {
+    "central": {
+      "label": null,
+      "unit": "L",
+      "volume": 2
+    }
+  },
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "R07 target-mediated drug disposition",
+  "observables": {},
+  "odes": {},
+  "parameters": {
+    "kdeg": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.25
+    },
+    "kel": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.05
+    },
+    "kint": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.1
+    },
+    "koff": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.01
+    },
+    "kon": {
+      "label": null,
+      "unit": "L/nmol/h",
+      "value": 0.1
+    },
+    "ksyn": {
+      "label": null,
+      "unit": "nmol/L/h",
+      "value": 1
+    }
+  },
+  "reactions": {
+    "binding": {
+      "forward_rate": "kon * L * R",
+      "label": null,
+      "rate": null,
+      "rate_basis": "concentration",
+      "reaction": "L + R <-> P",
+      "reverse_rate": "koff * P"
+    },
+    "degradation": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "kdeg * R",
+      "rate_basis": "concentration",
+      "reaction": "R ->",
+      "reverse_rate": null
+    },
+    "elimination": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "kel * L",
+      "rate_basis": "concentration",
+      "reaction": "L ->",
+      "reverse_rate": null
+    },
+    "internalization": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "kint * P",
+      "rate_basis": "concentration",
+      "reaction": "P ->",
+      "reverse_rate": null
+    },
+    "synthesis": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "ksyn",
+      "rate_basis": "concentration",
+      "reaction": "-> R",
+      "reverse_rate": null
+    }
+  },
+  "rules": {},
+  "schema_version": "1.0",
+  "species": {
+    "L": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 0,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "nmol/L"
+    },
+    "P": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 0,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "nmol/L"
+    },
+    "R": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 4,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "nmol/L"
+    }
+  },
+  "states": {},
+  "time_unit": "h"
+}

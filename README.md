@@ -2,8 +2,10 @@
 
 Quantitative Systems Pharmacology modeling and simulation in R.
 
-> **Status: early development (milestone M0, package foundation).**
-> No user-facing modeling functions are available yet.
+> **Status: early development (milestone M1, deterministic modeling core).**
+> Model building, unit checking, validation, deterministic simulation and
+> model files are available. Fitting, sensitivity analysis, population
+> simulation, SBML and the GUI are planned (see `docs/tasks.md`).
 
 qspforge aims to provide a single, open environment for QSP, PBPK and PK/PD
 work — model building, deterministic and stochastic simulation, parameter

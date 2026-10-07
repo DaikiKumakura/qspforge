@@ -1,0 +1,88 @@
+{
+  "compartments": {
+    "central": {
+      "label": null,
+      "unit": "L",
+      "volume": 2
+    }
+  },
+  "description": null,
+  "events": {
+    "record": {
+      "assignments": {
+        "E": "amount(S)"
+      },
+      "delay": 0,
+      "persistent": true,
+      "priority": 0,
+      "trigger": "time >= t_zero",
+      "trigger_initial_value": false,
+      "use_values_from_trigger_time": true
+    }
+  },
+  "metadata": {},
+  "name": "R16 initialisation order",
+  "observables": {},
+  "odes": {},
+  "parameters": {
+    "S_double": {
+      "label": null,
+      "unit": "mg/L",
+      "value": 0
+    },
+    "p": {
+      "label": null,
+      "unit": "mg",
+      "value": 1
+    },
+    "q": {
+      "label": null,
+      "unit": "mg",
+      "value": 0
+    },
+    "t_zero": {
+      "label": null,
+      "unit": "h",
+      "value": 0
+    }
+  },
+  "reactions": {},
+  "rules": {
+    "S": {
+      "expression": "q",
+      "target": "amount(S)",
+      "type": "initial"
+    },
+    "S_double": {
+      "expression": "2 * S",
+      "target": "S_double",
+      "type": "assignment"
+    },
+    "q": {
+      "expression": "10 * p",
+      "target": "q",
+      "type": "initial"
+    }
+  },
+  "schema_version": "1.0",
+  "species": {
+    "S": {
+      "boundary": false,
+      "compartment": "central",
+      "initial": 1,
+      "initial_type": "concentration",
+      "label": null,
+      "nonnegative": true,
+      "unit": "mg/L"
+    }
+  },
+  "states": {
+    "E": {
+      "initial": 0,
+      "label": null,
+      "nonnegative": false,
+      "unit": "mg"
+    }
+  },
+  "time_unit": "h"
+}

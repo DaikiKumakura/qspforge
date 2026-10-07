@@ -1,5 +1,27 @@
 # qspforge 0.0.0.9000
 
+## Milestone 1: deterministic modeling core
+
+* Model construction: `qsp_model()`, `add_compartment()`, `add_species()`,
+  `add_state()`, `add_parameter()`, `add_reaction()`, `add_ode()`,
+  `add_rule()`, `add_event()`, `add_observable()`; `print()`, `summary()`,
+  `as.data.frame()` and a reaction-network `plot()`.
+* Always-on dimensional analysis with exact unit conversion factors.
+* Expression language with its own parser, type and unit checker, exact
+  optimisation (constant folding, common subexpressions) and symbolic
+  derivatives for analytic Jacobians.
+* `dose()` (bolus, infusion, repeated, lag, bioavailability) and `variant()`.
+* `validate()` reporting all issues of a stage at once.
+* `simulate()` with CVODES (BDF/Adams) and IDAS: events with priorities,
+  delays and cascades, initial/assignment/algebraic rules, dynamic
+  compartments, nonnegative corrections, diagnostics and full provenance.
+* Canonical `.qsp.json` model files (`write_model()`, `read_model()`) and a
+  SHA-256 model content hash.
+* Reference models R01-R13, R15, R16 in `inst/examples` with analytic or
+  independently computed reference solutions.
+* Vignettes: getting started, model building, units, dosing and events,
+  reproducibility.
+
 ## Milestone 0: package foundation
 
 * Package skeleton (R >= 4.4.0, C++17, cpp11 bindings), Apache-2.0 licence.

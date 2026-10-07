@@ -1,0 +1,66 @@
+{
+  "compartments": {},
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "R13 differential-algebraic model",
+  "observables": {
+    "u_obs": {
+      "expression": "u",
+      "label": null,
+      "unit": "1"
+    },
+    "w_obs": {
+      "expression": "w",
+      "label": null,
+      "unit": "1"
+    }
+  },
+  "odes": {
+    "y": {
+      "basis": null,
+      "rhs": "-k * w"
+    }
+  },
+  "parameters": {
+    "k": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.7
+    },
+    "u": {
+      "label": null,
+      "unit": "1",
+      "value": 0.5
+    },
+    "w": {
+      "label": null,
+      "unit": "1",
+      "value": 0.9
+    }
+  },
+  "reactions": {},
+  "rules": {
+    "u": {
+      "expression": "u - y^2",
+      "target": "u",
+      "type": "algebraic"
+    },
+    "w": {
+      "expression": "w - y",
+      "target": "w",
+      "type": "algebraic"
+    }
+  },
+  "schema_version": "1.0",
+  "species": {},
+  "states": {
+    "y": {
+      "initial": 1,
+      "label": null,
+      "nonnegative": false,
+      "unit": "1"
+    }
+  },
+  "time_unit": "h"
+}

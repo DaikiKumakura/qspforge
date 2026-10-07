@@ -1,0 +1,85 @@
+---
+title: "Dosing, variants and events"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Dosing, variants and events}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6,
+                      fig.height = 4)
+```
+
+```{r}
+library(qspforge)
+pk <- qsp_model("PK", time_unit = "h") |>
+  add_compartment("gut", volume = 1, unit = "L") |>
+  add_compartment("central", volume = 10, unit = "L") |>
+  add_species("Depot", "gut", initial = 0, unit = "mg",
+              initial_type = "amount") |>
+  add_species("Drug", "central", initial = 0, unit = "mg/L") |>
+  add_parameter("ka", value = 1, unit = "1/h") |>
+  add_parameter("CL", value = 2, unit = "L/h") |>
+  add_reaction("absorption", "Depot -> Drug", rate = "ka * amount(Depot)",
+               rate_basis = "amount") |>
+  add_reaction("elimination", "Drug ->", rate = "CL / central * Drug")
+```
+
+## Doses
+
+* bolus: `dose(target, amount, unit, time)`;
+* infusion: add `rate` or `duration` (not both);
+* repeated dosing: `interval` and `n`, the **total** number of doses;
+* `lag` and `bioavailability` apply to every dose.
+
+First-order absorption is modelled with a depot species and a reaction, as
+above, not as a dose type.
+
+```{r}
+oral <- dose("Depot", amount = 200, unit = "mg", interval = 12, n = 6,
+             bioavailability = 0.8, lag = 0.5)
+as.data.frame(oral)
+iv <- dose("Drug", amount = 100, unit = "mg", time = 72, duration = 2)
+res <- simulate(pk, dose = list(oral, iv), end = 96, step = 0.25)
+plot(res, outputs = "Drug")
+```
+
+Outputs at a dose time show the value just after the dose.
+
+## Variants
+
+Variants change parameter values, initial values or volumes for one
+simulation without modifying the model. Several variants are applied left to
+right; the last value wins.
+
+```{r}
+slow <- variant(parameters = c(CL = 1))
+bigger <- variant(compartments = c(central = 20))
+res2 <- simulate(pk, dose = oral, end = 72, step = 0.5,
+                 variant = list(slow, bigger))
+res2$provenance$parameter_values[["CL"]]
+```
+
+## Events
+
+An event fires when its trigger changes from false to true; all its
+assignments are applied at once. `==` and `!=` are not allowed in triggers.
+
+```{r}
+pkpd <- pk |>
+  add_parameter("C_rescue", value = 1, unit = "mg/L") |>
+  add_parameter("rescue_amount", value = 50, unit = "mg") |>
+  add_event("rescue", "Drug < C_rescue && time > t_first",
+            c("amount(Drug)" = "amount(Drug) + rescue_amount")) |>
+  add_parameter("t_first", value = 24, unit = "h")
+res3 <- simulate(pkpd, dose = dose("Depot", 200, "mg"), end = 72, step = 0.25)
+res3$diagnostics$event_log
+plot(res3, outputs = "Drug")
+```
+
+Events at the same time run by decreasing `priority`; two events with the
+same priority must not assign the same target. `delay` postpones execution,
+using the values computed when the trigger fired. More than 1000 events at
+one time point is an error.
