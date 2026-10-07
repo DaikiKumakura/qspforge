@@ -1,0 +1,10 @@
+SUNDIALS 7.9.0
+Source: https://github.com/LLNL/sundials/releases/download/
+        v7.9.0/sundials-7.9.0.tar.gz
+SHA-256: 13f898a27b48fe3449483f9e438a800ed545abf93bc2e2ceec2d1e00ae8db5ef
+Modules: core, CVODES, IDAS, KINSOL, nvector/serial,
+         sunmatrix/dense, sunmatrix/band, sunmatrix/sparse,
+         sunlinsol/dense, sunlinsol/band,
+         sunnonlinsol/newton, sunnonlinsol/fixedpoint
+Excluded sources: cvodes_bandpre.c, cvodes_bbdpre.c, idas_bbdpre.c, kinsol_bbdpre.c
+Files in this directory are unmodified copies of the release.

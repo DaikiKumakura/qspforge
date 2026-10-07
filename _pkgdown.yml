@@ -1,0 +1,4 @@
+url: ~
+destination: pkgdown-site
+template:
+  bootstrap: 5

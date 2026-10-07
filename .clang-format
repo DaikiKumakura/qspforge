@@ -1,0 +1,6 @@
+BasedOnStyle: Google
+Standard: c++17
+ColumnLimit: 80
+IndentWidth: 2
+DerivePointerAlignment: false
+PointerAlignment: Left

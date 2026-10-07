@@ -1,0 +1,17 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+src/*.o
+src/*.so
+src/*.dll
+src/**/*.o
+src/**/*.so
+src/**/*.dll
+src/**/*.a
+pkgdown-site/
+inst/doc
+*.tar.gz
+qspforge.Rcheck/
+.env

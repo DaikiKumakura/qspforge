@@ -1,0 +1,54 @@
+# R CMD check on the supported platforms (spec 07 §7.7).
+# Windows x86-64, Linux x86-64, macOS arm64, macOS x86-64 x R release / 4.4.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+name: R-CMD-check
+
+permissions: read-all
+
+jobs:
+  R-CMD-check:
+    runs-on: ${{ matrix.config.os }}
+
+    name: ${{ matrix.config.os }} (R ${{ matrix.config.r }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {os: windows-latest, r: 'release'}
+          - {os: windows-latest, r: '4.4'}
+          - {os: ubuntu-latest,  r: 'release'}
+          - {os: ubuntu-latest,  r: '4.4'}
+          - {os: macos-latest,   r: 'release'}  # arm64
+          - {os: macos-latest,   r: '4.4'}      # arm64
+          - {os: macos-13,       r: 'release'}  # x86-64
+          - {os: macos-13,       r: '4.4'}      # x86-64
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          error-on: '"note"'
+          build_args: 'c("--no-manual")'
+          args: 'c("--no-manual")'

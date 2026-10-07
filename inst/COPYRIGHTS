@@ -1,0 +1,31 @@
+qspforge
+========
+
+Copyright (c) 2026 Daiki Kumakura.
+Licensed under the Apache License, Version 2.0 (see LICENSE.md in the source
+repository, or https://www.apache.org/licenses/LICENSE-2.0).
+
+qspforge is open-source software that does not require a proprietary
+commercial licence.
+
+
+Bundled third-party code
+------------------------
+
+SUNDIALS 7.9.0 (src/vendor/sundials/)
+  Copyright (c) 2025-2026, Lawrence Livermore National Security, University
+  of Maryland Baltimore County, and the SUNDIALS contributors.
+  Copyright (c) 2013-2025, Lawrence Livermore National Security and Southern
+  Methodist University.
+  Copyright (c) 2002-2013, Lawrence Livermore National Security.
+  Licence: BSD 3-Clause. The full licence text and notice are retained in
+  src/vendor/sundials/LICENSE and src/vendor/sundials/NOTICE.
+  Only the modules listed in src/vendor/sundials/VERSION are included; the
+  files are unmodified. Build configuration headers written for qspforge are
+  in src/sundials-config/.
+
+
+Optional packages (not bundled; used only when installed by the user)
+---------------------------------------------------------------------
+
+None in this version.

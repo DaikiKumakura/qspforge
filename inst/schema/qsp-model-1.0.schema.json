@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/DaikiKumakura/qspforge/inst/schema/qsp-model-1.0.schema.json",
+  "title": "QSPForge model, schema version 1.0",
+  "description": "Native QSPForge model file (.qsp.json). Structural schema; semantic rules (units, references, expressions) are checked by qspforge::validate().",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "name", "description", "time_unit", "compartments", "species", "states", "parameters", "reactions", "odes", "rules", "events", "observables", "metadata"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": ["string", "null"] },
+    "time_unit": { "type": "string", "minLength": 1 },
+    "compartments": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/compartment" }
+    },
+    "species": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/species" }
+    },
+    "states": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/state" }
+    },
+    "parameters": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/parameter" }
+    },
+    "reactions": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/reaction" }
+    },
+    "odes": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/ode" }
+    },
+    "rules": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/rule" }
+    },
+    "events": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/event" }
+    },
+    "observables": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/observable" }
+    },
+    "metadata": { "type": "object" }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+    "target": { "type": "string", "pattern": "^([A-Za-z_][A-Za-z0-9_]*|amount\\([A-Za-z_][A-Za-z0-9_]*\\))$" },
+    "label": { "type": ["string", "null"] },
+    "unit": { "type": "string", "minLength": 1 },
+    "expression": { "type": "string", "minLength": 1 },
+    "compartment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["volume", "unit", "label"],
+      "properties": {
+        "volume": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": { "$ref": "#/$defs/unit" },
+        "label": { "$ref": "#/$defs/label" }
+      }
+    },
+    "species": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["compartment", "initial", "unit", "initial_type", "nonnegative", "boundary", "label"],
+      "properties": {
+        "compartment": { "$ref": "#/$defs/id" },
+        "initial": { "type": "number" },
+        "unit": { "$ref": "#/$defs/unit" },
+        "initial_type": { "enum": ["concentration", "amount"] },
+        "nonnegative": { "type": "boolean" },
+        "boundary": { "type": "boolean" },
+        "label": { "$ref": "#/$defs/label" }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["initial", "unit", "nonnegative", "label"],
+      "properties": {
+        "initial": { "type": "number" },
+        "unit": { "$ref": "#/$defs/unit" },
+        "nonnegative": { "type": "boolean" },
+        "label": { "$ref": "#/$defs/label" }
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "label"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "$ref": "#/$defs/unit" },
+        "label": { "$ref": "#/$defs/label" }
+      }
+    },
+    "reaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reaction", "rate", "forward_rate", "reverse_rate", "rate_basis", "label"],
+      "properties": {
+        "reaction": { "type": "string", "minLength": 1 },
+        "rate": { "type": ["string", "null"] },
+        "forward_rate": { "type": ["string", "null"] },
+        "reverse_rate": { "type": ["string", "null"] },
+        "rate_basis": { "enum": ["concentration", "amount"] },
+        "label": { "$ref": "#/$defs/label" }
+      }
+    },
+    "ode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rhs", "basis"],
+      "properties": {
+        "rhs": { "$ref": "#/$defs/expression" },
+        "basis": { "enum": ["concentration", "amount", null] }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target", "expression"],
+      "properties": {
+        "type": { "enum": ["initial", "assignment", "algebraic"] },
+        "target": { "$ref": "#/$defs/target" },
+        "expression": { "$ref": "#/$defs/expression" }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trigger", "assignments", "delay", "priority", "trigger_initial_value", "persistent", "use_values_from_trigger_time"],
+      "properties": {
+        "trigger": { "$ref": "#/$defs/expression" },
+        "assignments": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/target" },
+          "additionalProperties": { "$ref": "#/$defs/expression" }
+        },
+        "delay": { "type": "number", "minimum": 0 },
+        "priority": { "type": "number" },
+        "trigger_initial_value": { "type": "boolean" },
+        "persistent": { "type": "boolean" },
+        "use_values_from_trigger_time": { "type": "boolean" }
+      }
+    },
+    "observable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expression", "unit", "label"],
+      "properties": {
+        "expression": { "$ref": "#/$defs/expression" },
+        "unit": { "$ref": "#/$defs/unit" },
+        "label": { "$ref": "#/$defs/label" }
+      }
+    }
+  }
+}

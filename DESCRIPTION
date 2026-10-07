@@ -1,0 +1,37 @@
+Package: qspforge
+Title: Quantitative Systems Pharmacology Modeling and Simulation
+Version: 0.0.0.9000
+Authors@R:
+    person("Daiki", "Kumakura", , "kmkr.daiki@gmail.com", role = c("aut", "cre", "cph"))
+Description: An open computational environment for quantitative systems
+    pharmacology (QSP), physiologically based pharmacokinetic (PBPK) and
+    pharmacokinetic/pharmacodynamic (PK/PD) modeling. Provides a single
+    model object with compartments, species, states, parameters,
+    reactions, equations, rules, events and observables; explicit
+    dimensional analysis; dosing and variants; deterministic and
+    stochastic simulation built on the SUNDIALS solver suite; parameter
+    estimation; sensitivity analysis; population simulation; and full
+    calculation provenance.
+License: Apache License (== 2.0)
+Copyright: See the file inst/COPYRIGHTS for the copyright holders of
+    bundled third-party code (SUNDIALS).
+URL: https://github.com/DaikiKumakura/qspforge
+BugReports: https://github.com/DaikiKumakura/qspforge/issues
+Depends:
+    R (>= 4.4.0)
+Imports:
+    graphics,
+    jsonlite,
+    stats,
+    utils
+LinkingTo:
+    cpp11
+Suggests:
+    grDevices,
+    testthat (>= 3.0.0),
+    withr
+Config/testthat/edition: 3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+SystemRequirements: C++17

@@ -1,0 +1,6 @@
+# Keep LF line endings everywhere (R CMD check requires LF in sources and
+# Makefiles; model files are byte-for-byte deterministic).
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.gz binary

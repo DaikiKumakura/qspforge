@@ -1,0 +1,34 @@
+# AddressSanitizer + UndefinedBehaviorSanitizer (spec 07 §7.7), nightly.
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+name: sanitizers
+
+permissions: read-all
+
+jobs:
+  asan-ubsan:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/r-hub/containers/clang-asan:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          Rscript -e 'install.packages(c("cpp11", "testthat", "withr"), repos = "https://cloud.r-project.org")'
+
+      - name: Build and check
+        run: |
+          R CMD build --no-manual .
+          R CMD check --no-manual qspforge_*.tar.gz
+        env:
+          _R_CHECK_FORCE_SUGGESTS_: false
+
+      - name: Fail on sanitizer reports
+        run: |
+          if grep -rE "runtime error|ERROR: AddressSanitizer" qspforge.Rcheck; then
+            exit 1
+          fi

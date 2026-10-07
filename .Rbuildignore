@@ -1,0 +1,17 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.github$
+^\.claude$
+^CLAUDE\.md$
+^CONTRIBUTING\.md$
+^LICENSE\.md$
+^docs$
+^tools$
+^_pkgdown\.yml$
+^pkgdown$
+^pkgdown-site$
+^air\.toml$
+^\.clang-format$
+^\.gitignore$
+^codecov\.yml$
+^tests/sbml-test-suite$
