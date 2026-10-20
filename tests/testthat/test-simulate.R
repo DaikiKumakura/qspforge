@@ -40,8 +40,9 @@ test_that("times and end/step are exclusive and seq() based", {
 test_that("other arguments are validated", {
   m <- pk()
   expect_error(simulate(m, times = 1, solver = "lsoda"), class = "qspforge_error")
+  # pk() has an ODE, which stochastic solvers do not accept
   expect_error(simulate(m, times = 1, solver = "ssa"),
-               class = "qspforge_backend_error")
+               class = "qspforge_validation_error")
   expect_error(simulate(m, times = 1, backend = "rxode2"),
                class = "qspforge_backend_error")
   expect_error(simulate(m, times = 1, backend = "deSolve"),

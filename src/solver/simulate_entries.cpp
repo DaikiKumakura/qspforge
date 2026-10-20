@@ -7,6 +7,7 @@
 #include "model/spec.h"
 #include "native.h"
 #include "solver/simulator.h"
+#include "solver/stochastic.h"
 
 namespace {
 
@@ -24,6 +25,8 @@ cpp11::writable::doubles named_doubles(const std::vector<double>& values,
   out.names() = nm;
   return out;
 }
+
+SEXP result_to_sexp(const qspforge::SimulationResult& res);
 
 }  // namespace
 
@@ -118,9 +121,33 @@ SEXP qspforge_simulate_(SEXP spec_, SEXP options_) {
     cpp11::doubles times(options["times"]);
     for (R_xlen_t i = 0; i < times.size(); ++i) opt.times.push_back(times[i]);
 
-    const qspforge::SimulationResult res =
-        qspforge::simulate_model(model, spec, opt);
+    return result_to_sexp(qspforge::simulate_model(model, spec, opt));
+  });
+}
 
+// options: list(method, seed, subject, times, optimize)
+SEXP qspforge_simulate_stochastic_(SEXP spec_, SEXP options_) {
+  return qspforge::guard([&]() -> SEXP {
+    const qspforge::ModelSpec spec = qspforge::model_spec_from_r(spec_);
+    cpp11::list options(options_);
+    const qspforge::CompiledModel model(
+        spec, cpp11::as_cpp<bool>(options["optimize"]));
+    qspforge::StochasticOptions opt;
+    opt.method = cpp11::as_cpp<std::string>(options["method"]);
+    opt.seed = static_cast<std::uint32_t>(cpp11::as_cpp<double>(options["seed"]));
+    opt.subject =
+        static_cast<std::uint32_t>(cpp11::as_cpp<double>(options["subject"]));
+    cpp11::doubles times(options["times"]);
+    for (R_xlen_t i = 0; i < times.size(); ++i) opt.times.push_back(times[i]);
+    return result_to_sexp(qspforge::simulate_stochastic(model, spec, opt));
+  });
+}
+
+}  // extern "C"
+
+namespace {
+SEXP result_to_sexp(const qspforge::SimulationResult& res) {
+    using namespace cpp11::literals;
     const R_xlen_t n_t = static_cast<R_xlen_t>(res.times.size());
     const R_xlen_t n_o = static_cast<R_xlen_t>(res.output_names.size());
     cpp11::writable::doubles_matrix<> values(n_t, n_o);
@@ -203,7 +230,35 @@ SEXP qspforge_simulate_(SEXP spec_, SEXP options_) {
          "initial_values"_nm =
              named_doubles(res.initial_values, res.initial_names),
          "parameter_values"_nm =
-             named_doubles(res.parameter_values, res.parameter_names)});
+             named_doubles(res.parameter_values, res.parameter_names),
+         "stochastic"_nm = cpp11::writable::list(
+             {"reactions"_nm = cpp11::as_sexp(
+                  static_cast<double>(res.stochastic.reactions)),
+              "ssa_steps"_nm = cpp11::as_sexp(
+                  static_cast<double>(res.stochastic.ssa_steps)),
+              "leaps"_nm =
+                  cpp11::as_sexp(static_cast<double>(res.stochastic.leaps)),
+              "rejected_leaps"_nm = cpp11::as_sexp(
+                  static_cast<double>(res.stochastic.rejected_leaps)),
+              "random_draws"_nm =
+                  cpp11::as_sexp(res.stochastic.random_draws)})});
+}
+}  // namespace
+
+extern "C" {
+
+// Test hook: n Poisson variates with the given mean from the stochastic
+// stream (seed, subject).
+SEXP qspforge_poisson_(SEXP seed_, SEXP subject_, SEXP mean_, SEXP n_) {
+  return qspforge::guard([&]() -> SEXP {
+    qspforge::RandomStream rng(
+        static_cast<std::uint32_t>(cpp11::as_cpp<double>(seed_)),
+        static_cast<std::uint32_t>(cpp11::as_cpp<double>(subject_)));
+    const double mean = cpp11::as_cpp<double>(mean_);
+    const R_xlen_t n = static_cast<R_xlen_t>(cpp11::as_cpp<double>(n_));
+    cpp11::writable::doubles out(n);
+    for (R_xlen_t i = 0; i < n; ++i) out[i] = rng.poisson(mean);
+    return out;
   });
 }
 

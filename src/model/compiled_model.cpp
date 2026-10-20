@@ -126,6 +126,19 @@ CompiledModel::CompiledModel(const ModelSpec& spec, bool optimize)
   roots_ = Tape(graph_, root_nodes, statics);
   events_ = Tape(graph_, event_outputs, statics);
 
+  std::vector<int> prop_jac_outputs;
+  for (int c = 0; c < static_cast<int>(channel_nodes_.size()); ++c) {
+    for (int slot : graph_.slots_used(channel_nodes_[c])) {
+      if (slot < 1 || slot > n_y()) continue;
+      const int d = graph_.derivative(channel_nodes_[c], slot);
+      if (graph_.is_constant(d, 0.0)) continue;
+      propensity_jacobian_pattern_.emplace_back(c, slot - 1);
+      prop_jac_outputs.push_back(d);
+    }
+  }
+  propensities_ = Tape(graph_, channel_nodes_, statics);
+  propensity_jacobian_ = Tape(graph_, prop_jac_outputs, statics);
+
   build_initial();
 }
 
@@ -297,17 +310,46 @@ int CompiledModel::rule_node(const std::string& id) {
 
 void CompiledModel::build_reactions() {
   for (const auto& r : spec_.reactions) {
-    int rate = lower(r.forward, r.expected, false, false,
-                     "the rate of reaction '" + r.id + "'");
+    const bool by_volume = r.basis == "concentration";
+    auto amount_rate = [&](int rate) {
+      return by_volume ? graph_.binary(Op::kMul, rate, volume_node(r.compartment))
+                       : rate;
+    };
+    const int forward = lower(r.forward, r.expected, false, false,
+                              "the rate of reaction '" + r.id + "'");
+    int rate = forward;
+    int reverse = -1;
     if (!r.reverse.empty()) {
-      const int reverse = lower(r.reverse, r.expected, false, false,
-                                "the reverse rate of reaction '" + r.id + "'");
-      rate = graph_.binary(Op::kSub, rate, reverse);
+      reverse = lower(r.reverse, r.expected, false, false,
+                      "the reverse rate of reaction '" + r.id + "'");
+      rate = graph_.binary(Op::kSub, forward, reverse);
     }
-    if (r.basis == "concentration") {
-      rate = graph_.binary(Op::kMul, rate, volume_node(r.compartment));
+    reaction_rate_nodes_.push_back(amount_rate(rate));
+
+    // Stochastic channels (boundary species do not change).
+    for (int direction = 0; direction < (reverse >= 0 ? 2 : 1); ++direction) {
+      ReactionChannel channel;
+      channel.reaction = r.id;
+      channel.reverse = direction == 1;
+      const double sign = direction == 0 ? 1.0 : -1.0;
+      for (const auto& st : r.stoichiometry) {
+        const int yi = y_index_of(st.species);
+        const double from = direction == 0 ? st.reactant : st.product;
+        if (from > 0 && yi >= 0) {
+          channel.reactants.emplace_back(yi, from);
+          channel.order += from;
+        }
+        if (st.coefficient == 0.0 || yi < 0) continue;
+        if (species_of_.at(st.species)->boundary) continue;
+        channel.change.emplace_back(yi, sign * st.coefficient * st.factor);
+      }
+      const int node = amount_rate(direction == 0 ? forward : reverse);
+      for (int slot : graph_.slots_used(node)) {
+        if (slot == 0) channel.depends_on_time = true;
+      }
+      channel_nodes_.push_back(node);
+      channels_.push_back(channel);
     }
-    reaction_rate_nodes_.push_back(rate);
   }
 }
 

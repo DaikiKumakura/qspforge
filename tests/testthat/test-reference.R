@@ -39,7 +39,7 @@ lambert_w <- function(x) {
 test_that("every reference model file is valid and round-trips", {
   dir <- system.file("examples", package = "qspforge")
   files <- list.files(dir, pattern = "\\.qsp\\.json$", full.names = TRUE)
-  expect_length(files, 15)
+  expect_length(files, 16)
   for (f in files) {
     m <- read_model(f)
     expect_identical(validate(m), m)
@@ -268,4 +268,23 @@ test_that("R16 time-0 initialisation follows the documented order", {
   # A variant may not set a target of an initial rule (spec D-031).
   expect_error(simulate(m, times = 0, variant = variant(parameters = c(q = 1))),
                class = "qspforge_validation_error")
+})
+
+test_that("R14 stochastic birth-death matches the theoretical distribution", {
+  # With X(0) = 0, X(t) is Poisson with mean (kb/kd) (1 - exp(-kd t)).
+  # Fixed seeds make this test deterministic; the bound is a 99.9%
+  # z-interval with Bonferroni correction over the time points.
+  m <- reference_model("R14_birth_death")
+  times <- c(5, 20, 50)
+  n <- 400
+  vals <- vapply(seq_len(n), function(s) {
+    simulate(m, times = times, solver = "ssa", seed = s,
+             outputs = "amount(X)")$values[, 1]
+  }, numeric(length(times)))
+  mean_theory <- 100 * (1 - exp(-0.1 * times))
+  z <- (rowMeans(vals) - mean_theory) / sqrt(mean_theory / n)
+  expect_true(all(abs(z) < stats::qnorm(1 - 0.001 / (2 * length(times)))))
+  # Variance of a Poisson variable equals its mean.
+  ratio <- apply(vals, 1, stats::var) / mean_theory
+  expect_true(all(abs(ratio - 1) < 0.25))
 })

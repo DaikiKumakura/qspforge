@@ -90,9 +90,11 @@ ModelSpec model_spec_from_r(SEXP spec_) {
     cpp11::strings sp(sto["species"]);
     cpp11::doubles coef(sto["coefficient"]);
     cpp11::doubles factor(sto["factor"]);
+    cpp11::doubles reactant(sto["reactant"]);
+    cpp11::doubles product(sto["product"]);
     for (R_xlen_t j = 0; j < sp.size(); ++j) {
       reaction.stoichiometry.push_back(
-          {std::string(sp[j]), coef[j], factor[j]});
+          {std::string(sp[j]), coef[j], factor[j], reactant[j], product[j]});
     }
     out.reactions.push_back(reaction);
   }

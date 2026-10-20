@@ -220,6 +220,16 @@ timestamp と call は再現性比較から除外する項目として明記す�
 
 propensity a_j は rate 式をそのまま amount/time に換算した値（`rate_basis = "concentration"` は × V、`"amount"` はそのまま）。SBML Test Suite の慣例どおり、mass-action の組合せ補正は自動で行わない（ユーザーの rate 式が propensity そのもの）。`a_j < 0` または非有限は `qspforge_solver_error`。
 
+### 3.12.2a チャネルと propensity の追加規則（2026-10-08 確定）
+
+- 可逆 reaction（`<->`）は順方向（forward_rate、stoichiometry そのまま）と逆方向（reverse_rate、stoichiometry 符号反転）の 2 チャネルに分ける。
+- propensity が `time` に（直接または assignment rule 経由で）依存する model は validation error（Gillespie 法は event 間で propensity が一定であることを前提とするため）。parameter の event による変更は区分一定なので可。
+- 各チャネルの「次数」は reactant の係数の和とし、tau 選択（§3.12.4）の highest order of reaction（HOR）の計算に用いる。
+- event の比較（leaf）は、状態が離散的に跳ぶため、反応・leap のたびに書かれた比較どおりに直接評価する（時刻 leaf は §3.5.1 と同じく閾値で切り替わる）。event は各反応（SSA）または各 leap（tau-leaping）の直後に評価する。
+- 出力・dose・時刻 leaf・遅延 event の時刻（既知不連続時刻）を跨ぐ反応時刻が引かれた場合、その乱数は破棄し、時刻を不連続時刻まで進めて処理してから引き直す（指数分布の無記憶性により厳密）。
+- 乱数は stream（seed, subject_id, purpose = 2）から順に消費する。標準の単一 run は subject_id = 1。Poisson 乱数は平均 λ < 30 では乗算法（Knuth）、λ >= 30 では PTRS（Hörmann 1993）で生成する。
+- reacting species の amount が負になったら `qspforge_solver_error`。初期 amount（initial rule 適用後）と dose 量（F・unit 換算後）が整数でなければ `qspforge_validation_error`。
+
 ### 3.12.3 SSA
 
 Gillespie direct method。乱数 2 本/反応（次反応時刻、反応選択）を Philox stream（purpose = 2）から取得。
@@ -227,6 +237,8 @@ Gillespie direct method。乱数 2 本/反応（次反応時刻、反応選択�
 ### 3.12.4 Explicit tau-leaping
 
 Cao, Gillespie & Petzold (2006) の tau 選択、ε = 0.03、critical reaction 閾値 n_c = 10、tau < 10/a_0 の場合は SSA を 100 step 実行。負の個体数が生じた場合は tau を半分にして再試行。
+
+tau-leaping は近似法である。ε = 0.03 での実測（birth–death、kb = 1000 item/h、kd = 0.1 1/h、t = 20 h、60 run）では平均の相対誤差が explicit で +0.95%、implicit で −0.85%（SSA は統計誤差内で一致）。explicit は前進 Euler、implicit は後退 Euler と同様に符号が逆の偏りを持つ。厳密な分布が必要な場合は SSA を使う。
 
 ### 3.12.5 Implicit tau-leaping
 

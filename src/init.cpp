@@ -38,6 +38,8 @@ SEXP qspforge_check_expressions_(SEXP, SEXP, SEXP);
 // solver/simulate_entries.cpp
 SEXP qspforge_model_rhs_(SEXP, SEXP, SEXP, SEXP);
 SEXP qspforge_simulate_(SEXP, SEXP);
+SEXP qspforge_simulate_stochastic_(SEXP, SEXP);
+SEXP qspforge_poisson_(SEXP, SEXP, SEXP, SEXP);
 
 static const R_CallMethodDef call_entries[] = {
     QSP_CALL(qspforge_sundials_version_, 0),
@@ -58,6 +60,8 @@ static const R_CallMethodDef call_entries[] = {
     QSP_CALL(qspforge_check_expressions_, 3),
     QSP_CALL(qspforge_model_rhs_, 4),
     QSP_CALL(qspforge_simulate_, 2),
+    QSP_CALL(qspforge_simulate_stochastic_, 2),
+    QSP_CALL(qspforge_poisson_, 4),
     {NULL, NULL, 0}};
 
 void R_init_qspforge(DllInfo* dll) {

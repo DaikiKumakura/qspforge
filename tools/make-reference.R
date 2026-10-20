@@ -195,6 +195,17 @@ models$R13_dae <-
   add_observable("w_obs", "w", "1") |>
   add_observable("u_obs", "u", "1")
 
+models$R14_birth_death <-
+  qsp_model("R14 stochastic birth-death", time_unit = "h") |>
+  add_compartment("cell", volume = 1, unit = "L") |>
+  add_species("X", "cell", initial = 0, unit = "item",
+              initial_type = "amount") |>
+  add_parameter("kb", value = 10, unit = "item/h") |>
+  add_parameter("kd", value = 0.1, unit = "1/h") |>
+  add_reaction("birth", "-> X", rate = "kb", rate_basis = "amount") |>
+  add_reaction("death", "X ->", rate = "kd * amount(X)",
+               rate_basis = "amount")
+
 models$R15_ux_example <-
   qsp_model("PK model", time_unit = "h") |>
   add_compartment("central", volume = 3, unit = "L") |>
@@ -230,8 +241,7 @@ for (name in names(models)) {
 write_lf <- function(lines, path) {
   con <- file(path, open = "wb")
   on.exit(close(con))
-  writeLines(lines, con, sep = "
-", useBytes = TRUE)
+  writeLines(lines, con, sep = "\n", useBytes = TRUE)
 }
 
 rk4 <- function(f, y0, times, h) {

@@ -63,6 +63,17 @@ struct CompiledEvent {
   std::vector<EventAssignmentTarget> assignments;
 };
 
+// A stochastic reaction channel (spec 03 §3.12): irreversible reactions give
+// one channel, reversible reactions a forward and a reverse channel.
+struct ReactionChannel {
+  std::string reaction;
+  bool reverse = false;
+  std::vector<std::pair<int, double>> change;     // (y index, amount change)
+  std::vector<std::pair<int, double>> reactants;  // (y index, coefficient)
+  double order = 0.0;                             // sum of reactant coefs
+  bool depends_on_time = false;
+};
+
 class CompiledModel {
  public:
   explicit CompiledModel(const ModelSpec& spec, bool optimize = true);
@@ -107,6 +118,15 @@ class CompiledModel {
   const std::vector<CompiledEvent>& events() const { return compiled_events_; }
   const std::vector<TriggerLeaf>& leaves() const { return leaves_; }
 
+  // Stochastic channels: propensities (amount per time) and their Jacobian
+  // with respect to y (pattern: (channel, y index)).
+  const std::vector<ReactionChannel>& channels() const { return channels_; }
+  const Tape& propensities() const { return propensities_; }
+  const Tape& propensity_jacobian() const { return propensity_jacobian_; }
+  const std::vector<std::pair<int, int>>& propensity_jacobian_pattern() const {
+    return propensity_jacobian_pattern_;
+  }
+
   // Initial values: inputs are the declared values (initial_inputs()),
   // outputs are y0 (n_y), z0 (n_z), p0 (n_p).
   const Tape& initial() const { return initial_; }
@@ -146,6 +166,10 @@ class CompiledModel {
   std::vector<char> f_state_;  // 0 = not built, 1 = in progress, 2 = done
   std::map<std::string, int> dvdt_memo_;
   std::vector<int> reaction_rate_nodes_;
+  std::vector<int> channel_nodes_;
+  std::vector<ReactionChannel> channels_;
+  Tape propensities_, propensity_jacobian_;
+  std::vector<std::pair<int, int>> propensity_jacobian_pattern_;
 
   Tape rhs_, jacobian_, outputs_, roots_, events_, initial_;
   std::vector<std::pair<int, int>> jacobian_pattern_;

@@ -59,6 +59,8 @@ struct StoichiometrySpec {
   std::string species;
   double coefficient;  // net (products - reactants)
   double factor;       // reference amount unit -> species amount unit
+  double reactant;     // coefficient on the reactant side (0 if absent)
+  double product;      // coefficient on the product side (0 if absent)
 };
 
 struct ReactionSpec {

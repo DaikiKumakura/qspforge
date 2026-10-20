@@ -15,78 +15,11 @@
 #include <sstream>
 
 #include "errors.h"
+#include "solver/runtime.h"
 
 namespace qspforge {
 
 namespace {
-
-constexpr double kInf = std::numeric_limits<double>::infinity();
-
-std::string format_number(double x) {
-  std::ostringstream os;
-  os.precision(15);
-  os << x;
-  return os.str();
-}
-
-// ---------------------------------------------------------------------------
-// Program evaluation
-
-struct Program {
-  const Tape* tape = nullptr;
-  std::vector<double> registers;
-  long version = -1;
-
-  void bind(const Tape& t) {
-    tape = &t;
-    registers.assign(static_cast<std::size_t>(t.n_registers()) + 1, 0.0);
-  }
-  double output(int i) const { return tape->output(registers.data(), i); }
-};
-
-class Evaluator {
- public:
-  explicit Evaluator(const CompiledModel& m)
-      : model(m), inputs(m.n_inputs(), 0.0) {
-    rhs.bind(m.rhs());
-    jac.bind(m.jacobian());
-    out.bind(m.outputs());
-    roots.bind(m.roots());
-    events.bind(m.events_program());
-  }
-
-  void set_time(double t) { inputs[0] = t; }
-  void set_state(const double* y) {
-    const int n = model.n_y() + model.n_z();
-    for (int i = 0; i < n; ++i) inputs[1 + i] = y[i];
-  }
-  void set_p(int j, double v) {
-    inputs[model.p_slot(j)] = v;
-    ++version_;
-  }
-  void set_u(int m, double v) {
-    if (inputs[model.u_slot(m)] != v) {
-      inputs[model.u_slot(m)] = v;
-      ++version_;
-    }
-  }
-  double p(int j) const { return inputs[model.p_slot(j)]; }
-
-  void eval(Program& prog) {
-    if (prog.version != version_) {
-      prog.tape->evaluate_static(inputs.data(), prog.registers.data());
-      prog.version = version_;
-    }
-    prog.tape->evaluate(inputs.data(), prog.registers.data());
-  }
-
-  const CompiledModel& model;
-  std::vector<double> inputs;
-  Program rhs, jac, out, roots, events;
-
- private:
-  long version_ = 0;
-};
 
 struct CallbackData {
   Evaluator* ev = nullptr;
@@ -565,19 +498,13 @@ class IdaStepper : public Stepper {
 // ---------------------------------------------------------------------------
 // Simulation
 
-struct DelayedEvent {
-  double time;
-  int event;
-  std::vector<double> values;  // captured at trigger time (may be empty)
-  long order;                  // FIFO tie-break
-};
-
 class Simulation {
  public:
   Simulation(const CompiledModel& m, const ModelSpec& spec,
              const SimulationOptions& opt)
       : m_(m), spec_(spec), opt_(opt), ev_(m),
-        state_(m.n_y() + m.n_z(), 0.0), work_(m.n_y() + m.n_z(), 0.0) {
+        state_(m.n_y() + m.n_z(), 0.0), work_(m.n_y() + m.n_z(), 0.0),
+        events_(m, ev_, state_, result_, EventEngine::LeafMode::kCrossing) {
     data_.ev = &ev_;
     data_.n_y = m.n_y();
     data_.n_z = m.n_z();
@@ -586,8 +513,6 @@ class Simulation {
     for (int k = 0; k < m.n_z(); ++k) {
       corrections_[m.n_y() + k].id = m.z_vars()[k].id;
     }
-    leaf_state_.assign(m.leaves().size(), false);
-    trigger_prev_.assign(m.events().size(), false);
   }
 
   SimulationResult run() {
@@ -601,7 +526,7 @@ class Simulation {
     const int n_out = static_cast<int>(m_.output_names().size());
     result_.values.assign(opt_.times.size() * n_out, 0.0);
 
-    initialise();
+    compute_initial_values(m_, ev_, state_);
 
     std::unique_ptr<Stepper> stepper;
     if (opt_.solver == "ida") {
@@ -613,29 +538,34 @@ class Simulation {
           opt_.atol);
     }
     stepper_ = stepper.get();
+    if (m_.is_dae()) {
+      events_.after_group = [this](double t) { stepper_->restart(t, state_); };
+    }
 
     double t = 0.0;
     // Time 0 (spec 03 §3.3): rules are part of the initial values; then
     // algebraic consistency, doses at 0, events.
     stepper_->restart(t, state_);
-    apply_doses(t);
+    apply_doses(m_, spec_, ev_, state_, t, result_);
     stepper_->restart(t, state_);
-    initialise_triggers(t);
-    process_events(t, true);
+    events_.initialise(t);
+    events_.process_scheduled(t);
     stepper_->restart(t, state_);
+    state_changed_ = false;
     check_state(t, state_, true);
     if (state_changed_) stepper_->restart(t, state_);
     record_initial();
 
     std::size_t next_out = 0;
     while (next_out < opt_.times.size() && opt_.times[next_out] == 0.0) {
-      emit(next_out++, t, state_);
+      emit_outputs(m_, ev_, result_, next_out++, t, state_);
     }
 
     const double t_end = opt_.times.empty() ? 0.0 : opt_.times.back();
     long steps_since_output = 0;
     while (next_out < opt_.times.size()) {
-      const double t_disc = next_discontinuity(t);
+      const double t_disc =
+          std::min(next_dose_time(spec_, t), events_.next_time(t));
       const double t_stop = std::min(t_disc, t_end);
       const StepResult res = stepper_->step(t_stop, t);
       if (++steps_since_output > kMaxStepsPerOutput) {
@@ -662,11 +592,11 @@ class Simulation {
               (!discontinuity && opt_.times[next_out] == t))) {
         const double to = opt_.times[next_out];
         if (to == t) {
-          emit(next_out++, t, state_);
+          emit_outputs(m_, ev_, result_, next_out++, t, state_);
         } else {
           stepper_->interpolate(to, work_);
           check_state(to, work_, false);
-          emit(next_out++, to, work_);
+          emit_outputs(m_, ev_, result_, next_out++, to, work_);
         }
         steps_since_output = 0;
       }
@@ -675,21 +605,22 @@ class Simulation {
         if (res == StepResult::kRoot) {
           std::vector<int> dirs;
           stepper_->root_directions(dirs);
-          process_roots(t, dirs);
+          events_.process_roots(t, dirs);
         }
         if (at_stop && t_stop == t_disc) {
-          apply_doses(t);
-          process_events(t, true);
+          apply_doses(m_, spec_, ev_, state_, t, result_);
+          events_.process_scheduled(t);
         }
         state_changed_ = true;
       }
       if (state_changed_) {
         stepper_->restart(t, state_);
+        state_changed_ = false;
         check_state(t, state_, true);
         if (state_changed_) stepper_->restart(t, state_);
       }
       while (next_out < opt_.times.size() && opt_.times[next_out] == t) {
-        emit(next_out++, t, state_);
+        emit_outputs(m_, ev_, result_, next_out++, t, state_);
         steps_since_output = 0;
       }
     }
@@ -720,40 +651,9 @@ class Simulation {
   std::vector<double> state_;
   std::vector<double> work_;
   std::vector<NonnegativeCorrection> corrections_;
-  std::vector<bool> leaf_state_;
-  std::vector<bool> trigger_prev_;
-  std::vector<DelayedEvent> delayed_;
-  long delayed_order_ = 0;
   bool state_changed_ = false;
   SimulationResult result_;
-
-  void initialise() {
-    const Tape& init = m_.initial();
-    std::vector<double> regs(static_cast<std::size_t>(init.n_registers()) + 1);
-    init.evaluate_static(m_.initial_inputs().data(), regs.data());
-    init.evaluate(m_.initial_inputs().data(), regs.data());
-    const int n = m_.n_y() + m_.n_z();
-    for (int i = 0; i < n; ++i) {
-      state_[i] = init.output(regs.data(), i);
-      if (!std::isfinite(state_[i])) {
-        throw Error(ErrorKind::kSolver,
-                    "The initial value of '" + state_name(i) +
-                        "' is not finite.",
-                    "solver", state_name(i));
-      }
-    }
-    for (int j = 0; j < m_.n_p(); ++j) {
-      const double v = init.output(regs.data(), n + j);
-      if (!std::isfinite(v)) {
-        throw Error(ErrorKind::kSolver,
-                    "The initial value of '" + m_.p_ids()[j] +
-                        "' is not finite.",
-                    "solver", m_.p_ids()[j]);
-      }
-      ev_.set_p(j, v);
-    }
-    for (int u = 0; u < m_.n_u(); ++u) ev_.set_u(u, 0.0);
-  }
+  EventEngine events_;
 
   void record_initial() {
     result_.initial_values = state_;
@@ -806,306 +706,6 @@ class Simulation {
                     "compartment", m_.y_vars()[yi].id);
       }
     }
-  }
-
-  void emit(std::size_t row, double t, const std::vector<double>& s) {
-    ev_.set_time(t);
-    ev_.set_state(s.data());
-    ev_.eval(ev_.out);
-    const int n_out = static_cast<int>(m_.output_names().size());
-    for (int j = 0; j < n_out; ++j) {
-      const double v = ev_.out.output(j);
-      if (!std::isfinite(v)) {
-        throw Error(ErrorKind::kSolver,
-                    "Output '" + m_.output_names()[j] +
-                        "' is not finite at time " + format_number(t) + ".",
-                    "solver", m_.output_names()[j]);
-      }
-      result_.values[row * n_out + j] = v;
-    }
-  }
-
-  // --- doses ---------------------------------------------------------------
-
-  void apply_doses(double t) {
-    bool any = false;
-    for (const auto& d : spec_.doses) {
-      const int yi = m_.y_index_of(d.target);
-      if (d.time == t && !d.infusion) {
-        state_[yi] += d.amount;
-        result_.dose_log.push_back({t, d.target, "bolus", d.amount});
-        any = true;
-      }
-      if (d.infusion && d.time == t) {
-        result_.dose_log.push_back({t, d.target, "infusion start", d.rate});
-        any = true;
-      }
-      if (d.infusion && d.end_time == t) {
-        result_.dose_log.push_back({t, d.target, "infusion end", d.rate});
-        any = true;
-      }
-    }
-    // Recompute infusion rates from the active infusions.
-    std::vector<double> rates(m_.n_u(), 0.0);
-    for (const auto& d : spec_.doses) {
-      if (d.infusion && d.time <= t && t < d.end_time) {
-        rates[m_.infusion_slot_of_species(m_.y_index_of(d.target))] += d.rate;
-      }
-    }
-    for (int u = 0; u < m_.n_u(); ++u) ev_.set_u(u, rates[u]);
-    if (any) {
-      result_.discontinuities.push_back({t, "dose"});
-      state_changed_ = true;
-    }
-  }
-
-  double next_discontinuity(double t) {
-    double next = kInf;
-    for (const auto& d : spec_.doses) {
-      if (d.time > t) next = std::min(next, d.time);
-      if (d.infusion && d.end_time > t) next = std::min(next, d.end_time);
-    }
-    if (!m_.leaves().empty()) {
-      eval_events_program(t, state_);
-      for (const auto& leaf : m_.leaves()) {
-        if (!leaf.scheduled) continue;
-        const double thr = ev_.events.output(leaf.threshold_output);
-        if (thr > t) next = std::min(next, thr);
-      }
-    }
-    for (const auto& d : delayed_) {
-      if (d.time > t) next = std::min(next, d.time);
-    }
-    return next;
-  }
-
-  // --- events --------------------------------------------------------------
-
-  void eval_events_program(double t, const std::vector<double>& s) {
-    ev_.set_time(t);
-    ev_.set_state(s.data());
-    ev_.eval(ev_.events);
-  }
-
-  static bool leaf_value_from_g(Op op, double g) {
-    switch (op) {
-      case Op::kGt:
-        return g > 0;
-      case Op::kGe:
-        return g >= 0;
-      case Op::kLt:
-        return g < 0;
-      case Op::kLe:
-        return g <= 0;
-      default:
-        return false;
-    }
-  }
-
-  // Value just after g crosses zero in direction dir (+1 rising).
-  static bool leaf_value_after_crossing(Op op, int dir) {
-    if (op == Op::kGt || op == Op::kGe) return dir > 0;
-    return dir < 0;
-  }
-
-  bool trigger_value(const CompiledEvent& e, int node) const {
-    const TriggerNode& n = e.nodes[node];
-    switch (n.kind) {
-      case TriggerNode::Kind::kLeaf:
-        return leaf_state_[n.leaf];
-      case TriggerNode::Kind::kAnd:
-        return trigger_value(e, n.children[0]) &&
-               trigger_value(e, n.children[1]);
-      case TriggerNode::Kind::kOr:
-        return trigger_value(e, n.children[0]) ||
-               trigger_value(e, n.children[1]);
-      case TriggerNode::Kind::kNot:
-        return !trigger_value(e, n.children[0]);
-    }
-    return false;
-  }
-
-  // Initial leaf values (spec D-042): state leaves use the comparison as
-  // written; time leaves count as switched at their threshold.
-  void initialise_triggers(double t) {
-    eval_events_program(t, state_);
-    for (std::size_t i = 0; i < m_.leaves().size(); ++i) {
-      const TriggerLeaf& leaf = m_.leaves()[i];
-      const double g = ev_.events.output(leaf.g_output);
-      if (leaf.scheduled && g == 0.0) {
-        leaf_state_[i] = leaf_value_after_crossing(leaf.op, +1);
-      } else {
-        leaf_state_[i] = leaf_value_from_g(leaf.op, g);
-      }
-    }
-    for (std::size_t e = 0; e < m_.events().size(); ++e) {
-      trigger_prev_[e] = m_.events()[e].trigger_initial_value;
-    }
-  }
-
-  // Updates leaves from the current state: g != 0 decides; g == 0 keeps the
-  // previous value (a crossing is only taken from root/scheduled info).
-  void refresh_leaves(double t) {
-    eval_events_program(t, state_);
-    for (std::size_t i = 0; i < m_.leaves().size(); ++i) {
-      const double g = ev_.events.output(m_.leaves()[i].g_output);
-      if (g != 0.0) leaf_state_[i] = leaf_value_from_g(m_.leaves()[i].op, g);
-    }
-  }
-
-  void process_roots(double t, const std::vector<int>& dirs) {
-    refresh_leaves(t);
-    for (std::size_t i = 0; i < m_.leaves().size(); ++i) {
-      const TriggerLeaf& leaf = m_.leaves()[i];
-      if (!leaf.scheduled && dirs[leaf.root_index] != 0) {
-        leaf_state_[i] =
-            leaf_value_after_crossing(leaf.op, dirs[leaf.root_index]);
-      }
-    }
-    process_events(t, false);
-    state_changed_ = true;
-  }
-
-  std::vector<double> assignment_values(const CompiledEvent& e) const {
-    std::vector<double> values;
-    for (const auto& a : e.assignments) {
-      double v = ev_.events.output(a.value_output);
-      if (a.concentration) v *= ev_.events.output(a.volume_output);
-      values.push_back(v);
-    }
-    return values;
-  }
-
-  void apply_assignments(const CompiledEvent& e,
-                         const std::vector<double>& values, double t) {
-    for (std::size_t k = 0; k < e.assignments.size(); ++k) {
-      const auto& a = e.assignments[k];
-      if (!std::isfinite(values[k])) {
-        throw Error(ErrorKind::kEvent,
-                    "Event '" + e.id + "' assigned a non-finite value at time " +
-                        format_number(t) + ".",
-                    "event", e.id);
-      }
-      if (a.kind == EventAssignmentTarget::Kind::kY) {
-        state_[a.index] = values[k];
-      } else {
-        ev_.set_p(a.index, values[k]);
-      }
-    }
-  }
-
-  // Event execution at time t (spec 03 §3.5). If `include_scheduled`, time
-  // leaves crossing at t are switched and delayed events due at t join.
-  void process_events(double t, bool include_scheduled) {
-    const auto& events = m_.events();
-    if (events.empty()) return;
-    if (include_scheduled) {
-      refresh_leaves(t);
-      for (std::size_t i = 0; i < m_.leaves().size(); ++i) {
-        const TriggerLeaf& leaf = m_.leaves()[i];
-        if (leaf.scheduled && ev_.events.output(leaf.g_output) == 0.0) {
-          leaf_state_[i] = leaf_value_after_crossing(leaf.op, +1);
-        }
-      }
-    }
-
-    struct Pending {
-      int event;
-      std::vector<double> values;  // empty: compute at execution
-      long order;
-    };
-    std::vector<Pending> pending;
-    long order = 0;
-
-    if (include_scheduled) {
-      std::vector<DelayedEvent> keep;
-      std::sort(delayed_.begin(), delayed_.end(),
-                [](const DelayedEvent& a, const DelayedEvent& b) {
-                  return a.order < b.order;
-                });
-      for (auto& d : delayed_) {
-        if (d.time == t) {
-          pending.push_back({d.event, d.values, order++});
-        } else {
-          keep.push_back(d);
-        }
-      }
-      delayed_ = keep;
-    }
-
-    int executed = 0;
-    int round = 0;
-    bool first = true;
-    while (true) {
-      if (!first) refresh_leaves(t);
-      first = false;
-      eval_events_program(t, state_);
-      for (std::size_t e = 0; e < events.size(); ++e) {
-        const bool now = trigger_value(events[e], 0);
-        if (now && !trigger_prev_[e]) {
-          const CompiledEvent& ce = events[e];
-          if (ce.delay > 0.0) {
-            DelayedEvent d;
-            d.time = t + ce.delay;
-            d.event = static_cast<int>(e);
-            if (ce.use_values_from_trigger_time) d.values = assignment_values(ce);
-            d.order = delayed_order_++;
-            delayed_.push_back(d);
-          } else {
-            pending.push_back({static_cast<int>(e), {}, order++});
-          }
-        }
-        trigger_prev_[e] = now;
-      }
-      // Non-persistent delayed events are cancelled if the trigger is false.
-      pending.erase(
-          std::remove_if(pending.begin(), pending.end(),
-                         [&](const Pending& p) {
-                           const CompiledEvent& ce = events[p.event];
-                           return ce.delay > 0.0 && !ce.persistent &&
-                                  !trigger_value(ce, 0);
-                         }),
-          pending.end());
-      if (pending.empty()) break;
-
-      double best = -kInf;
-      for (const auto& p : pending) {
-        best = std::max(best, events[p.event].priority);
-      }
-      std::vector<Pending> group;
-      std::vector<Pending> rest;
-      for (auto& p : pending) {
-        (events[p.event].priority == best ? group : rest).push_back(p);
-      }
-      pending = rest;
-
-      std::vector<std::vector<double>> values;
-      for (const auto& p : group) {
-        values.push_back(p.values.empty() ? assignment_values(events[p.event])
-                                          : p.values);
-      }
-      for (std::size_t g = 0; g < group.size(); ++g) {
-        apply_assignments(events[group[g].event], values[g], t);
-        result_.event_log.push_back(
-            {t, events[group[g].event].id, best, round});
-      }
-      executed += static_cast<int>(group.size());
-      if (executed > kEventCascadeLimit) {
-        throw Error(ErrorKind::kEvent,
-                    "More than " + std::to_string(kEventCascadeLimit) +
-                        " events were executed at time " + format_number(t) +
-                        "; the events trigger each other indefinitely.",
-                    "event", events[group[0].event].id,
-                    "Check that event assignments do not re-trigger the "
-                    "same events.");
-      }
-      ++round;
-      state_changed_ = true;
-      if (m_.is_dae()) {
-        stepper_->restart(t, state_);
-      }
-    }
-    if (executed > 0) result_.discontinuities.push_back({t, "event"});
   }
 };
 

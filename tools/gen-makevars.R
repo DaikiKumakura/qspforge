@@ -42,8 +42,7 @@ makevars <- c(
 write_lf <- function(lines, path) {
   con <- file(path, open = "wb")
   on.exit(close(con))
-  writeLines(lines, con, sep = "
-", useBytes = TRUE)
+  writeLines(lines, con, sep = "\n", useBytes = TRUE)
 }
 write_lf(makevars, file.path("src", "Makevars"))
 write_lf(makevars, file.path("src", "Makevars.win"))

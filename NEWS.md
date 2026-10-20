@@ -1,5 +1,16 @@
 # qspforge 0.0.0.9000
 
+## Milestone 2 (in progress): stochastic simulation
+
+* `simulate()` accepts `solver = "ssa"` (Gillespie direct method),
+  `"tau_explicit"` and `"tau_implicit"` (tau-leaping; implicit steps solved
+  with KINSOL). Random numbers come from a counter-based Philox4x32-10 stream
+  keyed by `(seed, subject, purpose)`, so results are reproducible.
+* Stochastic runs support bolus doses and events; models must be free of
+  ODEs and algebraic rules and count reacting species in `item`.
+* Reference model R14 (birth-death) with a statistical test against the
+  theoretical Poisson distribution.
+
 ## Milestone 1: deterministic modeling core
 
 * Model construction: `qsp_model()`, `add_compartment()`, `add_species()`,

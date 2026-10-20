@@ -174,14 +174,16 @@ M1 状況（2026-10-08）: 63/63 タスク完了（ローカル）。Windows x86
 
 ## M2. Standards and stochastic simulation
 
+> 2026-10-08: ユーザー指示により、M1 の「4 OS CI 緑」が未確認（GitHub remote 未作成）のまま M2 に着手した（設計 07 §7.10 の順序規則からの明示的な例外）。CI 実行後に M1 側で失敗が出た場合は M2 より優先して修正する。
+
 | 状態 | ID | タスク | 仕様 | 依存 | 完了条件 |
 |---|---|---|---|---|---|
-| [ ] | T2-STO-01 | stochastic 対象 model 制約の validation | 03 §3.12.1, D-100 | M1 | 違反ごとの test |
-| [ ] | T2-STO-02 | propensity 評価（basis 換算、負値 error） | 03 §3.12.2 | T2-STO-01 | test |
-| [ ] | T2-STO-03 | SSA direct method（Philox purpose=2、event・assignment rule・bolus 対応） | 03 §3.12.3 | T2-STO-02 | R14 合格 |
-| [ ] | T2-STO-04 | explicit tau-leaping（Cao 2006） | 03 §3.12.4 | T2-STO-03 | 平均・分散 test |
-| [ ] | T2-STO-05 | implicit tau-leaping（Rathinam 2003、KINSOL） | 03 §3.12.5 | T2-STO-04 | 平均・分散 test |
-| [ ] | T2-STO-06 | seed 再現性・stream 独立性 test | 03 §3.13, 07 §7.4 | T2-STO-03 | bit 再現 |
+| [x] | T2-STO-01 | stochastic 対象 model 制約の validation | 03 §3.12.1, D-100 | M1 | 違反ごとの test |
+| [x] | T2-STO-02 | propensity 評価（basis 換算、負値 error） | 03 §3.12.2 | T2-STO-01 | test |
+| [x] | T2-STO-03 | SSA direct method（Philox purpose=2、event・assignment rule・bolus 対応） | 03 §3.12.3 | T2-STO-02 | R14 合格 |
+| [x] | T2-STO-04 | explicit tau-leaping（Cao 2006） | 03 §3.12.4 | T2-STO-03 | 平均・分散 test |
+| [x] | T2-STO-05 | implicit tau-leaping（Rathinam 2003、KINSOL） | 03 §3.12.5 | T2-STO-04 | 平均・分散 test |
+| [x] | T2-STO-06 | seed 再現性・stream 独立性 test | 03 §3.13, 07 §7.4 | T2-STO-03 | bit 再現 |
 | [ ] | T2-SBM-01 | libSBML（+expat）組込み・build（全 OS） | 05 §5.3.1, TP-02 | M1 | 4 OS build、license notice 追加 |
 | [ ] | T2-SBM-02 | SBML 取込写像（species, hasOnlySubstanceUnits 書換え, local parameter 改名, rules, events, unitDefinition, function definition 展開, 非対応要素 error） | 05 §5.3.2, D-160 | T2-SBM-01 | 要素別 test、import_report |
 | [ ] | T2-SBM-03 | L2/L3V1 → L3V2 変換 | 05 §5.3.1 | T2-SBM-02 | test |

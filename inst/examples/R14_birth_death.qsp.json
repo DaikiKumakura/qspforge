@@ -1,0 +1,60 @@
+{
+  "compartments": {
+    "cell": {
+      "label": null,
+      "unit": "L",
+      "volume": 1
+    }
+  },
+  "description": null,
+  "events": {},
+  "metadata": {},
+  "name": "R14 stochastic birth-death",
+  "observables": {},
+  "odes": {},
+  "parameters": {
+    "kb": {
+      "label": null,
+      "unit": "item/h",
+      "value": 10
+    },
+    "kd": {
+      "label": null,
+      "unit": "1/h",
+      "value": 0.1
+    }
+  },
+  "reactions": {
+    "birth": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "kb",
+      "rate_basis": "amount",
+      "reaction": "-> X",
+      "reverse_rate": null
+    },
+    "death": {
+      "forward_rate": null,
+      "label": null,
+      "rate": "kd * amount(X)",
+      "rate_basis": "amount",
+      "reaction": "X ->",
+      "reverse_rate": null
+    }
+  },
+  "rules": {},
+  "schema_version": "1.0",
+  "species": {
+    "X": {
+      "boundary": false,
+      "compartment": "cell",
+      "initial": 0,
+      "initial_type": "amount",
+      "label": null,
+      "nonnegative": true,
+      "unit": "item"
+    }
+  },
+  "states": {},
+  "time_unit": "h"
+}

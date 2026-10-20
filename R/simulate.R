@@ -1,4 +1,4 @@
-# Deterministic simulation (spec 03).
+# Deterministic and stochastic simulation (spec 03).
 
 #' @importFrom stats simulate
 #' @export
@@ -10,10 +10,12 @@ stats::simulate
 #' times are in the model's time unit; integration always starts at time 0.
 #'
 #' @param object A `qsp_model`.
-#' @param nsim Only used by stochastic solvers (not yet available); must be
-#'   `NULL`.
-#' @param seed Random seed (integer between 0 and 2^31 - 1). Recorded in the
-#'   provenance; deterministic solvers do not use random numbers.
+#' @param nsim `NULL`, or `1` with a stochastic solver. Several stochastic
+#'   realisations are obtained with different `seed` values (population
+#'   simulation is planned for a later milestone).
+#' @param seed Random seed (integer between 0 and 2^31 - 1), recorded in the
+#'   provenance. Stochastic solvers use the counter-based random stream
+#'   `(seed, subject 1)`; deterministic solvers use no random numbers.
 #' @param times Output times: increasing, non-negative, no duplicates.
 #' @param end,step Alternative to `times`: `times = seq(0, end, by = step)`.
 #' @param dose `NULL`, a [dose()] object or a list of them.
@@ -23,8 +25,12 @@ stats::simulate
 #'   `amount(<species>)`, state, parameter, compartment or observable IDs.
 #'   `NULL` gives all species, states and observables.
 #' @param solver `"auto"` (CVODE BDF, or IDA if the model has algebraic
-#'   rules), `"cvode_bdf"`, `"cvode_adams"` or `"ida"`.
-#' @param rtol,atol Relative and absolute tolerances.
+#'   rules), `"cvode_bdf"`, `"cvode_adams"`, `"ida"`, or a stochastic solver:
+#'   `"ssa"` (Gillespie direct method), `"tau_explicit"` or `"tau_implicit"`
+#'   (tau-leaping). Stochastic solvers need a model without ODEs and
+#'   algebraic rules whose reacting species are counted in `item`.
+#' @param rtol,atol Relative and absolute tolerances (deterministic solvers
+#'   only).
 #' @param cores Number of cores for multi-run simulations; recorded but
 #'   without effect for a single run.
 #' @param backend Simulation engine; only `"qspforge"` is available in this
@@ -70,16 +76,17 @@ simulate.qsp_model <- function(
     c("auto", "cvode_bdf", "cvode_adams", "ida", "ssa", "tau_explicit",
       "tau_implicit")
   )
-  if (solver %in% c("ssa", "tau_explicit", "tau_implicit")) {
-    qsp_abort(
-      sprintf("Solver \"%s\" is not available in this version of qspforge.",
-              solver),
-      class = "qspforge_backend_error",
-      suggestion = "Stochastic solvers are planned for a later release."
-    )
-  }
+  stochastic <- solver %in% qsp_stochastic_solvers
   if (!is.null(nsim)) {
-    qsp_abort("`nsim` is only used with stochastic solvers.")
+    if (!stochastic) {
+      qsp_abort("`nsim` is only used with stochastic solvers.")
+    }
+    if (!identical(as.double(nsim), 1)) {
+      qsp_abort(
+        "`nsim` must be NULL or 1.",
+        suggestion = "Run simulate() with different seeds for several realisations."
+      )
+    }
   }
   qsp_check_choice(backend, "backend", c("qspforge", "rxode2", "mrgsolve"))
   if (backend != "qspforge") {
@@ -98,18 +105,34 @@ simulate.qsp_model <- function(
   if (cores != floor(cores)) qsp_abort("`cores` must be a whole number.")
 
   run <- qsp_prepare_run(model, dose, variant, outputs)
-  solver_used <- qsp_select_solver(model, solver)
-  native <- qsp_native(
-    qspforge_simulate_,
-    run$spec,
-    list(
-      solver = solver_used,
-      rtol = as.double(rtol),
-      atol = as.double(atol),
-      times = as.double(times),
-      optimize = TRUE
+  if (stochastic) {
+    qsp_check_stochastic_model(model, run$doses)
+    solver_used <- solver
+    native <- qsp_native(
+      qspforge_simulate_stochastic_,
+      run$spec,
+      list(
+        method = solver,
+        seed = as.double(seed),
+        subject = 1,
+        times = as.double(times),
+        optimize = TRUE
+      )
     )
-  )
+  } else {
+    solver_used <- qsp_select_solver(model, solver)
+    native <- qsp_native(
+      qspforge_simulate_,
+      run$spec,
+      list(
+        solver = solver_used,
+        rtol = as.double(rtol),
+        atol = as.double(atol),
+        times = as.double(times),
+        optimize = TRUE
+      )
+    )
+  }
   qsp_new_result(
     model = model,
     run = run,
@@ -117,14 +140,67 @@ simulate.qsp_model <- function(
     times = times,
     settings = list(
       solver = solver_used,
-      rtol = as.double(rtol),
-      atol = as.double(atol),
+      rtol = if (stochastic) NA_real_ else as.double(rtol),
+      atol = if (stochastic) NA_real_ else as.double(atol),
       seed = as.double(seed),
       cores = as.double(cores),
       backend = backend
     ),
     call = call
   )
+}
+
+qsp_stochastic_solvers <- c("ssa", "tau_explicit", "tau_implicit")
+
+# Model requirements of the stochastic solvers (spec 03 §3.12.1). Initial
+# and dose amounts are checked for whole numbers natively, after rules and
+# unit conversion.
+qsp_check_stochastic_model <- function(model, doses) {
+  fail <- function(component, id, message, suggestion = NULL) {
+    qsp_abort(message, class = "qspforge_validation_error",
+              component = component, component_id = id,
+              suggestion = suggestion)
+  }
+  if (length(model$odes) > 0L) {
+    fail("ode", names(model$odes)[1],
+         "Stochastic solvers cannot be used with models that have ODEs.",
+         "Write the dynamics as reactions, or use a deterministic solver.")
+  }
+  for (key in names(model$rules)) {
+    if (model$rules[[key]]$type == "algebraic") {
+      fail("rule", key,
+           "Stochastic solvers cannot be used with algebraic rules.")
+    }
+  }
+  reacting <- character()
+  for (rid in names(model$reactions)) {
+    parsed <- qsp_parse_reaction(model$reactions[[rid]]$reaction, rid)
+    coefs <- c(parsed$reactants, parsed$products)
+    if (any(coefs != floor(coefs))) {
+      fail("reaction", rid,
+           "Stochastic solvers need whole-number stoichiometric coefficients.")
+    }
+    reacting <- c(reacting, names(coefs))
+  }
+  for (id in unique(reacting)) {
+    unit <- qsp_species_amount_unit(model, id)
+    info <- qsp_unit_info(unit)
+    counted <- identical(unname(info$dimensions),
+                         c(0L, 0L, 1L, 0L, 0L)) && info$scale == 1
+    if (!counted) {
+      fail("species", id,
+           sprintf("Species '%s' takes part in reactions but its amount unit '%s' is not 'item'.",
+                   id, unit),
+           "Stochastic solvers count molecules: give reacting species in item or item/<volume>.")
+    }
+  }
+  for (d in doses) {
+    if (identical(d$type, "infusion")) {
+      fail("dose", d$target,
+           "Stochastic solvers support bolus doses only.")
+    }
+  }
+  invisible(TRUE)
 }
 
 qsp_resolve_times <- function(times, end, step) {
@@ -328,9 +404,17 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
       expected = qsp_reaction_rate_unit(model, rid),
       forward = r$rate %||% r$forward_rate,
       reverse = r$reverse_rate %||% "",
-      stoichiometry = list(species = participants,
-                           coefficient = unname(coef),
-                           factor = unname(factor))
+      stoichiometry = list(
+        species = participants,
+        coefficient = unname(coef),
+        factor = unname(factor),
+        reactant = unname(vapply(participants, function(s) {
+          parsed$reactants[s] %|na|% 0
+        }, numeric(1))),
+        product = unname(vapply(participants, function(s) {
+          parsed$products[s] %|na|% 0
+        }, numeric(1)))
+      )
     )
   })
   events <- lapply(qsp_sorted_ids(model$events), function(eid) {

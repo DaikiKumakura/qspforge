@@ -1,6 +1,20 @@
 # Simulation results, diagnostics and provenance (spec 03 §3.9-3.11).
 
 qsp_solver_settings <- function(solver) {
+  if (solver %in% qsp_stochastic_solvers) {
+    return(list(
+      random_stream = "Philox4x32-10, purpose 2 (stochastic), subject 1",
+      poisson = "multiplication method (mean < 30), PTRS (mean >= 30)",
+      tau_epsilon = if (solver == "ssa") NULL else 0.03,
+      critical_threshold = if (solver == "ssa") NULL else 10,
+      ssa_steps_when_tau_small = if (solver == "ssa") NULL else 100,
+      implicit_solver = if (solver == "tau_implicit") "KINSOL (Newton, line search, dense)" else NULL,
+      event_cascade_limit = 1000,
+      kisao = switch(solver, ssa = "KISAO_0000029",
+                     tau_explicit = "KISAO_0000039",
+                     tau_implicit = NA_character_)
+    ))
+  }
   list(
     max_steps_per_output = 100000,
     max_order = switch(solver, cvode_bdf = 5, cvode_adams = 12, ida = 5),
@@ -80,6 +94,9 @@ qsp_new_result <- function(model, run, native, times, settings, call) {
   diagnostics <- list(
     solver = native$solver,
     stats = native$stats,
+    stochastic = if (native$solver %in% qsp_stochastic_solvers) {
+      native$stochastic
+    },
     nonnegative_corrections = qsp_data_frame(native$corrections),
     event_log = qsp_data_frame(native$event_log),
     dose_log = qsp_data_frame(native$dose_log),

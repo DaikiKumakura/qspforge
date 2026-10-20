@@ -25,11 +25,13 @@
 \arguments{
 \item{object}{A \code{qsp_model}.}
 
-\item{nsim}{Only used by stochastic solvers (not yet available); must be
-\code{NULL}.}
+\item{nsim}{\code{NULL}, or \code{1} with a stochastic solver. Several stochastic
+realisations are obtained with different \code{seed} values (population
+simulation is planned for a later milestone).}
 
-\item{seed}{Random seed (integer between 0 and 2^31 - 1). Recorded in the
-provenance; deterministic solvers do not use random numbers.}
+\item{seed}{Random seed (integer between 0 and 2^31 - 1), recorded in the
+provenance. Stochastic solvers use the counter-based random stream
+\verb{(seed, subject 1)}; deterministic solvers use no random numbers.}
 
 \item{times}{Output times: increasing, non-negative, no duplicates.}
 
@@ -45,9 +47,13 @@ left to right).}
 \code{NULL} gives all species, states and observables.}
 
 \item{solver}{\code{"auto"} (CVODE BDF, or IDA if the model has algebraic
-rules), \code{"cvode_bdf"}, \code{"cvode_adams"} or \code{"ida"}.}
+rules), \code{"cvode_bdf"}, \code{"cvode_adams"}, \code{"ida"}, or a stochastic solver:
+\code{"ssa"} (Gillespie direct method), \code{"tau_explicit"} or \code{"tau_implicit"}
+(tau-leaping). Stochastic solvers need a model without ODEs and
+algebraic rules whose reacting species are counted in \code{item}.}
 
-\item{rtol, atol}{Relative and absolute tolerances.}
+\item{rtol, atol}{Relative and absolute tolerances (deterministic solvers
+only).}
 
 \item{cores}{Number of cores for multi-run simulations; recorded but
 without effect for a single run.}

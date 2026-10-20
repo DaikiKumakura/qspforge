@@ -35,6 +35,14 @@ struct SolverStats {
   long root_evals = 0;
 };
 
+struct StochasticStats {
+  long reactions = 0;       // reaction events fired (all channels)
+  long ssa_steps = 0;       // exact SSA steps
+  long leaps = 0;           // accepted tau leaps
+  long rejected_leaps = 0;  // leaps rejected for negative populations
+  double random_draws = 0;  // uniforms consumed
+};
+
 struct NonnegativeCorrection {
   std::string id;
   long count = 0;
@@ -66,6 +74,7 @@ struct SimulationResult {
   std::vector<double> values;  // row-major: times x outputs
   std::vector<std::string> output_names;
   SolverStats stats;
+  StochasticStats stochastic;
   std::vector<NonnegativeCorrection> corrections;
   std::vector<EventLogEntry> event_log;
   std::vector<DoseLogEntry> dose_log;

@@ -21,8 +21,10 @@ OBJECTS = \
   model/check_entries.o \
   model/compiled_model.o \
   model/spec.o \
+  solver/runtime.o \
   solver/simulate_entries.o \
   solver/simulator.o \
+  solver/stochastic.o \
   sundials_shim.o \
   units/units.o \
   units/units_entries.o \
