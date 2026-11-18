@@ -122,8 +122,9 @@ test_that("write_model validates arguments and the model", {
   path <- local_model_file()
   expect_error(write_model(m, sub("\\.qsp\\.json$", ".json", path)),
                class = "qspforge_io_error")
+  # SBML files are named .xml/.sbml, not .qsp.json
   expect_error(write_model(m, path, format = "sbml"),
-               class = "qspforge_backend_error")
+               class = "qspforge_io_error")
   expect_error(write_model(m, path, format = "rds"), class = "qspforge_error")
   write_model(m, path)
   expect_error(write_model(m, path), class = "qspforge_io_error")
@@ -196,7 +197,7 @@ test_that("read_model checks encoding and paths", {
                class = "qspforge_io_error")
   expect_error(read_model("model.json"), class = "qspforge_io_error")
   expect_error(read_model("m.qsp.json", format = "sbml"),
-               class = "qspforge_backend_error")
+               class = "qspforge_io_error")
 })
 
 test_that("reading a model never evaluates embedded code (spec 6.9)", {

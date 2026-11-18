@@ -1,0 +1,8 @@
+libSBML 5.21.2
+Source: https://github.com/sbmlteam/libsbml/archive/refs/tags/v5.21.2.tar.gz
+SHA-256: 7649262405660a16161db8324ae817e3509fca072c6a06a80d6487d30f97d3be
+Licence: LGPL-2.1 (see COPYING.txt / LICENSE.txt)
+Files: 504 headers and sources of src/sbml
+Not vendored: package extensions, tests, bindings, CMake files, Xerces/
+  libxml2 parsers, SBMLExternalValidator.cpp
+Files in this directory are unmodified copies of the release.

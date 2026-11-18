@@ -35,8 +35,8 @@ qsp_schema_migrations <- list()
 #'
 #' @param model A `qsp_model`.
 #' @param path File path ending in `.qsp.json`.
-#' @param format `"qsp_json"` (default). `"sbml"` is planned for a later
-#'   release.
+#' @param format `"qsp_json"` (default) or `"sbml"` (SBML Level 3 Version 2).
+#'   SBML files must end in `.xml` or `.sbml`.
 #' @param overwrite If `FALSE` (default), an existing file is an error.
 #'
 #' @return `path`, invisibly.
@@ -50,7 +50,11 @@ qsp_schema_migrations <- list()
 write_model <- function(model, path, format = "qsp_json", overwrite = FALSE) {
   qsp_check_model(model)
   qsp_check_io_format(format)
-  qsp_check_model_path(path)
+  if (format == "sbml") {
+    qsp_check_sbml_path(path)
+  } else {
+    qsp_check_model_path(path)
+  }
   qsp_check_flag(overwrite, "overwrite")
   validate(model)
   if (file.exists(path) && !overwrite) {
@@ -60,12 +64,23 @@ write_model <- function(model, path, format = "qsp_json", overwrite = FALSE) {
       suggestion = "Use overwrite = TRUE to replace it."
     )
   }
-  text <- paste0(qsp_json_pretty(qsp_model_document(model), 0L, ""), "\n")
   dir <- dirname(path)
   if (!dir.exists(dir)) {
     qsp_abort(sprintf("Directory '%s' does not exist.", dir),
               class = "qspforge_io_error")
   }
+  if (format == "sbml") {
+    tmp <- tempfile(pattern = ".qspforge-", tmpdir = dir, fileext = ".tmp")
+    on.exit(if (file.exists(tmp)) unlink(tmp), add = TRUE)
+    qsp_write_sbml(model, tmp)
+    if (file.exists(path)) unlink(path)
+    if (!file.rename(tmp, path)) {
+      qsp_abort(sprintf("Could not write '%s'.", path),
+                class = "qspforge_io_error")
+    }
+    return(invisible(path))
+  }
+  text <- paste0(qsp_json_pretty(qsp_model_document(model), 0L, ""), "\n")
   tmp <- tempfile(pattern = ".qspforge-", tmpdir = dir, fileext = ".tmp")
   on.exit(if (file.exists(tmp)) unlink(tmp), add = TRUE)
   con <- file(tmp, open = "wb")
@@ -86,13 +101,23 @@ write_model <- function(model, path, format = "qsp_json", overwrite = FALSE) {
 #' types are errors. Reading a model never evaluates code.
 #'
 #' @param path File path ending in `.qsp.json`.
-#' @param format `"qsp_json"` (default). `"sbml"` is planned for a later
-#'   release.
+#' @param format `"qsp_json"` (default) or `"sbml"`. SBML files of any
+#'   Level and Version are converted to Level 3 Version 2 first. Elements
+#'   without units are an error. The import report (skipped or adjusted
+#'   elements) is available as `attr(model, "import_report")`.
 #'
 #' @return A `qsp_model`.
 #' @export
 read_model <- function(path, format = "qsp_json") {
-  qsp_check_io_format(format)
+  qsp_check_choice(format, "format", c("qsp_json", "sbml"))
+  if (format == "sbml") {
+    qsp_check_sbml_path(path)
+    if (!file.exists(path)) {
+      qsp_abort(sprintf("File '%s' does not exist.", path),
+                class = "qspforge_io_error")
+    }
+    return(qsp_read_sbml(path))
+  }
   qsp_check_model_path(path)
   if (!file.exists(path)) {
     qsp_abort(sprintf("File '%s' does not exist.", path),
@@ -126,11 +151,21 @@ read_model <- function(path, format = "qsp_json") {
 
 qsp_check_io_format <- function(format) {
   qsp_check_choice(format, "format", c("qsp_json", "sbml"))
-  if (format == "sbml") {
-    qsp_abort("SBML import and export are not available in this version of qspforge.",
-              class = "qspforge_backend_error")
-  }
   invisible(format)
+}
+
+qsp_check_sbml_path <- function(path) {
+  if (!is.character(path) || length(path) != 1L || is.na(path) ||
+        !nzchar(path)) {
+    qsp_abort("`path` must be a single file path.", class = "qspforge_io_error")
+  }
+  if (!grepl("\\.(xml|sbml)$", path)) {
+    qsp_abort(
+      sprintf("SBML files must end in '.xml' or '.sbml': '%s'.", path),
+      class = "qspforge_io_error"
+    )
+  }
+  invisible(path)
 }
 
 qsp_check_model_path <- function(path) {

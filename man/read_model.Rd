@@ -9,8 +9,10 @@ read_model(path, format = "qsp_json")
 \arguments{
 \item{path}{File path ending in \code{.qsp.json}.}
 
-\item{format}{\code{"qsp_json"} (default). \code{"sbml"} is planned for a later
-release.}
+\item{format}{\code{"qsp_json"} (default) or \code{"sbml"}. SBML files of any
+Level and Version are converted to Level 3 Version 2 first. Elements
+without units are an error. The import report (skipped or adjusted
+elements) is available as \code{attr(model, "import_report")}.}
 }
 \value{
 A \code{qsp_model}.

@@ -40,6 +40,10 @@ SEXP qspforge_model_rhs_(SEXP, SEXP, SEXP, SEXP);
 SEXP qspforge_simulate_(SEXP, SEXP);
 SEXP qspforge_simulate_stochastic_(SEXP, SEXP);
 SEXP qspforge_poisson_(SEXP, SEXP, SEXP, SEXP);
+// exchange/sbml_entries.cpp
+SEXP qspforge_libsbml_version_();
+SEXP qspforge_sbml_read_(SEXP, SEXP);
+SEXP qspforge_sbml_write_(SEXP, SEXP);
 
 static const R_CallMethodDef call_entries[] = {
     QSP_CALL(qspforge_sundials_version_, 0),
@@ -62,6 +66,9 @@ static const R_CallMethodDef call_entries[] = {
     QSP_CALL(qspforge_simulate_, 2),
     QSP_CALL(qspforge_simulate_stochastic_, 2),
     QSP_CALL(qspforge_poisson_, 4),
+    QSP_CALL(qspforge_libsbml_version_, 0),
+    QSP_CALL(qspforge_sbml_read_, 2),
+    QSP_CALL(qspforge_sbml_write_, 2),
     {NULL, NULL, 0}};
 
 void R_init_qspforge(DllInfo* dll) {

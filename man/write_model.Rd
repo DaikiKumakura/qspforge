@@ -11,8 +11,8 @@ write_model(model, path, format = "qsp_json", overwrite = FALSE)
 
 \item{path}{File path ending in \code{.qsp.json}.}
 
-\item{format}{\code{"qsp_json"} (default). \code{"sbml"} is planned for a later
-release.}
+\item{format}{\code{"qsp_json"} (default) or \code{"sbml"} (SBML Level 3 Version 2).
+SBML files must end in \code{.xml} or \code{.sbml}.}
 
 \item{overwrite}{If \code{FALSE} (default), an existing file is an error.}
 }

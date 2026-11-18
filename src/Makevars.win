@@ -5,12 +5,26 @@ CXX_STD = CXX17
 SUNDIALS_INCLUDES = -Isundials-config -Ivendor/sundials/include \
   -Ivendor/sundials/src/sundials
 
-PKG_CPPFLAGS = -I. $(SUNDIALS_INCLUDES)
+# libSBML core with the expat parser (spec D-196). USE_EXPAT must be a
+# command-line definition: libSBML tests it before including any header.
+LIBSBML_INCLUDES = -Ilibsbml-config -Ivendor/libsbml -Ivendor/libsbml/sbml \
+  -Ivendor/expat
+LIBSBML_DEFINES = -DUSE_EXPAT -DLIBSBML_STATIC -DHAVE_EXPAT_CONFIG_H
 
-# All C sources are vendored SUNDIALS files; see the shim header.
-PKG_CFLAGS = -include sundials-config/qspforge_sundials_shim.h
+PKG_CPPFLAGS = -I. $(SUNDIALS_INCLUDES) $(LIBSBML_INCLUDES) \
+  $(LIBSBML_DEFINES)
+
+# All C sources are vendored (SUNDIALS, expat); see the shim header.
+# _CRT_RAND_S must be defined before <stdlib.h> (included by the shim)
+# so that rand_s() is declared for expat.
+PKG_CFLAGS = -D_CRT_RAND_S -include sundials-config/qspforge_sundials_shim.h
 
 OBJECTS = \
+  exchange/sbml_entries.o \
+  exchange/sbml_math.o \
+  exchange/sbml_read.o \
+  exchange/sbml_units.o \
+  exchange/sbml_write.o \
   expression/check.o \
   expression/expr_entries.o \
   expression/graph.o \
@@ -32,6 +46,230 @@ OBJECTS = \
   util/random.o \
   util/sha256.o \
   util/util_entries.o \
+  vendor/expat/random_rand_s.o \
+  vendor/expat/xcs.o \
+  vendor/expat/xmlparse.o \
+  vendor/expat/xmlrole.o \
+  vendor/expat/xmltok.o \
+  vendor/libsbml/sbml/AlgebraicRule.o \
+  vendor/libsbml/sbml/AssignmentRule.o \
+  vendor/libsbml/sbml/Compartment.o \
+  vendor/libsbml/sbml/CompartmentType.o \
+  vendor/libsbml/sbml/Constraint.o \
+  vendor/libsbml/sbml/Delay.o \
+  vendor/libsbml/sbml/Event.o \
+  vendor/libsbml/sbml/EventAssignment.o \
+  vendor/libsbml/sbml/ExpectedAttributes.o \
+  vendor/libsbml/sbml/FunctionDefinition.o \
+  vendor/libsbml/sbml/InitialAssignment.o \
+  vendor/libsbml/sbml/KineticLaw.o \
+  vendor/libsbml/sbml/ListOf.o \
+  vendor/libsbml/sbml/LocalParameter.o \
+  vendor/libsbml/sbml/Model.o \
+  vendor/libsbml/sbml/ModifierSpeciesReference.o \
+  vendor/libsbml/sbml/Parameter.o \
+  vendor/libsbml/sbml/Priority.o \
+  vendor/libsbml/sbml/RateRule.o \
+  vendor/libsbml/sbml/Reaction.o \
+  vendor/libsbml/sbml/Rule.o \
+  vendor/libsbml/sbml/SBMLConstructorException.o \
+  vendor/libsbml/sbml/SBMLConvert.o \
+  vendor/libsbml/sbml/SBMLDocument.o \
+  vendor/libsbml/sbml/SBMLError.o \
+  vendor/libsbml/sbml/SBMLErrorLog.o \
+  vendor/libsbml/sbml/SBMLNamespaces.o \
+  vendor/libsbml/sbml/SBMLReader.o \
+  vendor/libsbml/sbml/SBMLTransforms.o \
+  vendor/libsbml/sbml/SBMLTypeCodes.o \
+  vendor/libsbml/sbml/SBMLVisitor.o \
+  vendor/libsbml/sbml/SBMLWriter.o \
+  vendor/libsbml/sbml/SBO.o \
+  vendor/libsbml/sbml/SBase.o \
+  vendor/libsbml/sbml/SimpleSpeciesReference.o \
+  vendor/libsbml/sbml/Species.o \
+  vendor/libsbml/sbml/SpeciesReference.o \
+  vendor/libsbml/sbml/SpeciesType.o \
+  vendor/libsbml/sbml/StoichiometryMath.o \
+  vendor/libsbml/sbml/SyntaxChecker.o \
+  vendor/libsbml/sbml/Trigger.o \
+  vendor/libsbml/sbml/Unit.o \
+  vendor/libsbml/sbml/UnitDefinition.o \
+  vendor/libsbml/sbml/UnitKind.o \
+  vendor/libsbml/sbml/annotation/CVTerm.o \
+  vendor/libsbml/sbml/annotation/Date.o \
+  vendor/libsbml/sbml/annotation/ModelCreator.o \
+  vendor/libsbml/sbml/annotation/ModelHistory.o \
+  vendor/libsbml/sbml/annotation/RDFAnnotationParser.o \
+  vendor/libsbml/sbml/common/libsbml-version.o \
+  vendor/libsbml/sbml/common/operationReturnValues.o \
+  vendor/libsbml/sbml/compress/CompressCommon.o \
+  vendor/libsbml/sbml/compress/InputDecompressor.o \
+  vendor/libsbml/sbml/compress/OutputCompressor.o \
+  vendor/libsbml/sbml/conversion/ConversionOption.o \
+  vendor/libsbml/sbml/conversion/ConversionProperties.o \
+  vendor/libsbml/sbml/conversion/ExpressionAnalyser.o \
+  vendor/libsbml/sbml/conversion/RegisterConverters.o \
+  vendor/libsbml/sbml/conversion/SBMLConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLConverterRegistry.o \
+  vendor/libsbml/sbml/conversion/SBMLFunctionDefinitionConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLIdConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLInferUnitsConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLInitialAssignmentConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLLevel1Version1Converter.o \
+  vendor/libsbml/sbml/conversion/SBMLLevelVersionConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLLocalParameterConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLRateOfConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLRateRuleConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLReactionConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLRuleConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLStripPackageConverter.o \
+  vendor/libsbml/sbml/conversion/SBMLUnitsConverter.o \
+  vendor/libsbml/sbml/extension/ASTBasePlugin.o \
+  vendor/libsbml/sbml/extension/ISBMLExtensionNamespaces.o \
+  vendor/libsbml/sbml/extension/SBMLDocumentPlugin.o \
+  vendor/libsbml/sbml/extension/SBMLDocumentPluginNotRequired.o \
+  vendor/libsbml/sbml/extension/SBMLExtension.o \
+  vendor/libsbml/sbml/extension/SBMLExtensionException.o \
+  vendor/libsbml/sbml/extension/SBMLExtensionNamespaces.o \
+  vendor/libsbml/sbml/extension/SBMLExtensionRegistry.o \
+  vendor/libsbml/sbml/extension/SBaseExtensionPoint.o \
+  vendor/libsbml/sbml/extension/SBasePlugin.o \
+  vendor/libsbml/sbml/extension/SBasePluginCreatorBase.o \
+  vendor/libsbml/sbml/html2md/html2md.o \
+  vendor/libsbml/sbml/html2md/table.o \
+  vendor/libsbml/sbml/math/ASTNode.o \
+  vendor/libsbml/sbml/math/DefinitionURLRegistry.o \
+  vendor/libsbml/sbml/math/FormulaFormatter.o \
+  vendor/libsbml/sbml/math/FormulaParser.o \
+  vendor/libsbml/sbml/math/FormulaTokenizer.o \
+  vendor/libsbml/sbml/math/L3FormulaFormatter.o \
+  vendor/libsbml/sbml/math/L3Parser.o \
+  vendor/libsbml/sbml/math/L3ParserSettings.o \
+  vendor/libsbml/sbml/math/MathML.o \
+  vendor/libsbml/sbml/units/FormulaUnitsData.o \
+  vendor/libsbml/sbml/units/UnitFormulaFormatter.o \
+  vendor/libsbml/sbml/units/UnitKindList.o \
+  vendor/libsbml/sbml/util/CallbackRegistry.o \
+  vendor/libsbml/sbml/util/ElementFilter.o \
+  vendor/libsbml/sbml/util/IdFilter.o \
+  vendor/libsbml/sbml/util/IdList.o \
+  vendor/libsbml/sbml/util/IdentifierTransformer.o \
+  vendor/libsbml/sbml/util/List.o \
+  vendor/libsbml/sbml/util/MathFilter.o \
+  vendor/libsbml/sbml/util/MetaIdFilter.o \
+  vendor/libsbml/sbml/util/PrefixTransformer.o \
+  vendor/libsbml/sbml/util/Stack.o \
+  vendor/libsbml/sbml/util/StringBuffer.o \
+  vendor/libsbml/sbml/util/memory.o \
+  vendor/libsbml/sbml/util/util.o \
+  vendor/libsbml/sbml/validator/ConsistencyValidator.o \
+  vendor/libsbml/sbml/validator/IdentifierConsistencyValidator.o \
+  vendor/libsbml/sbml/validator/InternalConsistencyValidator.o \
+  vendor/libsbml/sbml/validator/L1CompatibilityValidator.o \
+  vendor/libsbml/sbml/validator/L2v1CompatibilityValidator.o \
+  vendor/libsbml/sbml/validator/L2v2CompatibilityValidator.o \
+  vendor/libsbml/sbml/validator/L2v3CompatibilityValidator.o \
+  vendor/libsbml/sbml/validator/L2v4CompatibilityValidator.o \
+  vendor/libsbml/sbml/validator/L3v1CompatibilityValidator.o \
+  vendor/libsbml/sbml/validator/L3v2CompatibilityValidator.o \
+  vendor/libsbml/sbml/validator/MathMLConsistencyValidator.o \
+  vendor/libsbml/sbml/validator/ModelingPracticeValidator.o \
+  vendor/libsbml/sbml/validator/OverdeterminedValidator.o \
+  vendor/libsbml/sbml/validator/SBMLInternalValidator.o \
+  vendor/libsbml/sbml/validator/SBMLValidator.o \
+  vendor/libsbml/sbml/validator/SBOConsistencyValidator.o \
+  vendor/libsbml/sbml/validator/StrictUnitConsistencyValidator.o \
+  vendor/libsbml/sbml/validator/UnitConsistencyValidator.o \
+  vendor/libsbml/sbml/validator/VConstraint.o \
+  vendor/libsbml/sbml/validator/Validator.o \
+  vendor/libsbml/sbml/validator/constraints/ArgumentsUnitsCheck.o \
+  vendor/libsbml/sbml/validator/constraints/ArgumentsUnitsCheckWarnings.o \
+  vendor/libsbml/sbml/validator/constraints/AssignmentCycles.o \
+  vendor/libsbml/sbml/validator/constraints/AssignmentRuleOrdering.o \
+  vendor/libsbml/sbml/validator/constraints/CiElementMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/CiElementNot0DComp.o \
+  vendor/libsbml/sbml/validator/constraints/CompartmentOutsideCycles.o \
+  vendor/libsbml/sbml/validator/constraints/ConsistencyConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/DuplicateTopLevelAnnotation.o \
+  vendor/libsbml/sbml/validator/constraints/EqualityArgsMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/ExponentUnitsCheck.o \
+  vendor/libsbml/sbml/validator/constraints/FunctionApplyMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/FunctionDefinitionRecursion.o \
+  vendor/libsbml/sbml/validator/constraints/FunctionDefinitionVars.o \
+  vendor/libsbml/sbml/validator/constraints/FunctionNoArgsMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/FunctionReferredToExists.o \
+  vendor/libsbml/sbml/validator/constraints/IdBase.o \
+  vendor/libsbml/sbml/validator/constraints/IdNameNewOnSBase.o \
+  vendor/libsbml/sbml/validator/constraints/IdentifierConsistencyConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/InternalConsistencyConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/KineticLawUnitsCheck.o \
+  vendor/libsbml/sbml/validator/constraints/KineticLawVars.o \
+  vendor/libsbml/sbml/validator/constraints/L1CompatibilityConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/L2v1CompatibilityConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/L2v2CompatibilityConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/L2v3CompatibilityConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/L2v4CompatibilityConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/L3v1CompatibilityConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/L3v2CompatibilityConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/LambdaMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/LocalParameterMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/LocalParameterShadowsIdInModel.o \
+  vendor/libsbml/sbml/validator/constraints/LogicalArgsMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/MathMLBase.o \
+  vendor/libsbml/sbml/validator/constraints/MathMLConsistencyConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/ModelUnitsDangling.o \
+  vendor/libsbml/sbml/validator/constraints/ModelingPracticeConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/NumberArgsMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/NumericArgsMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/NumericReturnMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/OverDeterminedCheck.o \
+  vendor/libsbml/sbml/validator/constraints/OverdeterminedConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/PieceBooleanMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/PiecewiseValueMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/PowerUnitsCheck.o \
+  vendor/libsbml/sbml/validator/constraints/RateOfAssignmentMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/RateOfCiTargetMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/RateOfCompartmentMathCheck.o \
+  vendor/libsbml/sbml/validator/constraints/RateOfCycles.o \
+  vendor/libsbml/sbml/validator/constraints/ReportEmptyListOf.o \
+  vendor/libsbml/sbml/validator/constraints/SBOConsistencyConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/SpeciesReactionOrRule.o \
+  vendor/libsbml/sbml/validator/constraints/StoichiometryMathVars.o \
+  vendor/libsbml/sbml/validator/constraints/StrictUnitConsistencyConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/UniqueIdBase.o \
+  vendor/libsbml/sbml/validator/constraints/UniqueIdsForUnitDefinitions.o \
+  vendor/libsbml/sbml/validator/constraints/UniqueIdsInKineticLaw.o \
+  vendor/libsbml/sbml/validator/constraints/UniqueIdsInModel.o \
+  vendor/libsbml/sbml/validator/constraints/UniqueMetaId.o \
+  vendor/libsbml/sbml/validator/constraints/UniqueSpeciesTypesInCompartment.o \
+  vendor/libsbml/sbml/validator/constraints/UniqueSymbolsInInitialAssignments.o \
+  vendor/libsbml/sbml/validator/constraints/UniqueVarsInEventAssignments.o \
+  vendor/libsbml/sbml/validator/constraints/UniqueVarsInEventsAndRules.o \
+  vendor/libsbml/sbml/validator/constraints/UniqueVarsInInitialAssignmentsAndRules.o \
+  vendor/libsbml/sbml/validator/constraints/UniqueVarsInRules.o \
+  vendor/libsbml/sbml/validator/constraints/UnitConsistencyConstraints.o \
+  vendor/libsbml/sbml/validator/constraints/UnitsBase.o \
+  vendor/libsbml/sbml/validator/constraints/ValidCnUnitsValue.o \
+  vendor/libsbml/sbml/xml/ExpatAttributes.o \
+  vendor/libsbml/sbml/xml/ExpatHandler.o \
+  vendor/libsbml/sbml/xml/ExpatParser.o \
+  vendor/libsbml/sbml/xml/XMLAttributes.o \
+  vendor/libsbml/sbml/xml/XMLBuffer.o \
+  vendor/libsbml/sbml/xml/XMLConstructorException.o \
+  vendor/libsbml/sbml/xml/XMLError.o \
+  vendor/libsbml/sbml/xml/XMLErrorLog.o \
+  vendor/libsbml/sbml/xml/XMLFileBuffer.o \
+  vendor/libsbml/sbml/xml/XMLHandler.o \
+  vendor/libsbml/sbml/xml/XMLInputStream.o \
+  vendor/libsbml/sbml/xml/XMLLogOverride.o \
+  vendor/libsbml/sbml/xml/XMLMemoryBuffer.o \
+  vendor/libsbml/sbml/xml/XMLNamespaces.o \
+  vendor/libsbml/sbml/xml/XMLNode.o \
+  vendor/libsbml/sbml/xml/XMLOutputStream.o \
+  vendor/libsbml/sbml/xml/XMLParser.o \
+  vendor/libsbml/sbml/xml/XMLToken.o \
+  vendor/libsbml/sbml/xml/XMLTokenizer.o \
+  vendor/libsbml/sbml/xml/XMLTriple.o \
   vendor/sundials/src/cvodes/cvodea.o \
   vendor/sundials/src/cvodes/cvodea_io.o \
   vendor/sundials/src/cvodes/cvodes.o \
