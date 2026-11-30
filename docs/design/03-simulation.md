@@ -41,7 +41,7 @@ simulate(model, times = NULL, end = NULL, step = NULL, dose = NULL,
 | `"auto"` | algebraic rule なし | CVODE BDF + Newton + dense LU |
 | `"auto"` | algebraic rule あり | IDA |
 | `"cvode_bdf"` | algebraic rule ありなら error | CVODE BDF |
-| `"cvode_adams"` | algebraic rule ありなら error | CVODE Adams-Moulton + fixed-point 反復 |
+| `"cvode_adams"` | algebraic rule ありなら error | CVODE Adams-Moulton + Newton + dense LU（2026-12-01 に fixed-point 反復から変更。小さな非硬い model で速い） |
 | `"ida"` | 常に可 | IDA（ODE も DAE 形式 `F = y' - f` として解く） |
 | `"ssa"`, `"tau_explicit"`, `"tau_implicit"` | §3.12 の制約 | stochastic |
 

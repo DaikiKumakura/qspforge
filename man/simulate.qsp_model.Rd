@@ -47,7 +47,8 @@ left to right).}
 \code{NULL} gives all species, states and observables.}
 
 \item{solver}{\code{"auto"} (CVODE BDF, or IDA if the model has algebraic
-rules), \code{"cvode_bdf"}, \code{"cvode_adams"}, \code{"ida"}, or a stochastic solver:
+rules), \code{"cvode_bdf"}, \code{"cvode_adams"} (often faster for small non-stiff
+models), \code{"ida"}, or a stochastic solver:
 \code{"ssa"} (Gillespie direct method), \code{"tau_explicit"} or \code{"tau_implicit"}
 (tau-leaping). Stochastic solvers need a model without ODEs and
 algebraic rules whose reacting species are counted in \code{item}.}

@@ -1,5 +1,14 @@
 # qspforge 0.0.0.9000
 
+## Faster Adams solver (2026-12-01)
+
+* `solver = "cvode_adams"` now uses Newton iteration with the analytic
+  Jacobian instead of fixed-point iteration. On the TMDD population benchmark
+  at the default `rtol = 1e-8` it needs fewer steps and right-hand-side
+  evaluations than BDF (372 and 457 against 592 and 661 per subject) and was
+  about 10% faster; at `rtol = 1e-6` it was slower than BDF. `"auto"` still
+  selects BDF.
+
 ## Unit rule for numbers (2026-12-01)
 
 * A number written in an expression now takes the unit of the quantity it is

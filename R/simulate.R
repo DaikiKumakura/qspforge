@@ -25,7 +25,8 @@ stats::simulate
 #'   `amount(<species>)`, state, parameter, compartment or observable IDs.
 #'   `NULL` gives all species, states and observables.
 #' @param solver `"auto"` (CVODE BDF, or IDA if the model has algebraic
-#'   rules), `"cvode_bdf"`, `"cvode_adams"`, `"ida"`, or a stochastic solver:
+#'   rules), `"cvode_bdf"`, `"cvode_adams"` (often faster for small non-stiff
+#'   models), `"ida"`, or a stochastic solver:
 #'   `"ssa"` (Gillespie direct method), `"tau_explicit"` or `"tau_implicit"`
 #'   (tau-leaping). Stochastic solvers need a model without ODEs and
 #'   algebraic rules whose reacting species are counted in `item`.

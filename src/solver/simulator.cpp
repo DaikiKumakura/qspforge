@@ -6,7 +6,6 @@
 #include <sundials/sundials_context.h>
 #include <sunlinsol/sunlinsol_dense.h>
 #include <sunmatrix/sunmatrix_dense.h>
-#include <sunnonlinsol/sunnonlinsol_fixedpoint.h>
 
 #include <algorithm>
 #include <cmath>
@@ -185,16 +184,9 @@ struct MatrixDeleter {
 struct LinSolDeleter {
   void operator()(_generic_SUNLinearSolver* ls) const { SUNLinSolFree(ls); }
 };
-struct NonlinSolDeleter {
-  void operator()(_generic_SUNNonlinearSolver* nls) const {
-    SUNNonlinSolFree(nls);
-  }
-};
 using VectorPtr = std::unique_ptr<_generic_N_Vector, VectorDeleter>;
 using MatrixPtr = std::unique_ptr<_generic_SUNMatrix, MatrixDeleter>;
 using LinSolPtr = std::unique_ptr<_generic_SUNLinearSolver, LinSolDeleter>;
-using NonlinSolPtr =
-    std::unique_ptr<_generic_SUNNonlinearSolver, NonlinSolDeleter>;
 
 // ---------------------------------------------------------------------------
 // Steppers
@@ -260,19 +252,16 @@ class CvodeStepper : public Stepper {
       check(CVodeSetUserData(mem_, &data_), "CVodeSetUserData", t);
       check(CVodeSetMaxNumSteps(mem_, kMaxStepsPerOutput), "CVodeSetMaxNumSteps",
             t);
-      if (bdf_) {
-        A_.reset(SUNDenseMatrix(model_.n_y(), model_.n_y(), ctx_));
-        LS_.reset(SUNLinSol_Dense(y_.get(), A_.get(), ctx_));
-        if (!A_ || !LS_) throw Error(ErrorKind::kSolver, "Dense solver setup failed.");
-        check(CVodeSetLinearSolver(mem_, LS_.get(), A_.get()),
-              "CVodeSetLinearSolver", t);
-        check(CVodeSetJacFn(mem_, cv_jac), "CVodeSetJacFn", t);
-      } else {
-        NLS_.reset(SUNNonlinSol_FixedPoint(y_.get(), 0, ctx_));
-        if (!NLS_) throw Error(ErrorKind::kSolver, "Fixed-point solver setup failed.");
-        check(CVodeSetNonlinearSolver(mem_, NLS_.get()),
-              "CVodeSetNonlinearSolver", t);
-      }
+      // Both BDF and Adams use Newton iteration with a dense direct solver
+      // and the analytic Jacobian. For Adams this needs fewer right-hand-side
+      // evaluations than fixed-point iteration and is faster on small
+      // models (docs/session-log.md 7.1b).
+      A_.reset(SUNDenseMatrix(model_.n_y(), model_.n_y(), ctx_));
+      LS_.reset(SUNLinSol_Dense(y_.get(), A_.get(), ctx_));
+      if (!A_ || !LS_) throw Error(ErrorKind::kSolver, "Dense solver setup failed.");
+      check(CVodeSetLinearSolver(mem_, LS_.get(), A_.get()),
+            "CVodeSetLinearSolver", t);
+      check(CVodeSetJacFn(mem_, cv_jac), "CVodeSetJacFn", t);
       if (model_.n_roots() > 0) {
         check(CVodeRootInit(mem_, model_.n_roots(), cv_roots), "CVodeRootInit",
               t);
@@ -318,12 +307,10 @@ class CvodeStepper : public Stepper {
     s.steps += v;
     CVodeGetNumRhsEvals(mem_, &v);
     s.rhs_evals += v;
-    if (bdf_) {
-      CVodeGetNumJacEvals(mem_, &v);
-      s.jac_evals += v;
-      CVodeGetNumLinSolvSetups(mem_, &v);
-      s.lin_setups += v;
-    }
+    CVodeGetNumJacEvals(mem_, &v);
+    s.jac_evals += v;
+    CVodeGetNumLinSolvSetups(mem_, &v);
+    s.lin_setups += v;
     CVodeGetNumErrTestFails(mem_, &v);
     s.err_test_fails += v;
     CVodeGetNumNonlinSolvIters(mem_, &v);
@@ -348,7 +335,6 @@ class CvodeStepper : public Stepper {
   VectorPtr y_, tmp_;
   MatrixPtr A_;
   LinSolPtr LS_;
-  NonlinSolPtr NLS_;
 
   void check(int flag, const char* what, double t) {
     if (flag < 0) solver_failure(data_, what, flag, t);
