@@ -22,8 +22,7 @@ Depends:
 Imports:
     graphics,
     jsonlite,
-    stats,
-    utils
+    stats
 LinkingTo:
     cpp11
 Suggests:

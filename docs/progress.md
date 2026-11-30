@@ -12,29 +12,20 @@
 | ブランチ | 内容 |
 |---|---|
 | `main` | M0 + M1（commit `2ea7a07`、`5ebc95e`） |
-| `m2-stochastic` | main + 確率的シミュレーション（`b234141`）。**現在のブランチ。作業ツリーに未コミットの変更が多数あり（下記）** |
+| `m2-stochastic` | main + 確率的シミュレーション（`b234141`）+ コンパイル済みモデルのキャッシュと一括実行、来歴・ハッシュの削除（`531c00d`、2026-11-30）。**現在のブランチ。** |
 | `wip-sbml-libsbml` | SBML 取込・書出し + libSBML/expat 同梱（`f4a2a5c`）。方針転換により退避（削除しない） |
-| `m1-reference` | main に統合済み（不要なら削除可） |
 
-`CLAUDE.md` は意図的に commit していない（未追跡）。
+`m1-reference` は main に統合済みのため 2026-11-30 に削除した。リモートはまだ無い（push していない）。
 
-### 未コミットの変更（`m2-stochastic` の作業ツリー）
+## 直近のテスト状況（2026-11-30）
 
-- 新規: `R/engine.R`（コンパイル済みモデルのキャッシュ、`qsp_simulate_many`）
-- 変更: `src/solver/*`（`RunInputs`、compile/run/run_many の入口）、`src/model/spec.*`、`src/model/compiled_model.h`、`R/simulate.R`、`R/result.R`（来歴の削除）、`R/json.R`（ハッシュの削除）、`tools/gen-makevars.R`（`-pthread`）、テスト、vignette
-- 削除: `vignettes/reproducibility.Rmd`
-
-## 直近のテスト状況
-
-`R_LIBS=<rlib> Rscript` によるテストで、最後の全体実行は 1 件を除きパス。失敗している 1 件は新規追加のテスト `native batch runs agree with single runs ...`（`tests/testthat/test-simulate.R`）。
-
-- 原因: テスト側の誤り。`ov[i, "CL"]` は名前付きの値で、`c(CL = ov[i, "CL"])` の名前が `CL.CL` になる
-- 修正: `c(CL = unname(ov[i, "CL"]))`、`c(central = unname(ov[i, "central"]))` にする
-- 修正後に全体を再実行して、パスすることを確認してから commit する
+- 全テストがパス（`R CMD INSTALL` 後に `testthat::test_dir`、R 4.5.3、Windows）。
+- 失敗していた `native batch runs agree with single runs ...` は、テスト側の誤り（名前付きの値で `CL.CL` になる）を `unname()` で修正。続けて出た失敗（整数の行列を渡すとネイティブ側の型エラーになり、本来の検証エラーに届かない）は、`qsp_simulate_many()` で行列を倍精度に変換して修正（`R/engine.R`）。
+- `R CMD check --no-manual`: Status OK（M1 以来の実行）。最初の実行で出た NOTE（Imports の `utils` が未使用。来歴の削除で `utils::packageVersion` の呼び出しが無くなったため）は、`DESCRIPTION` から `utils` を外して解消。
 
 ## 次の作業（優先順）
 
-1. 上記のテスト修正 → 全テスト → commit（`m2-stochastic`）
+1. ~~上記のテスト修正 → 全テスト → commit（`m2-stochastic`）~~ 完了（2026-11-30）
 2. **単位チェックを「関門」から外す**: 変数同士の不一致（`mg + h`）は従来どおりエラー、裸の数値リテラルは通す（隣の量の単位を採用）。`validate()` の厳格モードは任意にする（品質確認機能としては扱わない）。SBML の `time >= 2` や `1 + 0.1 * X` が通ること
 3. **使いやすい公開 API**: 集団シミュレーション（`population()` と `simulate(population)`、`qsp_simulate_many` を土台に）、標準モデルの 1 行生成（1〜3 コンパートメント、経口吸収、TMDD、間接反応など）、短いモデル記述（テキスト）、結果を tidy な長い形式で取れる `as.data.frame`
 4. **速さの追加改善**: 解析的な線形 PK の閉形式解（誤差ゼロ、速い）、大規模モデル向けの疎なヤコビ行列（現在は dense。500 種で 1 回 3 秒）、1 回ごとの SUNDIALS 準備の再利用
