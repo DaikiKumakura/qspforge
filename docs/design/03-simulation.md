@@ -49,7 +49,7 @@ stiff / non-stiff を推測して solver を切り替えてはならない（MUS
 
 ### 3.2.1 固定 solver 設定（D-063）
 
-ユーザー公開しない。値は provenance に記録する。
+ユーザー公開しない。（2026-11-30 改訂: provenance は廃止したため記録しない。README §0.0）
 
 | 設定 | 値 |
 |---|---|
@@ -191,6 +191,8 @@ class `qsp_result`。fields:
 
 ## 3.11 Provenance
 
+> **2026-11-30 改訂:** **廃止**。本節は履歴として残す。`qsp_result` に provenance は無い。README §0.0 参照。
+
 全計算結果（`qsp_result`, `qsp_fit`, `qsp_sensitivity`, `qsp_population`, `qsp_nca`）に共通 schema で保存する（MUST）。
 
 ```text
@@ -244,7 +246,7 @@ tau-leaping は近似法である。ε = 0.03 での実測（birth–death、kb 
 
 Rathinam et al. (2003) の implicit tau 法。非線形方程式は KINSOL で解き、結果を整数丸め（Rathinam の rounding）。tau 選択は 3.12.4 と同じ規則。
 
-固定パラメータ（ε 等）は provenance に記録する。
+固定パラメータ（ε 等）は provenance に記録する（2026-11-30 改訂: 廃止。README §0.0）。
 
 ### 3.12.6 出力と複数 realization
 

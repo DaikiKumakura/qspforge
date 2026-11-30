@@ -34,17 +34,22 @@ ev <- et(amt = 50, cmt = "L") |> et(times)  # 100 nmol / 2 L = 50 nmol/L
 t_cold_q <- system.time({
   m <- qsp(); r <- simulate(m, times = times, dose = dose("L", 100, "nmol"))
 })[["elapsed"]]
+rxode2::rxClean()  # drop compiled models cached by earlier runs (real cold start)
 t_cold_r <- system.time({ mod <- rxode2(rx_code); r2 <- rxSolve(mod, ev) })[["elapsed"]]
 cat(sprintf("cold start (model -> first result): qspforge %.3f s | rxode2 %.1f s\n",
             t_cold_q, t_cold_r))
 
 d <- dose("L", 100, "nmol")
-best <- function(f, n = 40) {
-  min(vapply(seq_len(n), function(i) system.time(f())[["elapsed"]], 0))
+# One run is shorter than the timer resolution: time `reps` runs together,
+# take the best of `blocks` blocks and divide by `reps`.
+per_run <- function(f, reps = 200, blocks = 5) {
+  min(vapply(seq_len(blocks), function(i) {
+    system.time(for (k in seq_len(reps)) f())[["elapsed"]]
+  }, 0)) / reps
 }
-cat(sprintf("warm single run (best of 40): qspforge %.1f ms | rxode2 %.1f ms\n",
-            1e3 * best(function() simulate(m, times = times, dose = d)),
-            1e3 * best(function() rxSolve(mod, ev))))
+cat(sprintf("warm single run (best of 5 blocks of 200): qspforge %.2f ms | rxode2 %.2f ms\n",
+            1e3 * per_run(function() simulate(m, times = times, dose = d)),
+            1e3 * per_run(function() rxSolve(mod, ev))))
 
 ref <- simulate(m, times = times, dose = d, rtol = 1e-12, atol = 1e-14,
                 outputs = c("L", "R", "P"))

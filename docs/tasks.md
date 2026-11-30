@@ -135,6 +135,8 @@ M0 状況（2026-10-05）: Windows x86-64 / R 4.5.1 で `R CMD check --no-manual
 
 ### M1-H. simulate, result, provenance
 
+> **2026-11-30 改訂:** T1-RES-03（provenance）と T1-IO-03 の model content hash は実装後に**廃止**し、コードから削除した。JCS による決定的な保存形式は残る。design/README §0.0 参照。
+
 | 状態 | ID | タスク | 仕様 | 依存 | 完了条件 |
 |---|---|---|---|---|---|
 | [x] | T1-SIM-01 | `simulate.qsp_model()` 引数検査（times/end/step 排他、昇順、outputs、nsim、seed、cores、backend） | 03 §3.1, D-001, D-061, D-062 | M1-G | `end/step` が `seq()` と完全一致 |
@@ -173,6 +175,8 @@ M1 状況（2026-10-08）: 63/63 タスク完了（ローカル）。Windows x86
 ---
 
 ## M2. Standards and stochastic simulation
+
+> **2026-11-30 改訂:** T2-SBM-* と T2-DOC-01 の SBML 部分は同梱をやめたため**中止**（branch `wip-sbml-libsbml` に退避）。M2 の完了条件から SBML Test Suite を外す。確率的シミュレーションは実装済み。design/README §0.0 参照。
 
 > 2026-10-08: ユーザー指示により、M1 の「4 OS CI 緑」が未確認（GitHub remote 未作成）のまま M2 に着手した（設計 07 §7.10 の順序規則からの明示的な例外）。CI 実行後に M1 側で失敗が出た場合は M2 より優先して修正する。
 
@@ -246,6 +250,8 @@ M1 状況（2026-10-08）: 63/63 タスク完了（ローカル）。Windows x86
 
 ## M5. QSPForge Studio
 
+> **2026-11-30 改訂:** 範囲外または後回し。design/README §0.0 参照。
+
 | 状態 | ID | タスク | 仕様 | 依存 | 完了条件 |
 |---|---|---|---|---|---|
 | [ ] | T5-STU-01 | 内部 component 置換・削除関数（非 export、TP-04 次第で公開） | 05 §5.7, Q-04 | M4 | unit test |
@@ -262,6 +268,8 @@ M1 状況（2026-10-08）: 63/63 タスク完了（ローカル）。Windows x86
 ---
 
 ## M6. v1.0 release
+
+> **2026-11-30 改訂:** T6-REL-01（SimBiology parity 表）は範囲外。v1.0 の条件は方針転換に合わせて見直す（未着手）。design/README §0.0 参照。
 
 | 状態 | ID | タスク | 仕様 | 依存 | 完了条件 |
 |---|---|---|---|---|---|

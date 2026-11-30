@@ -57,6 +57,8 @@ read_model(path, format = "qsp_json")
 
 ## 5.2 Canonical JSON と model hash（D-151, D-152）
 
+> **2026-11-30 改訂:** model content hash は**廃止**（利用者に返さない）。JCS の key 順・数値表現による決定的な保存形式（D-152）と byte 一致は維持する。README §0.0 参照。
+
 - canonical 形式は **RFC 8785 JSON Canonicalization Scheme (JCS)**: key を UTF-16 code unit 順に sort、空白なし、数値は ECMAScript `Number.prototype.toString` 規則（最短往復表現）、文字列は JCS の escape 規則。
 - **model content hash** = SHA-256(UTF-8 bytes of JCS(model document から `metadata` key を除いたもの))、小文字 hex 64 文字。
 - expression の空白差・unit 表記差（`mm3` / `mm^3`）は hash を変える（内容 hash であり物理的同値性の hash ではない）。
@@ -65,6 +67,8 @@ read_model(path, format = "qsp_json")
 - 数値の最短往復表現は C++ で `%.{d}e` を d = 1..17 で試し `strtod` で一致した最小 d を採用し、ECMAScript の指数表記規則（1e21 以上・1e-6 未満で指数形式）に整形する。RFC 8785 Appendix の test vector で検証する。
 
 ## 5.3 SBML（Milestone 2）
+
+> **2026-11-30 改訂:** **同梱をやめた**。`format = "sbml"` は `qspforge_backend_error`。実装は branch `wip-sbml-libsbml` に退避。本節は履歴として残す。README §0.0 参照。
 
 ### 5.3.1 API と backend library
 
@@ -153,6 +157,8 @@ base graphics（`graphics`, `grDevices`）で実装し ggplot2 に依存しな�
 - 色は Okabe–Ito palette。`...` は未知引数を error にする（黙殺しない）。
 
 ## 5.7 QSPForge Studio（Milestone 5、D-180）
+
+> **2026-11-30 改訂:** 範囲外または後回し。README §0.0 参照。
 
 - `qspforge_studio(model = NULL)`。shiny, DT, visNetwork は Suggests。未インストールなら `qspforge_backend_error`。
 - tab は `Model`, `Simulate`, `Fit`, `Sensitivity`, `Population`, `Results` のみ。内部技術用語を表示しない。

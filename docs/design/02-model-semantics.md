@@ -89,6 +89,8 @@
 
 ## 2.10 Unit system（D-020, D-021）
 
+> **2026-11-30 改訂:** 「常時有効・OFF なし」と D-022 の literal 規則は見直し中（未実装）。README §0.0 参照。
+
 - dimensional analysis は常時有効。OFF option なし。
 - 認識 unit: `kg g mg ug ng pg` / `mol mmol umol nmol pmol fmol` / `L dL mL uL` / `m cm mm` / `s min h day week` / `item` / `1`。大文字小文字区別。alias なし。
 - 文法: `unit := term (("*"|"/") term)*`（左結合: `L/nmol/h` = L/(nmol·h)）、`term := symbol [("^" int) | digits] | "1" | "(" unit ")"`。`mm3` と `mm^3` は同義。affine unit（温度）は不可。

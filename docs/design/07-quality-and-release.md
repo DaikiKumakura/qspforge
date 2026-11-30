@@ -59,7 +59,7 @@ e = max_t |y(t) − y_ref(t)| / max(|y_ref(t)|, 1e-3 · max_t |y_ref(t)|)
 
 ## 7.5 その他の必須 test
 
-- `write → read → write` byte 一致、hash 安定性（固定 model の hash 値を golden として保持）。
+- `write → read → write` byte 一致、hash 安定性（固定 model の hash 値を golden として保持）。（2026-11-30 改訂: hash 安定性 test は model hash の廃止とともに不要。byte 一致は維持）
 - 最適化あり/なしの bit 一致（§6.4）。
 - adjoint vs forward 感度一致、forward 感度 vs 有限差分（相対 1e-5）。
 - fit: 既知 parameter で生成した無ノイズ data から推定値が真値と相対 1e-6 一致、ノイズ data で SE が Monte Carlo SD と整合（探索的 test、nightly）。
@@ -67,6 +67,8 @@ e = max_t |y(t) − y_ref(t)| / max(|y_ref(t)|, 1e-3 · max_t |y_ref(t)|)
 - safety test（§6.9）。
 
 ## 7.6 Cross-backend validation
+
+> **2026-11-30 改訂:** 相互検証・適合性テストを目的とする機能は作らない。README §0.0 参照。
 
 R01–R11, R15 について qspforge native / rxode2 / mrgsolve を同一 tolerance（rtol 1e-8, atol 1e-10）で実行し、§7.3 の指標で `e <= 1e-5` を要求。超過したら release 禁止。backend 非対応 model（event, DAE）は対象外として表に明記。CI では optional job（backend package を install した環境）で実行。
 
@@ -109,6 +111,8 @@ mrgsolve / rxode2 との相対比較も記録する（閾値ではなく報告�
 
 ## 7.10 Milestones
 
+> **2026-11-30 改訂:** M2 の SBML 部分、M5（Studio）、M6 の parity・SBML 適合の条件は範囲外。M2 の確率的シミュレーション（SSA、explicit/implicit tau）は実装済み（branch `m2-stochastic`）。README §0.0 参照。
+
 並行開発しない。各 milestone の全 test 合格前に次へ進まない（MUST）。
 
 | M | 内容 | 完了条件 |
@@ -122,6 +126,8 @@ mrgsolve / rxode2 との相対比較も記録する（閾値ではなく報告�
 | M6 v1.0 | parity 表完成、SBML 適合完了、全 CI、reference 完了、文書完成、benchmark、license review | 全条件 |
 
 ## 7.11 SimBiology parity（v1.0 受入）
+
+> **2026-11-30 改訂:** **範囲外**。目標は SimBiology との機能同等ではなく、選ぶ理由（簡単・高精度・軽量・高速）を持つこと。README §0.0 参照。
 
 SimBiology R2026b を baseline とし、以下を全て「実装済み・test 済み」で満たす: QSP/PBPK/PKPD modeling、compartment/species/parameter、reaction、rules、events、dose、variants、deterministic ODE、DAE、SSA、tau-leaping、parameter estimation、NLME、NCA、local sensitivity、global sensitivity、Monte Carlo、population simulation、SBML、GUI model builder、GUI analysis、batch execution（population data.frame による sweep / `Rscript` 実行）、standalone R execution（`Rscript` で GUI なし実行）。
 

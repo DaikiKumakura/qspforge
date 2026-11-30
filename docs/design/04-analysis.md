@@ -1,5 +1,7 @@
 # 04. Analysis: fit, sensitivity, population, NCA
 
+> **2026-11-30 改訂:** 本章の `provenance` field は廃止（README §0.0）。fit・sensitivity の範囲と NLME の扱い（nlmixr2 に委譲するか範囲外にするか）は未決で、`docs/progress.md` の次の作業 5 を参照。
+
 ## 4.1 Parameter estimation — native
 
 ```r

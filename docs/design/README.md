@@ -1,10 +1,52 @@
 # QSPForge Software Requirements and Architecture Specification v1.0
 
-Status: **Approved**（2026-10-05、未決事項 Q-01〜Q-11 を推奨案で確定。§0.6・§0.7 参照）
+Status: **Approved**（2026-10-05、未決事項 Q-01〜Q-11 を推奨案で確定。§0.6・§0.7 参照）。**2026-11-30 改訂**（方針転換。§0.0 が他の全節に優先する）
 Date: 2026-10-05
 Base: QSPForge Requirements Specification v0.1（ユーザー提供）
 
 ---
+
+## 0.0 2026-11-30 改訂（方針転換）
+
+本節は本書群の他のすべての記述に優先する。各節の該当箇所には「2026-11-30 改訂」の注記を置いた。
+
+### 方針（ユーザー決定）
+
+- 計算が簡単にでき、高精度・軽量・高速であること。
+- 検証・管理・品質確認・来歴・ハッシュ・適合性テストを目的とする機能は作らない（コード自体のユニットテストは通常どおり書く）。
+- 既存の製品・パッケージ（NONMEM、Monolix、nlmixr2、Pumas、mrgsolve、rxode2、SimBiology など）から、わざわざこちらを選ぶ理由を持つこと。目標は「SimBiology と同等以上」ではない。
+
+### 廃止したもの（実装からも削除済み）
+
+| 対象 | 該当箇所 | 現在の扱い |
+|---|---|---|
+| 計算結果の来歴（provenance） | 03 §3.11、§3.2.1 の「provenance に記録」、04 の `provenance` field、06 §6.2、D-063 の記録部分、T1-RES-03 | `qsp_result` は `time, subject, values, units, outputs, diagnostics, model_name, time_unit` のみ。`diagnostics` には solver 名と統計（steps など）が残るが、version・固定設定・実効 parameter 値などの来歴は記録しない |
+| model content hash（SHA-256 の公開） | 05 §5.2、D-151 の hash 部分、C-12、07 §7.5 の hash 安定性 test、§7.11 の上位要件 | 利用者に hash を返さない。SHA-256 は compile 済み model の内部キャッシュの鍵としてだけ使う（`R/engine.R`） |
+| 再現性 vignette | 07 §7.12 | 削除（`vignettes/reproducibility.Rmd`） |
+
+`.qsp.json` は「読みやすい決定的な保存形式」として残す（D-152 はそのまま有効）。key 順と数値表現は JCS（RFC 8785）の規則を使い、`write -> read -> write` の byte 一致は保つ。
+
+### 同梱をやめたもの
+
+- **SBML**（05 §5.3、D-160、Q-02、Q-03、M2 の T2-SBM-*、07 §7.7 の sbml-suite job）: libSBML/expat を同梱しない。`read_model()` / `write_model()` の `format = "sbml"` は `qspforge_backend_error` を返す。実装は branch `wip-sbml-libsbml` に退避（削除しない）。今後の扱い（軽い任意機能として別 package にするか、必要部分だけ戻すか）は未定。
+
+### 範囲外または後回し
+
+- QSPForge Studio（GUI。05 §5.7、D-180、M5）
+- SimBiology parity 表と v1.0 受入（07 §7.11、M6 の parity 条件）
+- 相互検証・適合性テストを目的とする機能（07 §7.6 の位置づけ、SBML Test Suite）
+
+### 見直し中（まだ実装していない）
+
+- **単位検査の扱い**（02 §2.10「常時有効・OFF なし」、D-022、Q-11）: 変数同士の次元不一致（例 `mg + h`）は従来どおり error。裸の数値 literal は隣の量の unit を採用して通す。`validate()` の厳格モードは任意にする（品質確認機能としては扱わない）。SBML 由来の `time >= 2`、`1 + 0.1 * X` のような式が通ることを目標とする。現時点のコードは改訂前の規則のまま。
+
+### 実装済みで本書に反映したもの
+
+- **compile 1 回・実行多数**（06 §6.2）: compile 済み model を R 側でキャッシュする（`R/engine.R`）。鍵は (model, outputs, infusion を受ける species) の直列化の SHA-256、上限 32 件で古いものから捨てる。parameter 値・初期値・dose・times は run ごとに渡す。複数 run は内部関数 `qsp_simulate_many()` が native の thread で並列実行し、結果は thread 数によらず完全一致する。
+
+### 次の作業
+
+`docs/progress.md` の「次の作業（優先順）」を正とする。
 
 ## 0.1 文書の位置づけ
 

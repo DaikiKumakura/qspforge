@@ -23,11 +23,11 @@ qspforge/
 │   ├── population.R     population, [.qsp_population
 │   ├── nca.R            nca
 │   ├── io.R             read_model, write_model, JSON 検査, migration
-│   ├── result.R         qsp_result 等の constructor と S3 method、provenance
+│   ├── result.R         qsp_result 等の constructor と S3 method（provenance は 2026-11-30 に廃止）
 │   ├── plot.R           plot methods
 │   ├── conditions.R     error class constructor（内部）
 │   ├── backend-*.R      rxode2 / mrgsolve / nlmixr2 / PKNCA adapter（内部）
-│   ├── studio.R         qspforge_studio
+│   ├── studio.R         qspforge_studio（2026-11-30: 範囲外・後回し）
 │   └── qspforge-package.R
 ├── src/
 │   ├── model/        正規化済み model 表現、compile（unit 係数挿入、dynamic volume 展開）
@@ -37,7 +37,7 @@ qspforge/
 │   ├── events/       dose schedule, root 関数, cascade
 │   ├── stochastic/   SSA, tau-leaping
 │   ├── util/         sha256, jcs 数値整形, philox, qnorm
-│   ├── vendor/       sundials/（7.9.0）, libsbml/, expat/（M2、Q-02）
+│   ├── vendor/       sundials/（7.9.0）。libsbml/, expat/ は同梱しない（2026-11-30 改訂）
 │   └── init.cpp      cpp11 登録
 ├── inst/schema/, inst/examples/（reference model の .qsp.json）, inst/studio/
 ├── tests/testthat/, tests/reference/（reference 解 CSV と生成 script）
@@ -51,11 +51,12 @@ qspforge/
 
 | 層 | 責務 |
 |---|---|
-| R | 引数検査、qsp_model 構築、validate の orchestration と issue 整形、dose 展開、result/provenance 組立、plot、I/O、optional backend adapter、Studio |
-| C++ | expression parse・型/unit 検査、model compile、数値積分、event、stochastic、感度、RNG、hash、JCS 数値整形 |
+| R | 引数検査、qsp_model 構築、validate の orchestration と issue 整形、dose 展開、result 組立、plot、I/O、optional backend adapter、compile 済み model のキャッシュ（`R/engine.R`） |
+| C++ | expression parse・型/unit 検査、model compile、数値積分、event、stochastic、感度、RNG、SHA-256（キャッシュの鍵）、JCS 数値整形、複数 run の thread 並列 |
 
 - ODE solver の内部 loop から R callback を呼ばない（MUST NOT）。
 - R → C++ の呼出しは 1 解析につき「compile 1 回 + solve 1 回」（fit 等の反復では compile 済み handle を external pointer で保持し solve を繰り返す）。
+- （2026-11-30 改訂・実装済み）compile 済み handle は R 側でキャッシュする。鍵は (model, outputs, infusion を受ける species) の直列化の SHA-256、上限 32 件で古いものから捨てる。parameter 値・初期値・dose・times は run ごとに渡し、再 compile しない。複数 run（`qsp_simulate_many()`）は 1 回の native 呼出しで thread 並列に実行し、結果は thread 数によらず一致する。
 - 同じ式を time step ごとに parse しない（MUST NOT）。
 
 ```text
@@ -101,12 +102,12 @@ cpp11（MIT、header-only）を LinkingTo で使用。Rcpp は使わない（lic
 | Suggests | nlmixr2, nlmixr2est, rxode2 | GPL-3 系 | NLME / backend |
 | Suggests | mrgsolve | GPL-2+ | backend |
 | Suggests | PKNCA | AGPL-3 | NCA |
-| Suggests | shiny, DT, visNetwork, shinytest2 | GPL-3 / GPL-3 / MIT / MIT | Studio |
+| Suggests | shiny, DT, visNetwork, shinytest2 | GPL-3 / GPL-3 / MIT / MIT | Studio（2026-11-30: 後回し。現在の DESCRIPTION には無い） |
 | Suggests | jsonvalidate | MIT | schema test |
 | Suggests | deSolve | GPL-2+ | reference 解生成（tools/ と test の照合のみ） |
 | Suggests | knitr, rmarkdown | GPL-3 | vignette |
 | 同梱 | SUNDIALS 7.9.0 | BSD-3-Clause | solver |
-| 同梱（Q-02） | libSBML, expat | LGPL-2.1, MIT | SBML |
+| 同梱（Q-02） | ~~libSBML, expat~~（2026-11-30 改訂: 同梱しない） | LGPL-2.1, MIT | SBML |
 
 上記以外の依存追加は本書改訂を要する。SHA-256（D-191）・Philox・JCS は自前実装（依存なし）。
 
