@@ -24,11 +24,10 @@ test_that("stochastic results are reproducible and depend on the seed", {
     expect_false(identical(a$values, c$values), info = solver)
     expect_true(all(counts(a) == floor(counts(a))), info = solver)
     expect_identical(a$diagnostics$solver, solver)
-    expect_identical(a$provenance$seed, 7)
   }
 })
 
-test_that("SSA results carry stochastic diagnostics and provenance", {
+test_that("SSA results carry stochastic diagnostics", {
   r <- simulate(birth_death(), times = c(0, 5), solver = "ssa", seed = 1,
                 outputs = "amount(X)")
   st <- r$diagnostics$stochastic
@@ -39,8 +38,6 @@ test_that("SSA results carry stochastic diagnostics and provenance", {
   expect_identical(st$leaps, 0)
   # two uniforms per reaction plus one for the final, discarded waiting time
   expect_identical(st$random_draws, 2 * st$reactions + 1)
-  expect_identical(r$provenance$solver_settings$kisao, "KISAO_0000029")
-  expect_true(is.na(r$provenance$rtol))
 })
 
 test_that("explicit and implicit tau-leaping leap on large populations", {

@@ -122,7 +122,16 @@ struct ModelSpec {
   std::vector<DoseSpec> doses;
 };
 
+// Values that change from run to run without changing the compiled model.
+struct RunInputs {
+  std::vector<double> initial_inputs;  // declared values, in slot order
+  std::vector<DoseSpec> doses;
+};
+
 ModelSpec model_spec_from_r(SEXP spec);
+
+// Dose table: list(target, time, amount, infusion, rate, end_time).
+std::vector<DoseSpec> doses_from_r(SEXP doses);
 
 }  // namespace qspforge
 

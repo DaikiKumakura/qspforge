@@ -9,7 +9,7 @@
 An open computational environment for QSP, PBPK and PK/PD modeling with a
 single model object, explicit dimensional analysis, deterministic and
 stochastic simulation built on SUNDIALS, parameter estimation, sensitivity
-analysis, population simulation and full calculation provenance.
+analysis and population simulation.
 }
 \seealso{
 Useful links:

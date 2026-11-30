@@ -500,9 +500,9 @@ class IdaStepper : public Stepper {
 
 class Simulation {
  public:
-  Simulation(const CompiledModel& m, const ModelSpec& spec,
+  Simulation(const CompiledModel& m, const RunInputs& run,
              const SimulationOptions& opt)
-      : m_(m), spec_(spec), opt_(opt), ev_(m),
+      : m_(m), run_(run), opt_(opt), ev_(m),
         state_(m.n_y() + m.n_z(), 0.0), work_(m.n_y() + m.n_z(), 0.0),
         events_(m, ev_, state_, result_, EventEngine::LeafMode::kCrossing) {
     data_.ev = &ev_;
@@ -526,7 +526,7 @@ class Simulation {
     const int n_out = static_cast<int>(m_.output_names().size());
     result_.values.assign(opt_.times.size() * n_out, 0.0);
 
-    compute_initial_values(m_, ev_, state_);
+    compute_initial_values(m_, ev_, run_.initial_inputs, state_);
 
     std::unique_ptr<Stepper> stepper;
     if (opt_.solver == "ida") {
@@ -546,7 +546,7 @@ class Simulation {
     // Time 0 (spec 03 §3.3): rules are part of the initial values; then
     // algebraic consistency, doses at 0, events.
     stepper_->restart(t, state_);
-    apply_doses(m_, spec_, ev_, state_, t, result_);
+    apply_doses(m_, run_.doses, ev_, state_, t, result_);
     stepper_->restart(t, state_);
     events_.initialise(t);
     events_.process_scheduled(t);
@@ -565,7 +565,7 @@ class Simulation {
     long steps_since_output = 0;
     while (next_out < opt_.times.size()) {
       const double t_disc =
-          std::min(next_dose_time(spec_, t), events_.next_time(t));
+          std::min(next_dose_time(run_.doses, t), events_.next_time(t));
       const double t_stop = std::min(t_disc, t_end);
       const StepResult res = stepper_->step(t_stop, t);
       if (++steps_since_output > kMaxStepsPerOutput) {
@@ -608,7 +608,7 @@ class Simulation {
           events_.process_roots(t, dirs);
         }
         if (at_stop && t_stop == t_disc) {
-          apply_doses(m_, spec_, ev_, state_, t, result_);
+          apply_doses(m_, run_.doses, ev_, state_, t, result_);
           events_.process_scheduled(t);
         }
         state_changed_ = true;
@@ -632,7 +632,7 @@ class Simulation {
       ida->collect_stats(ida->pending_);
       result_.stats = ida->pending_;
     }
-    for (const auto& d : spec_.doses) {
+    for (const auto& d : run_.doses) {
       if (d.time > t_end) result_.skipped_doses.push_back(d);
     }
     for (const auto& c : corrections_) {
@@ -643,7 +643,7 @@ class Simulation {
 
  private:
   const CompiledModel& m_;
-  const ModelSpec& spec_;
+  const RunInputs& run_;
   const SimulationOptions& opt_;
   Evaluator ev_;
   CallbackData data_;
@@ -712,14 +712,14 @@ class Simulation {
 }  // namespace
 
 SimulationResult simulate_model(const CompiledModel& model,
-                                const ModelSpec& spec,
+                                const RunInputs& run,
                                 const SimulationOptions& options) {
   if (model.is_dae() && options.solver != "ida") {
     throw Error(ErrorKind::kSolver,
                 "Models with algebraic rules require solver = \"ida\".",
                 "solver", options.solver);
   }
-  Simulation sim(model, spec, options);
+  Simulation sim(model, run, options);
   return sim.run();
 }
 

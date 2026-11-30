@@ -7,6 +7,9 @@ SUNDIALS_INCLUDES = -Isundials-config -Ivendor/sundials/include \
 
 PKG_CPPFLAGS = -I. $(SUNDIALS_INCLUDES)
 
+# std::thread is used for parallel population runs.
+PKG_LIBS = -pthread
+
 # All C sources are vendored SUNDIALS files; see the shim header.
 PKG_CFLAGS = -include sundials-config/qspforge_sundials_shim.h
 

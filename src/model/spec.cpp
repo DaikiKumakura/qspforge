@@ -131,11 +131,17 @@ ModelSpec model_spec_from_r(SEXP spec_) {
     out.outputs.push_back(std::string(outputs[i]));
   }
 
-  cpp11::list d = table(spec, "doses");
+  out.doses = doses_from_r(spec["doses"]);
+  return out;
+}
+
+std::vector<DoseSpec> doses_from_r(SEXP doses_) {
+  cpp11::list d(doses_);
+  std::vector<DoseSpec> out;
   for (R_xlen_t i = 0; i < rows(d, "target"); ++i) {
-    out.doses.push_back({str(d, "target", i), num(d, "time", i),
-                         num(d, "amount", i), flag(d, "infusion", i),
-                         num(d, "rate", i), num(d, "end_time", i)});
+    out.push_back({str(d, "target", i), num(d, "time", i), num(d, "amount", i),
+                   flag(d, "infusion", i), num(d, "rate", i),
+                   num(d, "end_time", i)});
   }
   return out;
 }

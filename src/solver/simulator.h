@@ -88,7 +88,7 @@ struct SimulationResult {
 };
 
 SimulationResult simulate_model(const CompiledModel& model,
-                                const ModelSpec& spec,
+                                const RunInputs& run,
                                 const SimulationOptions& options);
 
 }  // namespace qspforge

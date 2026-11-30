@@ -27,7 +27,7 @@ constexpr double kCriticalThreshold = 10.0;
 constexpr int kSsaStepsWhenTauSmall = 100;
 
 SimulationResult simulate_stochastic(const CompiledModel& model,
-                                     const ModelSpec& spec,
+                                     const RunInputs& run,
                                      const StochasticOptions& options);
 
 // Counter-based random numbers for one stream (purpose = stochastic).

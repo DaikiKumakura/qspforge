@@ -14,7 +14,7 @@ stats::simulate
 #'   realisations are obtained with different `seed` values (population
 #'   simulation is planned for a later milestone).
 #' @param seed Random seed (integer between 0 and 2^31 - 1), recorded in the
-#'   provenance. Stochastic solvers use the counter-based random stream
+#'   Stochastic solvers use the counter-based random stream
 #'   `(seed, subject 1)`; deterministic solvers use no random numbers.
 #' @param times Output times: increasing, non-negative, no duplicates.
 #' @param end,step Alternative to `times`: `times = seq(0, end, by = step)`.
@@ -67,7 +67,6 @@ simulate.qsp_model <- function(
   backend = "qspforge",
   ...
 ) {
-  call <- match.call()
   qsp_check_dots_empty(...)
   model <- object
   qsp_check_choice(
@@ -104,50 +103,28 @@ simulate.qsp_model <- function(
   qsp_check_number(cores, "cores", lower = 1)
   if (cores != floor(cores)) qsp_abort("`cores` must be a whole number.")
 
-  run <- qsp_prepare_run(model, dose, variant, outputs)
+  doses <- qsp_as_dose_list(dose)
+  variants <- qsp_as_variant_list(variant)
+  entry <- qsp_compiled(model, outputs, qsp_infusion_targets(doses))
+  qsp_check_doses(model, doses)
+  qsp_check_variants(model, variants)
+  run <- list(
+    overrides = qsp_overrides(qsp_merge_variants(variants)),
+    doses = qsp_dose_table(model, doses)
+  )
   if (stochastic) {
-    qsp_check_stochastic_model(model, run$doses)
+    qsp_check_stochastic_model(model, doses)
     solver_used <- solver
-    native <- qsp_native(
-      qspforge_simulate_stochastic_,
-      run$spec,
-      list(
-        method = solver,
-        seed = as.double(seed),
-        subject = 1,
-        times = as.double(times),
-        optimize = TRUE
-      )
-    )
+    options <- list(stochastic = TRUE, method = solver, seed = as.double(seed),
+                    times = as.double(times))
   } else {
     solver_used <- qsp_select_solver(model, solver)
-    native <- qsp_native(
-      qspforge_simulate_,
-      run$spec,
-      list(
-        solver = solver_used,
-        rtol = as.double(rtol),
-        atol = as.double(atol),
-        times = as.double(times),
-        optimize = TRUE
-      )
-    )
+    options <- list(stochastic = FALSE, solver = solver_used,
+                    rtol = as.double(rtol), atol = as.double(atol),
+                    times = as.double(times))
   }
-  qsp_new_result(
-    model = model,
-    run = run,
-    native = native,
-    times = times,
-    settings = list(
-      solver = solver_used,
-      rtol = if (stochastic) NA_real_ else as.double(rtol),
-      atol = if (stochastic) NA_real_ else as.double(atol),
-      seed = as.double(seed),
-      cores = as.double(cores),
-      backend = backend
-    ),
-    call = call
-  )
+  native <- qsp_native(qspforge_run_, entry$handle, run, options)
+  qsp_new_result(model, entry$outputs, native, times)
 }
 
 qsp_stochastic_solvers <- c("ssa", "tau_explicit", "tau_implicit")
@@ -256,28 +233,6 @@ qsp_select_solver <- function(model, solver) {
     )
   }
   solver
-}
-
-# Validates the model, doses, variants and outputs and builds the native
-# model description.
-qsp_prepare_run <- function(model, dose, variant, outputs) {
-  qsp_check_model(model)
-  validation <- qsp_validate_model(model)
-  qsp_raise_issues(model, validation$issues)
-  doses <- qsp_as_dose_list(dose)
-  variants <- qsp_as_variant_list(variant)
-  qsp_check_doses(model, doses)
-  qsp_check_variants(model, variants)
-  merged <- qsp_merge_variants(variants)
-  outputs <- qsp_resolve_outputs(model, outputs)
-  list(
-    spec = qsp_compile_spec(model, validation$table, merged, doses,
-                            outputs$names),
-    outputs = outputs,
-    doses = doses,
-    variants = variants,
-    validation = validation
-  )
 }
 
 qsp_sorted_ids <- function(x) sort(as.character(names(x)), method = "radix")
@@ -440,23 +395,6 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
     list(id = oid, expression = o$expression, unit = o$unit)
   })
 
-  dose_rows <- list()
-  for (d in doses) {
-    factor <- qsp_unit_factor(d$unit, qsp_species_amount_unit(model, d$target))
-    sched <- qsp_dose_schedule(d)
-    for (i in seq_len(nrow(sched))) {
-      infusion <- sched$type[[i]] == "infusion"
-      dose_rows[[length(dose_rows) + 1L]] <- list(
-        target = d$target,
-        time = sched$time[[i]],
-        amount = sched$amount_applied[[i]] * factor,
-        infusion = infusion,
-        rate = if (infusion) sched$rate[[i]] * factor else 0,
-        end_time = sched$end_time[[i]]
-      )
-    }
-  }
-
   list(
     time_unit = model$time_unit,
     table = table,
@@ -499,9 +437,6 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
       qsp_col("id", character()), qsp_col("expression", character()),
       qsp_col("unit", character()))),
     outputs = outputs,
-    doses = qsp_columns(dose_rows, list(
-      qsp_col("target", character()), qsp_col("time", numeric()),
-      qsp_col("amount", numeric()), qsp_col("infusion", logical()),
-      qsp_col("rate", numeric()), qsp_col("end_time", numeric())))
+    doses = qsp_dose_table(model, doses)
   )
 }

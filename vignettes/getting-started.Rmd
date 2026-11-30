@@ -61,25 +61,20 @@ head(as.data.frame(result))
 
 ## What happened during the calculation
 
-Every result records how it was computed: solver statistics, executed
-doses and events, unit conversions, and the full provenance including a
-SHA-256 hash of the model.
+Solver statistics, executed doses and events are available from the result:
 
 ```{r}
 result$diagnostics$stats$steps
 head(result$diagnostics$dose_log)
-result$provenance$model_hash
-result$provenance$sundials_version
 ```
 
 ## Saving the model
 
-Models are stored as canonical JSON. The same model always gives the same
-file and the same hash.
+Models are stored as readable JSON. The same model always gives the same
+file.
 
 ```{r}
 path <- tempfile(fileext = ".qsp.json")
 write_model(model, path)
-identical(qspforge:::qsp_model_hash(read_model(path)),
-          result$provenance$model_hash)
+identical(read_model(path)$parameters, model$parameters)
 ```

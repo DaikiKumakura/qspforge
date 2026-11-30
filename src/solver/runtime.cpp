@@ -86,11 +86,12 @@ void Evaluator::eval(Program& prog) {
 // Initial values, outputs, doses
 
 void compute_initial_values(const CompiledModel& m, Evaluator& ev,
+                            const std::vector<double>& inputs,
                             std::vector<double>& state) {
   const Tape& init = m.initial();
   std::vector<double> regs(static_cast<std::size_t>(init.n_registers()) + 1);
-  init.evaluate_static(m.initial_inputs().data(), regs.data());
-  init.evaluate(m.initial_inputs().data(), regs.data());
+  init.evaluate_static(inputs.data(), regs.data());
+  init.evaluate(inputs.data(), regs.data());
   const int n = m.n_y() + m.n_z();
   state.assign(n, 0.0);
   for (int i = 0; i < n; ++i) {
@@ -133,10 +134,11 @@ void emit_outputs(const CompiledModel& m, Evaluator& ev, SimulationResult& r,
   }
 }
 
-bool apply_doses(const CompiledModel& m, const ModelSpec& spec, Evaluator& ev,
+bool apply_doses(const CompiledModel& m, const std::vector<DoseSpec>& doses,
+                 Evaluator& ev,
                  std::vector<double>& state, double t, SimulationResult& r) {
   bool any = false;
-  for (const auto& d : spec.doses) {
+  for (const auto& d : doses) {
     const int yi = m.y_index_of(d.target);
     if (d.time == t && !d.infusion) {
       state[yi] += d.amount;
@@ -154,7 +156,7 @@ bool apply_doses(const CompiledModel& m, const ModelSpec& spec, Evaluator& ev,
   }
   // Infusion rates are recomputed from the active infusions (no drift).
   std::vector<double> rates(m.n_u(), 0.0);
-  for (const auto& d : spec.doses) {
+  for (const auto& d : doses) {
     if (d.infusion && d.time <= t && t < d.end_time) {
       rates[m.infusion_slot_of_species(m.y_index_of(d.target))] += d.rate;
     }
@@ -164,9 +166,9 @@ bool apply_doses(const CompiledModel& m, const ModelSpec& spec, Evaluator& ev,
   return any;
 }
 
-double next_dose_time(const ModelSpec& spec, double t) {
+double next_dose_time(const std::vector<DoseSpec>& doses, double t) {
   double next = kInf;
-  for (const auto& d : spec.doses) {
+  for (const auto& d : doses) {
     if (d.time > t) next = std::min(next, d.time);
     if (d.infusion && d.end_time > t) next = std::min(next, d.end_time);
   }

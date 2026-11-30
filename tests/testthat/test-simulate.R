@@ -86,8 +86,7 @@ test_that("outputs are resolved with units", {
 test_that("results have the documented structure", {
   r <- simulate(pk(), dose = dose("Drug", 100, "mg"), times = c(0, 1, 2))
   expect_s3_class(r, "qsp_result")
-  for (f in c("time", "values", "units", "outputs", "diagnostics",
-              "provenance")) {
+  for (f in c("time", "values", "units", "outputs", "diagnostics")) {
     expect_true(f %in% names(r), info = f)
   }
   expect_null(r$subject)
@@ -100,47 +99,50 @@ test_that("results have the documented structure", {
   expect_output(print(r), "<qsp_result> PK model")
   s <- summary(r)
   expect_s3_class(s, "summary.qsp_result")
-  expect_output(print(s), "model hash")
+  expect_output(print(s), "Simulation of PK model")
   d <- r$diagnostics
   for (f in c("solver", "stats", "nonnegative_corrections", "event_log",
-              "dose_log", "skipped_doses", "discontinuities",
-              "unit_conversions", "validation_notes", "processing",
-              "warnings")) {
+              "dose_log", "skipped_doses", "discontinuities")) {
     expect_true(f %in% names(d), info = f)
   }
   expect_identical(d$solver, "cvode_bdf")
   expect_gt(d$stats$steps, 0)
 })
 
-test_that("provenance records the full calculation context", {
-  r <- simulate(pk(), dose = dose("Drug", 100, "mg"), times = c(0, 1),
-                variant = variant(parameters = c(CL = 4)))
-  p <- r$provenance
-  for (f in c("qspforge_version", "model_schema_version", "model_hash",
-              "solver", "sundials_version", "rtol", "atol", "solver_settings",
-              "parameter_values", "initial_values", "variant", "dose",
-              "times", "seed", "cores", "backend", "backend_versions",
-              "r_version", "os", "platform", "timestamp", "call")) {
-    expect_true(f %in% names(p), info = f)
-  }
-  expect_match(p$model_hash, "^[0-9a-f]{64}$")
-  expect_identical(p$sundials_version, "7.9.0")
-  expect_identical(p$parameter_values[["CL"]], 4)
-  expect_identical(p$solver_settings$kisao, "KISAO_0000019")
-  r2 <- simulate(pk(), dose = dose("Drug", 100, "mg"), times = c(0, 1),
-                 variant = variant(parameters = c(CL = 4)))
-  expect_identical(qspforge:::qsp_provenance_core(r$provenance),
-                   qspforge:::qsp_provenance_core(r2$provenance))
-  expect_identical(r$values, r2$values)
+test_that("repeated runs are identical and use the compiled-model cache", {
+  m <- pk()
+  d <- dose("Drug", 100, "mg")
+  r1 <- simulate(m, dose = d, times = c(0, 1, 2))
+  n_before <- length(ls(qspforge:::qsp_cache))
+  r2 <- simulate(m, dose = d, times = c(0, 1, 2))
+  expect_identical(r1$values, r2$values)
+  expect_identical(length(ls(qspforge:::qsp_cache)), n_before)
+  # a different model, outputs or infusion target is a different cache entry
+  simulate(pk(CL = 6), dose = d, times = c(0, 1, 2))
+  expect_gt(length(ls(qspforge:::qsp_cache)), n_before)
+  r3 <- simulate(m, dose = d, times = c(0, 1, 2), outputs = "amount(Drug)")
+  expect_identical(colnames(r3$values), "amount(Drug)")
+  # changing the model object is never served from a stale cache entry
+  m2 <- add_parameter(m, "extra", 1, "1")
+  expect_identical(simulate(m2, dose = d, times = c(0, 1, 2))$values,
+                   r1$values)
+  m3 <- m
+  m3$parameters$CL$value <- 10
+  expect_false(identical(simulate(m3, dose = d, times = c(0, 1, 2))$values,
+                         r1$values))
+  expect_identical(simulate(m, dose = d, times = c(0, 1, 2))$values,
+                   r1$values)
 })
 
-test_that("the model hash ignores metadata but not content", {
+test_that("variants and doses change values without recompiling", {
   m <- pk()
-  h <- qspforge:::qsp_model_hash(m)
-  m2 <- m
-  m2$metadata <- list(author = "someone")
-  expect_identical(qspforge:::qsp_model_hash(m2), h)
-  expect_false(identical(qspforge:::qsp_model_hash(pk(CL = 6)), h))
+  d <- dose("Drug", 100, "mg")
+  simulate(m, dose = d, times = c(0, 1))
+  n_before <- length(ls(qspforge:::qsp_cache))
+  a <- simulate(m, dose = d, times = c(0, 1), variant = variant(parameters = c(CL = 1)))
+  b <- simulate(m, dose = dose("Drug", 50, "mg"), times = c(0, 1))
+  expect_identical(length(ls(qspforge:::qsp_cache)), n_before)
+  expect_false(identical(a$values, b$values))
 })
 
 # --- dosing --------------------------------------------------------------------
@@ -265,7 +267,6 @@ test_that("initial and assignment rules are applied", {
     add_rule("assignment", "Cdbl", "2 * A")
   r <- simulate(m, times = c(0, 1), outputs = c("A", "Cdbl", "amount(A)"))
   expect_identical(unname(r$values[1, ]), c(3.5, 7, 7))
-  expect_match(r$diagnostics$validation_notes, "Cdbl")
 })
 
 test_that("algebraic rules are solved with IDA", {
@@ -436,4 +437,39 @@ test_that("small negative values are corrected and recorded", {
     expect_identical(corr$component_id, "Drug")
   }
   expect_true(all(r$values >= 0))
+})
+
+# --- many runs on one compiled model ----------------------------------------------
+
+test_that("native batch runs agree with single runs and ignore the thread count", {
+  m <- pk()
+  d <- dose("Drug", 100, "mg", interval = 12, n = 2)
+  times <- seq(0, 30, 3)
+  ov <- cbind(CL = c(2, 4, 6, 8, 10), central = c(3, 3, 4, 4, 5))
+  a <- qspforge:::qsp_simulate_many(m, ov, d, times, cores = 1)
+  expect_identical(dim(a), c(length(times), 1L, 5L))
+  for (i in 1:5) {
+    single <- simulate(m, dose = d, times = times,
+                       variant = variant(parameters = c(CL = unname(ov[i, "CL"])),
+                                         compartments = c(central = unname(ov[i, "central"]))))
+    expect_identical(a[, 1, i], unname(single$values[, "Drug"]))
+  }
+  expect_identical(qspforge:::qsp_simulate_many(m, ov, d, times, cores = 3), a)
+  expect_error(qspforge:::qsp_simulate_many(m, unname(ov), d, times),
+               class = "qspforge_error")
+  expect_error(qspforge:::qsp_simulate_many(m, cbind(nope = 1:2), d, times),
+               class = "qspforge_validation_error")
+})
+
+test_that("a failing run is reported with its index", {
+  m <- qsp_model("neg", "h") |>
+    add_state("x", 1, "1", nonnegative = TRUE) |>
+    add_parameter("r", 0, "1/h") |>
+    add_ode("x", "-r")
+  ov <- cbind(r = c(0, 5))
+  cnd <- tryCatch(qspforge:::qsp_simulate_many(m, ov, NULL, c(0, 2)),
+                  qspforge_solver_error = function(e) e)
+  expect_s3_class(cnd, "qspforge_solver_error")
+  expect_match(conditionMessage(cnd), "1 of 2 runs failed; first (run 2)",
+               fixed = TRUE)
 })

@@ -1,6 +1,11 @@
 // Native entry points for model compilation and deterministic simulation.
 
+#include <algorithm>
+#include <atomic>
+#include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "model/compiled_model.h"
@@ -121,7 +126,8 @@ SEXP qspforge_simulate_(SEXP spec_, SEXP options_) {
     cpp11::doubles times(options["times"]);
     for (R_xlen_t i = 0; i < times.size(); ++i) opt.times.push_back(times[i]);
 
-    return result_to_sexp(qspforge::simulate_model(model, spec, opt));
+    const qspforge::RunInputs run{model.initial_inputs(), spec.doses};
+    return result_to_sexp(qspforge::simulate_model(model, run, opt));
   });
 }
 
@@ -139,7 +145,8 @@ SEXP qspforge_simulate_stochastic_(SEXP spec_, SEXP options_) {
         static_cast<std::uint32_t>(cpp11::as_cpp<double>(options["subject"]));
     cpp11::doubles times(options["times"]);
     for (R_xlen_t i = 0; i < times.size(); ++i) opt.times.push_back(times[i]);
-    return result_to_sexp(qspforge::simulate_stochastic(model, spec, opt));
+    const qspforge::RunInputs run{model.initial_inputs(), spec.doses};
+    return result_to_sexp(qspforge::simulate_stochastic(model, run, opt));
   });
 }
 
@@ -259,6 +266,203 @@ SEXP qspforge_poisson_(SEXP seed_, SEXP subject_, SEXP mean_, SEXP n_) {
     cpp11::writable::doubles out(n);
     for (R_xlen_t i = 0; i < n; ++i) out[i] = rng.poisson(mean);
     return out;
+  });
+}
+
+}  // extern "C"
+
+// ---------------------------------------------------------------------------
+// Compile once, run many (spec 06 §6.2).
+
+namespace {
+
+struct ModelHandle {
+  std::unique_ptr<qspforge::CompiledModel> model;
+};
+
+using HandlePtr = cpp11::external_pointer<ModelHandle>;
+
+qspforge::RunInputs run_inputs(const qspforge::CompiledModel& m, SEXP run_) {
+  cpp11::list run(run_);
+  qspforge::RunInputs out;
+  out.initial_inputs = m.initial_inputs();
+  SEXP overrides = run["overrides"];
+  if (overrides != R_NilValue) {
+    cpp11::doubles values(overrides);
+    cpp11::strings names(values.attr("names"));
+    for (R_xlen_t i = 0; i < values.size(); ++i) {
+      const std::string id(names[i]);
+      const int slot = m.declared_slot(id);
+      if (slot < 0) {
+        throw qspforge::Error(qspforge::ErrorKind::kValidation,
+                              "Unknown value '" + id + "' in the run inputs.",
+                              "model", id);
+      }
+      out.initial_inputs[slot] = values[i];
+    }
+  }
+  out.doses = qspforge::doses_from_r(run["doses"]);
+  return out;
+}
+
+struct RunOptions {
+  bool stochastic = false;
+  qspforge::SimulationOptions ode;
+  qspforge::StochasticOptions sto;
+};
+
+RunOptions run_options(SEXP options_) {
+  cpp11::list options(options_);
+  RunOptions out;
+  out.stochastic = cpp11::as_cpp<bool>(options["stochastic"]);
+  cpp11::doubles times(options["times"]);
+  std::vector<double> t(times.begin(), times.end());
+  if (out.stochastic) {
+    out.sto.method = cpp11::as_cpp<std::string>(options["method"]);
+    out.sto.seed =
+        static_cast<std::uint32_t>(cpp11::as_cpp<double>(options["seed"]));
+    out.sto.subject = 1;
+    out.sto.times = t;
+  } else {
+    out.ode.solver = cpp11::as_cpp<std::string>(options["solver"]);
+    out.ode.rtol = cpp11::as_cpp<double>(options["rtol"]);
+    out.ode.atol = cpp11::as_cpp<double>(options["atol"]);
+    out.ode.times = t;
+  }
+  return out;
+}
+
+qspforge::SimulationResult run_one(const qspforge::CompiledModel& model,
+                                   const qspforge::RunInputs& run,
+                                   RunOptions options, unsigned subject) {
+  if (options.stochastic) {
+    options.sto.subject = subject;
+    return qspforge::simulate_stochastic(model, run, options.sto);
+  }
+  return qspforge::simulate_model(model, run, options.ode);
+}
+
+}  // namespace
+
+extern "C" {
+
+// Compiles a model description once; the result is an external pointer.
+SEXP qspforge_compile_(SEXP spec_, SEXP optimize_) {
+  return qspforge::guard([&]() -> SEXP {
+    const qspforge::ModelSpec spec = qspforge::model_spec_from_r(spec_);
+    auto handle = std::make_unique<ModelHandle>();
+    handle->model = std::make_unique<qspforge::CompiledModel>(
+        spec, cpp11::as_cpp<bool>(optimize_));
+    return HandlePtr(handle.release());
+  });
+}
+
+// One run on a compiled model. run: list(overrides, doses); options: see
+// run_options().
+SEXP qspforge_run_(SEXP handle_, SEXP run_, SEXP options_) {
+  return qspforge::guard([&]() -> SEXP {
+    HandlePtr handle(handle_);
+    const qspforge::RunInputs run = run_inputs(*handle->model, run_);
+    return result_to_sexp(run_one(*handle->model, run, run_options(options_), 1));
+  });
+}
+
+// Many runs that differ in declared values only (a population): values are
+// returned as an array [time, output, subject]. overrides is a numeric
+// matrix (subjects x values) with column names; run$doses is shared. Runs
+// are distributed over `cores` threads; the result does not depend on the
+// number of threads (each run is independent and seeded by its index).
+SEXP qspforge_run_many_(SEXP handle_, SEXP run_, SEXP overrides_,
+                        SEXP options_, SEXP cores_) {
+  return qspforge::guard([&]() -> SEXP {
+    using namespace cpp11::literals;
+    HandlePtr handle(handle_);
+    const qspforge::CompiledModel& model = *handle->model;
+    const qspforge::RunInputs base = run_inputs(model, run_);
+    const RunOptions options = run_options(options_);
+
+    cpp11::doubles_matrix<> overrides(overrides_);
+    const R_xlen_t n = overrides.nrow();
+    std::vector<int> slots;
+    if (overrides.ncol() > 0) {
+      SEXP dimnames = Rf_getAttrib(overrides_, R_DimNamesSymbol);
+      if (dimnames == R_NilValue || VECTOR_ELT(dimnames, 1) == R_NilValue) {
+        throw qspforge::Error(qspforge::ErrorKind::kGeneric,
+                              "The population matrix needs column names.");
+      }
+      cpp11::strings names(VECTOR_ELT(dimnames, 1));
+      for (R_xlen_t j = 0; j < overrides.ncol(); ++j) {
+        const int slot = model.declared_slot(std::string(names[j]));
+        if (slot < 0) {
+          throw qspforge::Error(
+              qspforge::ErrorKind::kValidation,
+              "Unknown value '" + std::string(names[j]) + "' in the population.",
+              "model", std::string(names[j]));
+        }
+        slots.push_back(slot);
+      }
+    }
+    const std::size_t n_t = options.stochastic ? options.sto.times.size()
+                                               : options.ode.times.size();
+    const std::size_t n_o = model.output_names().size();
+    std::vector<double> values(n_t * n_o * static_cast<std::size_t>(n), 0.0);
+    std::vector<std::string> failure(static_cast<std::size_t>(n));
+
+    std::atomic<R_xlen_t> next(0);
+    auto worker = [&]() {
+      while (true) {
+        const R_xlen_t i = next.fetch_add(1);
+        if (i >= n) break;
+        try {
+          qspforge::RunInputs run = base;
+          for (std::size_t j = 0; j < slots.size(); ++j) {
+            run.initial_inputs[slots[j]] = overrides(i, j);
+          }
+          const qspforge::SimulationResult res =
+              run_one(model, run, options, static_cast<unsigned>(i + 1));
+          std::copy(res.values.begin(), res.values.end(),
+                    values.begin() +
+                        static_cast<std::ptrdiff_t>(n_t * n_o *
+                                                    static_cast<std::size_t>(i)));
+        } catch (const std::exception& e) {
+          failure[static_cast<std::size_t>(i)] = e.what();
+        }
+      }
+    };
+    const int cores = std::max(
+        1, std::min<int>(cpp11::as_cpp<int>(cores_), static_cast<int>(n)));
+    if (cores == 1) {
+      worker();
+    } else {
+      std::vector<std::thread> pool;
+      for (int c = 0; c < cores; ++c) pool.emplace_back(worker);
+      for (auto& th : pool) th.join();
+    }
+
+    // values are stored subject-major with time fastest then output:
+    // index = ((i * n_o) + o) * n_t + t after the transpose below.
+    cpp11::writable::doubles out(static_cast<R_xlen_t>(values.size()));
+    for (R_xlen_t i = 0; i < n; ++i) {
+      for (std::size_t t = 0; t < n_t; ++t) {
+        for (std::size_t o = 0; o < n_o; ++o) {
+          out[static_cast<R_xlen_t>((static_cast<std::size_t>(i) * n_o + o) * n_t + t)] =
+              values[(static_cast<std::size_t>(i) * n_t + t) * n_o + o];
+        }
+      }
+    }
+    cpp11::writable::strings fail_msg;
+    cpp11::writable::integers fail_idx;
+    for (R_xlen_t i = 0; i < n; ++i) {
+      if (!failure[static_cast<std::size_t>(i)].empty()) {
+        fail_idx.push_back(static_cast<int>(i + 1));
+        fail_msg.push_back(failure[static_cast<std::size_t>(i)]);
+      }
+    }
+    cpp11::writable::integers dims(
+        {static_cast<int>(n_t), static_cast<int>(n_o), static_cast<int>(n)});
+    out.attr("dim") = dims;
+    return cpp11::writable::list({"values"_nm = out, "failed"_nm = fail_idx,
+                                  "messages"_nm = fail_msg});
   });
 }
 

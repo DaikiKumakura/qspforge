@@ -52,6 +52,7 @@ class Evaluator {
 
 // Evaluates the initial-value program and sets p; fills `state` ([y; z]).
 void compute_initial_values(const CompiledModel& m, Evaluator& ev,
+                            const std::vector<double>& inputs,
                             std::vector<double>& state);
 
 // Writes outputs for row `row` of `result` at time t and state s.
@@ -60,11 +61,12 @@ void emit_outputs(const CompiledModel& m, Evaluator& ev, SimulationResult& r,
 
 // Applies bolus doses at time t to `state` and sets infusion rates for the
 // infusions active at t. Returns true if any dose started or ended at t.
-bool apply_doses(const CompiledModel& m, const ModelSpec& spec, Evaluator& ev,
+bool apply_doses(const CompiledModel& m, const std::vector<DoseSpec>& doses,
+                 Evaluator& ev,
                  std::vector<double>& state, double t, SimulationResult& r);
 
 // Earliest dose start or infusion end strictly after t.
-double next_dose_time(const ModelSpec& spec, double t);
+double next_dose_time(const std::vector<DoseSpec>& doses, double t);
 
 // Event triggers, cascades and delayed events (spec 03 §3.5).
 class EventEngine {

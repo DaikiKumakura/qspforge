@@ -1,5 +1,5 @@
-# Canonical JSON (RFC 8785, JSON Canonicalization Scheme) and the model
-# content hash (spec 05 §5.2, D-151, D-152).
+# Canonical JSON (RFC 8785, JSON Canonicalization Scheme) used for the
+# deterministic .qsp.json model files (spec 05 §5.2, D-152).
 #
 # R values are mapped to JSON as follows (and nothing else is accepted):
 #   NULL                      -> null
@@ -154,11 +154,4 @@ qsp_model_document <- function(model) {
   doc <- unclass(model)
   doc[c("schema_version", "name", "description", "time_unit",
         qsp_component_collections, "metadata")]
-}
-
-#' @noRd
-qsp_model_hash <- function(model) {
-  doc <- qsp_model_document(model)
-  doc$metadata <- NULL
-  qsp_sha256(qsp_canonical_json(doc))
 }

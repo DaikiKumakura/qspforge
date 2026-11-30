@@ -131,6 +131,13 @@ class CompiledModel {
   // outputs are y0 (n_y), z0 (n_z), p0 (n_p).
   const Tape& initial() const { return initial_; }
   const std::vector<double>& initial_inputs() const { return initial_inputs_; }
+  // Slot of a declared value (compartment volume, species/state initial
+  // value, parameter value) in initial_inputs(); -1 if unknown.
+  int declared_slot(const std::string& id) const {
+    auto it = declared_slot_.find(id);
+    return it == declared_slot_.end() ? -1 : it->second;
+  }
+  const ModelSpec& spec() const { return spec_; }
 
   // Static-slot mask for run-time programs (p and u slots).
   std::vector<bool> static_slots() const;

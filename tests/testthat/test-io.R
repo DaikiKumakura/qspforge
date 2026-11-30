@@ -33,7 +33,6 @@ test_that("write -> read gives the same model", {
   expect_s3_class(back, "qsp_model")
   expect_identical(qspforge:::qsp_canonical_json(qspforge:::qsp_model_document(back)),
                    qspforge:::qsp_canonical_json(qspforge:::qsp_model_document(m)))
-  expect_identical(qspforge:::qsp_model_hash(back), qspforge:::qsp_model_hash(m))
   expect_identical(back$events$stop$delay, 1)
   expect_identical(back$species$P$initial_type, "amount")
   r1 <- simulate(m, times = c(0, 10, 30))
@@ -66,7 +65,7 @@ test_that("files use sorted keys, two-space indentation and LF endings", {
   expect_true(any(lines == '  "schema_version": "1.0",'))
 })
 
-test_that("the model hash of a fixed model is stable (golden value)", {
+test_that("a fixed model gives a fixed canonical document (golden value)", {
   m <- qsp_model("PK model", time_unit = "h") |>
     add_compartment("central", volume = 3, unit = "L") |>
     add_species("Drug", compartment = "central", initial = 0, unit = "mg/L") |>
@@ -86,20 +85,6 @@ test_that("the model hash of a fixed model is stable (golden value)", {
       '"label":null,"nonnegative":true,"unit":"mg/L"}},"states":{},',
       '"time_unit":"h"}'
     )
-  )
-  expect_identical(
-    qspforge:::qsp_model_hash(m),
-    qspforge:::qsp_sha256(paste0(
-      '{"compartments":{"central":{"label":null,"unit":"L","volume":3}},',
-      '"description":null,"events":{},"name":"PK model",',
-      '"observables":{},"odes":{"Drug":{"basis":"concentration",',
-      '"rhs":"-CL / central * Drug"}},"parameters":{"CL":{"label":null,',
-      '"unit":"L/h","value":5}},"reactions":{},"rules":{},',
-      '"schema_version":"1.0","species":{"Drug":{"boundary":false,',
-      '"compartment":"central","initial":0,"initial_type":"concentration",',
-      '"label":null,"nonnegative":true,"unit":"mg/L"}},"states":{},',
-      '"time_unit":"h"}'
-    ))
   )
 })
 

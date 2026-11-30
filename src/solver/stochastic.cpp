@@ -226,9 +226,9 @@ class ImplicitSolver {
 
 class StochasticSimulation {
  public:
-  StochasticSimulation(const CompiledModel& m, const ModelSpec& spec,
+  StochasticSimulation(const CompiledModel& m, const RunInputs& run,
                        const StochasticOptions& opt)
-      : m_(m), spec_(spec), opt_(opt), ev_(m), state_(m.n_y(), 0.0),
+      : m_(m), run_(run), opt_(opt), ev_(m), state_(m.n_y(), 0.0),
         events_(m, ev_, state_, result_, EventEngine::LeafMode::kDirect),
         rng_(opt.seed, opt.subject), a_(m.channels().size(), 0.0),
         reacting_(m.n_y(), 0) {
@@ -244,11 +244,11 @@ class StochasticSimulation {
     result_.output_names = m_.output_names();
     result_.values.assign(opt_.times.size() * m_.output_names().size(), 0.0);
 
-    compute_initial_values(m_, ev_, state_);
+    compute_initial_values(m_, ev_, run_.initial_inputs, state_);
     check_integer(0.0, "initial");
 
     double t = 0.0;
-    apply_doses(m_, spec_, ev_, state_, t, result_);
+    apply_doses(m_, run_.doses, ev_, state_, t, result_);
     check_integer(t, "dose");
     events_.initialise(t);
     events_.process_scheduled(t);
@@ -264,7 +264,7 @@ class StochasticSimulation {
     const double t_end = opt_.times.empty() ? 0.0 : opt_.times.back();
     while (next_out_ < opt_.times.size()) {
       const double t_disc =
-          std::min(next_dose_time(spec_, t), events_.next_time(t));
+          std::min(next_dose_time(run_.doses, t), events_.next_time(t));
       const double t_limit = std::min(t_disc, t_end);
       if (opt_.method == "ssa") {
         t = ssa_step(t, t_limit, t_disc);
@@ -273,7 +273,7 @@ class StochasticSimulation {
       }
     }
 
-    for (const auto& d : spec_.doses) {
+    for (const auto& d : run_.doses) {
       if (d.time > t_end) result_.skipped_doses.push_back(d);
     }
     result_.stochastic.random_draws = static_cast<double>(rng_.draws());
@@ -282,7 +282,7 @@ class StochasticSimulation {
 
  private:
   const CompiledModel& m_;
-  const ModelSpec& spec_;
+  const RunInputs& run_;
   const StochasticOptions& opt_;
   Evaluator ev_;
   std::vector<double> state_;
@@ -381,7 +381,7 @@ class StochasticSimulation {
       check_integer(t_new, "event");
     }
     if (t_new == t_limit && t_limit == t_disc) {
-      apply_doses(m_, spec_, ev_, state_, t_new, result_);
+      apply_doses(m_, run_.doses, ev_, state_, t_new, result_);
       check_integer(t_new, "dose");
       events_.process_scheduled(t_new);
       check_integer(t_new, "event");
@@ -595,7 +595,7 @@ class StochasticSimulation {
 }  // namespace
 
 SimulationResult simulate_stochastic(const CompiledModel& model,
-                                     const ModelSpec& spec,
+                                     const RunInputs& run,
                                      const StochasticOptions& options) {
   if (model.n_z() > 0) {
     throw Error(ErrorKind::kValidation,
@@ -611,7 +611,7 @@ SimulationResult simulate_stochastic(const CompiledModel& model,
                   "reaction", c.reaction);
     }
   }
-  StochasticSimulation sim(model, spec, options);
+  StochasticSimulation sim(model, run, options);
   return sim.run();
 }
 

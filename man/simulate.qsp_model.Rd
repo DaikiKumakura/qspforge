@@ -30,7 +30,7 @@ realisations are obtained with different \code{seed} values (population
 simulation is planned for a later milestone).}
 
 \item{seed}{Random seed (integer between 0 and 2^31 - 1), recorded in the
-provenance. Stochastic solvers use the counter-based random stream
+Stochastic solvers use the counter-based random stream
 \verb{(seed, subject 1)}; deterministic solvers use no random numbers.}
 
 \item{times}{Output times: increasing, non-negative, no duplicates.}

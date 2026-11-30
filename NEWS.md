@@ -25,7 +25,7 @@
 * `validate()` reporting all issues of a stage at once.
 * `simulate()` with CVODES (BDF/Adams) and IDAS: events with priorities,
   delays and cascades, initial/assignment/algebraic rules, dynamic
-  compartments, nonnegative corrections, diagnostics and full provenance.
+  compartments, nonnegative corrections and diagnostics.
 * Canonical `.qsp.json` model files (`write_model()`, `read_model()`) and a
   SHA-256 model content hash.
 * Reference models R01-R13, R15, R16 in `inst/examples` with analytic or

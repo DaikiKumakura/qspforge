@@ -1,94 +1,10 @@
-# Simulation results, diagnostics and provenance (spec 03 §3.9-3.11).
-
-qsp_solver_settings <- function(solver) {
-  if (solver %in% qsp_stochastic_solvers) {
-    return(list(
-      random_stream = "Philox4x32-10, purpose 2 (stochastic), subject 1",
-      poisson = "multiplication method (mean < 30), PTRS (mean >= 30)",
-      tau_epsilon = if (solver == "ssa") NULL else 0.03,
-      critical_threshold = if (solver == "ssa") NULL else 10,
-      ssa_steps_when_tau_small = if (solver == "ssa") NULL else 100,
-      implicit_solver = if (solver == "tau_implicit") "KINSOL (Newton, line search, dense)" else NULL,
-      event_cascade_limit = 1000,
-      kisao = switch(solver, ssa = "KISAO_0000029",
-                     tau_explicit = "KISAO_0000039",
-                     tau_implicit = NA_character_)
-    ))
-  }
-  list(
-    max_steps_per_output = 100000,
-    max_order = switch(solver, cvode_bdf = 5, cvode_adams = 12, ida = 5),
-    linear_solver = if (solver == "cvode_adams") "none (fixed-point)" else
-      "dense",
-    jacobian = if (solver == "cvode_adams") "not used" else "analytic",
-    nonnegative_tolerance = "10 * atol",
-    event_cascade_limit = 1000,
-    kisao = switch(solver, cvode_bdf = "KISAO_0000019",
-                   cvode_adams = "KISAO_0000019", ida = "KISAO_0000283")
-  )
-}
+# Simulation results and diagnostics (spec 03 §3.9-3.10).
 
 qsp_data_frame <- function(x) {
   as.data.frame(x, stringsAsFactors = FALSE)
 }
 
-qsp_provenance <- function(model, settings, times, variants, doses,
-                           parameter_values, initial_values, call) {
-  sys <- Sys.info()
-  list(
-    qspforge_version = as.character(utils::packageVersion("qspforge")),
-    model_schema_version = model$schema_version,
-    model_hash = qsp_model_hash(model),
-    solver = settings$solver,
-    sundials_version = qsp_sundials_version(),
-    rtol = settings$rtol,
-    atol = settings$atol,
-    solver_settings = qsp_solver_settings(settings$solver),
-    parameter_values = parameter_values,
-    initial_values = initial_values,
-    variant = variants,
-    dose = if (length(doses) == 0L) NULL else
-      do.call(rbind, lapply(doses, qsp_dose_schedule)),
-    times = times,
-    seed = settings$seed,
-    cores = settings$cores,
-    backend = settings$backend,
-    backend_versions = NULL,
-    r_version = R.version.string,
-    os = unname(sys[c("sysname", "release", "machine")]),
-    platform = R.version$platform,
-    timestamp = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
-    call = paste(deparse(call, width.cutoff = 500L), collapse = " ")
-  )
-}
-
-# Provenance without the fields that differ between identical runs.
-qsp_provenance_core <- function(provenance) {
-  provenance[setdiff(names(provenance), c("timestamp", "call"))]
-}
-
-qsp_unit_conversions <- function(checks) {
-  rows <- list()
-  for (item in checks) {
-    conv <- item$conversions
-    if (is.null(conv) || length(conv$factor) == 0L) next
-    rows[[length(rows) + 1L]] <- data.frame(
-      component = item$component,
-      component_id = item$component_id,
-      from = conv$from,
-      to = conv$to,
-      factor = conv$factor
-    )
-  }
-  if (length(rows) == 0L) {
-    return(data.frame(component = character(), component_id = character(),
-                      from = character(), to = character(),
-                      factor = numeric()))
-  }
-  do.call(rbind, rows)
-}
-
-qsp_new_result <- function(model, run, native, times, settings, call) {
+qsp_new_result <- function(model, outputs, native, times) {
   values <- native$values
   colnames(values) <- native$outputs
   diagnostics <- list(
@@ -101,25 +17,16 @@ qsp_new_result <- function(model, run, native, times, settings, call) {
     event_log = qsp_data_frame(native$event_log),
     dose_log = qsp_data_frame(native$dose_log),
     skipped_doses = qsp_data_frame(native$skipped_doses),
-    discontinuities = qsp_data_frame(native$discontinuities),
-    unit_conversions = qsp_unit_conversions(run$validation$checks),
-    validation_notes = run$validation$notes,
-    processing = c("parse", "validate", "unit check", "normalize",
-                   "optimize", "solve"),
-    warnings = character()
+    discontinuities = qsp_data_frame(native$discontinuities)
   )
   structure(
     list(
       time = as.double(times),
       subject = NULL,
       values = values,
-      units = run$outputs$units,
+      units = outputs$units,
       outputs = native$outputs,
       diagnostics = diagnostics,
-      provenance = qsp_provenance(
-        model, settings, times, run$variants, run$doses,
-        native$parameter_values, native$initial_values, call
-      ),
       model_name = model$name,
       time_unit = model$time_unit
     ),
@@ -164,8 +71,7 @@ summary.qsp_result <- function(object, ...) {
   structure(
     list(model_name = object$model_name, n_times = length(object$time),
          stats = stats, solver = object$diagnostics$solver,
-         solver_stats = object$diagnostics$stats,
-         model_hash = object$provenance$model_hash),
+         solver_stats = object$diagnostics$stats),
     class = "summary.qsp_result"
   )
 }
@@ -176,7 +82,6 @@ print.summary.qsp_result <- function(x, ...) {
   cat("Simulation of ", x$model_name, ": ", x$n_times, " time points, ",
       "solver ", x$solver, "\n", sep = "")
   print(x$stats, row.names = FALSE)
-  cat("model hash: ", x$model_hash, "\n", sep = "")
   invisible(x)
 }
 

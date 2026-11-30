@@ -10,7 +10,7 @@ Quantitative Systems Pharmacology modeling and simulation in R.
 qspforge aims to provide a single, open environment for QSP, PBPK and PK/PD
 work — model building, deterministic and stochastic simulation, parameter
 estimation, sensitivity analysis, population simulation and model exchange —
-with explicit unit checking and full calculation provenance. It is open-source
+with unit checking. It is open-source
 software that does not require a proprietary commercial licence.
 
 ## Documentation for developers

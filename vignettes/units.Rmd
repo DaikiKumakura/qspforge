@@ -71,13 +71,12 @@ res$diagnostics$event_log
 ## Automatic conversion between compatible units
 
 Quantities with the same dimension but different scales are converted with
-exact factors, and every conversion is recorded:
+exact factors:
 
 ```{r}
 m_conv <- m_ok |> add_observable("Drug_ng_mL", "Drug", "ng/mL")
 res <- simulate(m_conv, times = c(0, 1))
 as.data.frame(res)
-res$diagnostics$unit_conversions
 ```
 
 ## Species units
