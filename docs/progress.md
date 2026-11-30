@@ -12,10 +12,9 @@
 | ブランチ | 内容 |
 |---|---|
 | `main` | M0 + M1 + 確率的シミュレーション（`b234141`）+ コンパイル済みモデルのキャッシュと一括実行、来歴・ハッシュの削除（`531c00d`）+ 設計書の改訂（`3f5744e`）。2026-11-30 に `m2-stochastic` を早送りで統合。**現在のブランチ。今後の作業は main で行う** |
-| `m2-stochastic` | main と同じ位置（`3f5744e`）。統合済みのため不要なら削除してよい |
 | `wip-sbml-libsbml` | SBML 取込・書出し + libSBML/expat 同梱（`f4a2a5c`）。方針転換により退避（削除しない） |
 
-`m1-reference` は main に統合済みのため 2026-11-30 に削除した。2026-11-30 に GitHub の非公開リポジトリ（DaikiKumakura/qspforge）を作り、全ブランチを push した。Actions は停止している（CI を回すときは有効にする）。
+`m1-reference` と `m2-stochastic` は main に統合済みのため 2026-11-30 に削除した（`m2-stochastic` は手元と GitHub の両方）。2026-11-30 に GitHub の非公開リポジトリ（DaikiKumakura/qspforge）を作り、全ブランチを push した。Actions は停止している（CI を回すときは有効にする）。
 
 ## 直近のテスト状況（2026-11-30）
 
