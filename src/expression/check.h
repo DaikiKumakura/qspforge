@@ -48,8 +48,7 @@ struct CheckedExpression {
   AstPtr ast;
   bool boolean = false;
   Unit unit;
-  bool literal = false;       // the whole expression is a numeric literal
-  bool zero_literal = false;  // the whole expression is the literal 0
+  bool constant = false;  // the whole expression is built only from numbers
   std::vector<SymbolUse> symbols;
   std::vector<UnitConversion> conversions;
 };
@@ -60,12 +59,11 @@ CheckedExpression check_expression(const std::string& source,
                                    const CheckContext& context);
 
 // Requires a numeric expression whose unit can be converted to `expected`
-// and inserts the final conversion. If `bare_literal_takes_target` is true,
-// an expression that is a single numeric literal is interpreted in
-// `expected` (spec D-022). `what` describes the expression for messages.
+// and inserts the final conversion. An expression built only from numbers
+// is read in `expected` (spec D-022). `what` describes the expression for
+// messages.
 void coerce_to_unit(CheckedExpression& expr, const Unit& expected,
-                    bool bare_literal_takes_target, const std::string& source,
-                    const std::string& what);
+                    const std::string& source, const std::string& what);
 
 // Requires a boolean expression.
 void require_boolean(const CheckedExpression& expr, const std::string& source,

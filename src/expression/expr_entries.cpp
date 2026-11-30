@@ -26,7 +26,7 @@ struct Checked {
 };
 
 Checked check(SEXP text_, SEXP table_, SEXP time_unit_, SEXP allow_obs_,
-              SEXP expected_, SEXP bare_literal_) {
+              SEXP expected_) {
   Checked out;
   const std::string text = cpp11::as_cpp<std::string>(text_);
   out.table = symbol_table_from_r(table_);
@@ -40,9 +40,7 @@ Checked check(SEXP text_, SEXP table_, SEXP time_unit_, SEXP allow_obs_,
   if (expected_ != R_NilValue) {
     const qspforge::Unit expected =
         qspforge::Unit::parse(cpp11::as_cpp<std::string>(expected_));
-    qspforge::coerce_to_unit(out.expr, expected,
-                             cpp11::as_cpp<bool>(bare_literal_), text,
-                             "the expression");
+    qspforge::coerce_to_unit(out.expr, expected, text, "the expression");
   }
   return out;
 }
@@ -60,12 +58,10 @@ SEXP qspforge_expr_parse_(SEXP text_) {
 }
 
 SEXP qspforge_expr_check_(SEXP text_, SEXP table_, SEXP time_unit_,
-                          SEXP allow_obs_, SEXP expected_,
-                          SEXP bare_literal_) {
+                          SEXP allow_obs_, SEXP expected_) {
   return qspforge::guard([&]() -> SEXP {
     using namespace cpp11::literals;
-    Checked c = check(text_, table_, time_unit_, allow_obs_, expected_,
-                      bare_literal_);
+    Checked c = check(text_, table_, time_unit_, allow_obs_, expected_);
     cpp11::writable::strings symbols;
     for (const auto& use : c.expr.symbols) {
       symbols.push_back(use.amount ? "amount(" + use.name + ")" : use.name);
@@ -97,8 +93,7 @@ SEXP qspforge_expr_eval_(SEXP text_, SEXP table_, SEXP time_unit_,
                          SEXP wrt_) {
   return qspforge::guard([&]() -> SEXP {
     using namespace cpp11::literals;
-    Checked c = check(text_, table_, time_unit_, allow_obs_, R_NilValue,
-                      cpp11::as_sexp(false));
+    Checked c = check(text_, table_, time_unit_, allow_obs_, R_NilValue);
     cpp11::doubles values(values_);
     cpp11::strings value_names(values.names());
     std::map<std::string, int> slot_of;

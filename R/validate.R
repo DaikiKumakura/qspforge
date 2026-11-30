@@ -417,15 +417,13 @@ qsp_reaction_rate_unit <- function(model, rid) {
 qsp_check_model_expressions <- function(model, table, issues) {
   items <- list()
   add_item <- function(component, component_id, field, text, expected = NA,
-                       bare = FALSE, allow_obs = FALSE, boolean = FALSE,
-                       what) {
+                       allow_obs = FALSE, boolean = FALSE, what) {
     items[[length(items) + 1L]] <<- list(
       component = component,
       component_id = component_id,
       field = field,
       text = text,
       expected = expected,
-      bare = bare,
       allow_obs = allow_obs,
       boolean = boolean,
       what = what
@@ -460,7 +458,7 @@ qsp_check_model_expressions <- function(model, table, issues) {
                what = sprintf("the algebraic rule for '%s'", rule$target))
     } else {
       add_item("rule", rule$target, "expression", rule$expression,
-               expected = qsp_target_unit(model, rule$target), bare = TRUE,
+               expected = qsp_target_unit(model, rule$target),
                what = sprintf("the %s rule for '%s'", rule$type, rule$target))
     }
   }
@@ -471,7 +469,7 @@ qsp_check_model_expressions <- function(model, table, issues) {
     for (target in names(e$assignments)) {
       add_item("event", eid, paste0("assignment:", target),
                e$assignments[[target]],
-               expected = qsp_target_unit(model, target), bare = TRUE,
+               expected = qsp_target_unit(model, target),
                what = sprintf("the assignment to '%s' in event '%s'", target,
                               eid))
     }
@@ -493,7 +491,6 @@ qsp_check_model_expressions <- function(model, table, issues) {
     list(
       text = vapply(items, `[[`, "", "text"),
       expected = vapply(items, function(i) as.character(i$expected), ""),
-      bare_literal = vapply(items, `[[`, TRUE, "bare"),
       allow_observables = vapply(items, `[[`, TRUE, "allow_obs"),
       boolean = vapply(items, `[[`, TRUE, "boolean"),
       what = vapply(items, `[[`, "", "what")

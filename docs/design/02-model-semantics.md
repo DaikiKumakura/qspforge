@@ -89,7 +89,7 @@
 
 ## 2.10 Unit system（D-020, D-021）
 
-> **2026-11-30 改訂:** 「常時有効・OFF なし」と D-022 の literal 規則は見直し中（未実装）。README §0.0 参照。
+> **2026-12-01 改訂（実装済み）:** D-022 の literal 規則を下記に改めた。変数同士の次元不一致は従来どおり error。厳格モード（OFF 切替を含む）は設けない。README §0.0 参照。
 
 - dimensional analysis は常時有効。OFF option なし。
 - 認識 unit: `kg g mg ug ng pg` / `mol mmol umol nmol pmol fmol` / `L dL mL uL` / `m cm mm` / `s min h day week` / `item` / `1`。大文字小文字区別。alias なし。
@@ -97,7 +97,7 @@
 - `item` は独立次元（mol と換算しない）。質量と物質量は換算しない。
 - 内部計算は各 quantity の宣言 unit で行い、換算は compile 時の定数係数として挿入する。
 - 次元規則: `+ - < <= > >= min max piecewise の値` は同次元（scale 違いは換算）。`^` の指数は無次元定数（次元量の底の場合）。`exp log log10` の引数は無次元。`sqrt` は全次元指数が偶数。`floor ceiling` は無次元。`time` = model time unit、`pi` 無次元。
-- **D-022 literal**: `0`（`-0` を含む）は任意次元と適合。`x * 0` のような式は literal 0 ではなく通常の次元を持つ。式全体が単一の numeric literal（単項 `-`/`+` 付きを含む。rule / event assignment の RHS）の場合は target unit とみなす。それ以外の literal は無次元。したがって `Drug > 10` は unit error（suggestion: threshold parameter を定義）。
+- **D-022 literal（2026-12-01 改訂）**: 数値だけでできた式（`10`、`-5`、`2 * 3` など。以下「数」）は、`+ - < <= > >= min max piecewise の値` で組み合わせる相手の量の unit で読む（換算係数は挿入しない）。`min`/`max`/`piecewise` では最初の数でない引数の unit を採る。数だけの組み合わせ（`2 + 3`）は無次元。式全体が数の場合は target unit（rule、event assignment、ODE 右辺、反応速度、observable のいずれも）とみなす。`*`、`/`、`^` の中の数は無次元のまま。`x * 0` のように量を含む式は数ではなく通常の次元を持つ。したがって `Drug > 10` は 10 mg/L（Drug の unit）との比較、`time >= 2` は 2 h、`1 + 0.1 * X` は X の unit を持つ。
 - 無次元だが scale を持つ量（例 `mg/kg` = 1e-6）は、`exp`/`log`/`log10`/`floor`/`ceiling` の引数、および `^`/`pow` の底と指数に入る前に純粋な数（scale 1）へ換算する。
 
 ## 2.11 Expression language（D-023）

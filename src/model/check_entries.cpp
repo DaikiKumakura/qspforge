@@ -55,7 +55,7 @@ SymbolTable symbol_table_from_r(SEXP table_) {
 
 extern "C" {
 
-// items: list(text = chr, expected = chr (NA: none), bare_literal = lgl,
+// items: list(text = chr, expected = chr (NA: none),
 //             allow_observables = lgl, boolean = lgl (TRUE: must be a
 //             condition, FALSE: must be numeric), what = chr)
 SEXP qspforge_check_expressions_(SEXP table_, SEXP time_unit_, SEXP items_) {
@@ -68,7 +68,6 @@ SEXP qspforge_check_expressions_(SEXP table_, SEXP time_unit_, SEXP items_) {
     cpp11::list items(items_);
     cpp11::strings texts(items["text"]);
     cpp11::strings expected(items["expected"]);
-    cpp11::logicals bare(items["bare_literal"]);
     cpp11::logicals allow_obs(items["allow_observables"]);
     cpp11::logicals boolean(items["boolean"]);
     cpp11::strings what(items["what"]);
@@ -95,7 +94,7 @@ SEXP qspforge_check_expressions_(SEXP table_, SEXP time_unit_, SEXP items_) {
         } else if (expected[i] != NA_STRING) {
           qspforge::coerce_to_unit(
               expr, qspforge::Unit::parse(std::string(expected[i])),
-              bare[i] == TRUE, text, description);
+              text, description);
         } else if (expr.boolean) {
           throw Error(ErrorKind::kExpression,
                       "Invalid expression '" + text + "': " + description +

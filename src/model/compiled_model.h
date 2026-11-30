@@ -193,7 +193,7 @@ class CompiledModel {
 
   void build_layout();
   int lower(const std::string& text, const std::string& expected,
-            bool bare_literal, bool allow_observables,
+            bool allow_observables,
             const std::string& what);
   int resolve(const std::string& name, bool amount);
   int value_node(const std::string& id);

@@ -147,10 +147,12 @@ test_that("rules are validated", {
   expect_issue(m, "Circular rule dependency: a -> b -> a")
   expect_issue(base |> add_rule("initial", "a", "a * 2"),
                "Circular rule dependency")
-  # a bare number takes the target unit; other literals are dimensionless
+  # an expression made only of numbers takes the target unit
   ok <- base |> add_rule("assignment", "CL", "5")
   expect_identical(validate(ok), ok)
-  expect_issue(base |> add_rule("assignment", "CL", "2 * 3"),
+  ok <- base |> add_rule("assignment", "CL", "2 * 3")
+  expect_identical(validate(ok), ok)
+  expect_issue(base |> add_rule("assignment", "CL", "2 * a"),
                "must have unit", class = "qspforge_unit_error")
 })
 
@@ -164,7 +166,9 @@ test_that("events are validated", {
                "Unknown event assignment target")
   expect_issue(base |> add_event("e", "rate", c(rate = "0")),
                "must be a condition", class = "qspforge_expression_error")
-  expect_issue(base |> add_event("e", "time >= 2", c(rate = "0")),
+  ok <- base |> add_event("e", "time >= 2", c(rate = "0"))
+  expect_identical(validate(ok), ok)
+  expect_issue(base |> add_event("e", "time >= rate", c(rate = "0")),
                "cannot apply '>='", class = "qspforge_unit_error")
   expect_issue(base |> add_event("e", "time >= t_stop", c(rate = "t_stop")),
                "must have unit", class = "qspforge_unit_error")

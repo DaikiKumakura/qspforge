@@ -24,8 +24,7 @@ qsp_expr_check <- function(
   table,
   time_unit,
   allow_observables = FALSE,
-  expected = NULL,
-  bare_literal = FALSE
+  expected = NULL
 ) {
   qsp_check_expression_string(text)
   qsp_native(
@@ -34,8 +33,7 @@ qsp_expr_check <- function(
     table,
     time_unit,
     allow_observables,
-    expected,
-    bare_literal
+    expected
   )
 }
 

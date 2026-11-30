@@ -15,9 +15,7 @@ constexpr double kPi = 3.14159265358979323846;
 struct NodeInfo {
   bool boolean = false;
   Unit unit;
-  bool literal = false;       // numeric literal (possibly negated)
-  bool zero_literal = false;  // literal 0
-  bool constant = false;      // built only from literals
+  bool constant = false;      // built only from numbers (unitless)
   double constant_value = 0.0;
 };
 
@@ -34,8 +32,6 @@ class Checker {
   AstPtr check(const AstNode& node, NodeInfo& info) {
     switch (node.kind) {
       case AstNode::Kind::kNumber:
-        info.literal = true;
-        info.zero_literal = node.value == 0.0;
         info.constant = true;
         info.constant_value = node.value;
         return AstNode::number(node.value, node.position);
@@ -157,8 +153,6 @@ class Checker {
       require_numeric(a, "the operand of unary '" + node.text + "'",
                       node.position);
       info.unit = a.unit;
-      info.literal = a.literal;
-      info.zero_literal = a.zero_literal;
       info.constant = a.constant;
       info.constant_value =
           node.text == "-" ? -a.constant_value : a.constant_value;
@@ -170,27 +164,22 @@ class Checker {
   }
 
   // Brings `rhs` to the unit of `lhs` for operators requiring equal
-  // dimensions. Zero literals adopt the other operand's unit.
+  // dimensions. An operand built only from numbers is read in the unit of
+  // the other operand (spec D-022, revised 2026-12-01).
   void unify(AstPtr& lhs, NodeInfo& li, AstPtr& rhs, NodeInfo& ri,
              const std::string& op, int position, Unit& result) {
-    if (li.zero_literal && !ri.zero_literal) {
+    if (li.constant && !ri.constant) {
       result = ri.unit;
       return;
     }
-    if (ri.zero_literal) {
+    if (ri.constant) {
       result = li.unit;
       return;
     }
     if (!li.unit.same_dimension(ri.unit)) {
-      std::string suggestion;
-      if (li.literal || ri.literal) {
-        suggestion =
-            "Numbers other than 0 are dimensionless; define a parameter with "
-            "the intended unit instead of writing the number directly.";
-      }
       unit_error("cannot apply '" + op + "' to " + unit_text(li.unit) +
                      " and " + unit_text(ri.unit),
-                 position, suggestion);
+                 position);
     }
     const double factor = conversion_factor(ri.unit, li.unit);
     rhs = wrap_convert(std::move(rhs), factor, ri.unit, li.unit);
@@ -375,7 +364,8 @@ class Checker {
   }
 
   // Unifies the numeric arguments at `indices` (all if empty) to the unit of
-  // the first argument that is not a zero literal.
+  // the first argument that is not built only from numbers; such
+  // arguments take that unit.
   Unit unify_all(std::vector<AstPtr>& args, std::vector<NodeInfo>& infos,
                  const std::string& what, int pos,
                  std::vector<std::size_t> indices) {
@@ -384,22 +374,18 @@ class Checker {
     }
     std::size_t ref = indices[0];
     for (std::size_t i : indices) {
-      if (!infos[i].zero_literal) {
+      if (!infos[i].constant) {
         ref = i;
         break;
       }
     }
     const Unit target = infos[ref].unit;
     for (std::size_t i : indices) {
-      if (i == ref || infos[i].zero_literal) continue;
+      if (i == ref || infos[i].constant) continue;
       if (!infos[i].unit.same_dimension(target)) {
         unit_error("arguments of " + what + " have different units " +
                        unit_text(target) + " and " + unit_text(infos[i].unit),
-                   pos,
-                   infos[i].literal || infos[ref].literal
-                       ? "Numbers other than 0 are dimensionless; define a "
-                         "parameter with the intended unit instead."
-                       : "");
+                   pos);
       }
       args[i] = wrap_convert(std::move(args[i]),
                              conversion_factor(infos[i].unit, target),
@@ -436,35 +422,26 @@ CheckedExpression check_expression(const std::string& source,
   out.ast = checker.check(ast, info);
   out.boolean = info.boolean;
   out.unit = info.unit;
-  out.literal = info.literal;
-  out.zero_literal = info.zero_literal;
+  out.constant = info.constant;
   return out;
 }
 
 void coerce_to_unit(CheckedExpression& expr, const Unit& expected,
-                    bool bare_literal_takes_target, const std::string& source,
-                    const std::string& what) {
+                    const std::string& source, const std::string& what) {
   if (expr.boolean) {
     throw Error(ErrorKind::kExpression,
                 "Invalid expression '" + source + "': " + what +
                     " must be numeric, not a condition.");
   }
-  if (expr.zero_literal || (bare_literal_takes_target && expr.literal)) {
+  if (expr.constant) {
     expr.unit = expected;
     return;
   }
   if (!expr.unit.same_dimension(expected)) {
-    std::string suggestion;
-    if (expr.literal) {
-      suggestion =
-          "Numbers other than 0 are dimensionless; define a parameter with "
-          "the intended unit instead of writing the number directly.";
-    }
     throw Error(ErrorKind::kUnit,
                 "Unit mismatch in '" + source + "': " + what + " must have "
                     "unit " + unit_text(expected) + " but has " +
-                    unit_text(expr.unit) + ".",
-                "", "", suggestion);
+                    unit_text(expr.unit) + ".");
   }
   const double factor = conversion_factor(expr.unit, expected);
   if (factor != 1.0) {

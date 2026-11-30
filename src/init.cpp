@@ -31,7 +31,7 @@ SEXP qspforge_unit_factor_(SEXP, SEXP);
 SEXP qspforge_unit_combine_(SEXP, SEXP, SEXP);
 // expression/expr_entries.cpp
 SEXP qspforge_expr_parse_(SEXP);
-SEXP qspforge_expr_check_(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP qspforge_expr_check_(SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP qspforge_expr_eval_(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 // model/check_entries.cpp
 SEXP qspforge_check_expressions_(SEXP, SEXP, SEXP);
@@ -58,7 +58,7 @@ static const R_CallMethodDef call_entries[] = {
     QSP_CALL(qspforge_unit_factor_, 2),
     QSP_CALL(qspforge_unit_combine_, 3),
     QSP_CALL(qspforge_expr_parse_, 1),
-    QSP_CALL(qspforge_expr_check_, 6),
+    QSP_CALL(qspforge_expr_check_, 5),
     QSP_CALL(qspforge_expr_eval_, 7),
     QSP_CALL(qspforge_check_expressions_, 3),
     QSP_CALL(qspforge_model_rhs_, 4),

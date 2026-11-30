@@ -10,8 +10,8 @@ symbols <- qspforge:::qsp_symbol_table(
   amount_units = c(NA, "mg", "nmol", NA, NA, NA, NA, NA, NA, NA)
 )
 
-check <- function(text, expected = NULL, bare = FALSE, obs = FALSE) {
-  qspforge:::qsp_expr_check(text, symbols, "h", obs, expected, bare)
+check <- function(text, expected = NULL, obs = FALSE) {
+  qspforge:::qsp_expr_check(text, symbols, "h", obs, expected)
 }
 
 # --- parsing -----------------------------------------------------------------
@@ -127,19 +127,32 @@ test_that("dimension mismatches are unit errors (spec: mg + h)", {
            "min(Drug, k)", "max(Drug, Drug, Tumor)",
            "piecewise(Drug, time > 1, k)", "exp(Drug)", "log(time)",
            "log10(CL)", "floor(Drug)", "ceiling(time)", "Drug^k",
-           "Drug^0.5", "Drug^(1/3)", "sqrt(Drug)", "2^Drug", "time > 1")
+           "Drug^0.5", "Drug^(1/3)", "sqrt(Drug)", "2^Drug",
+           "Drug + amount(Target) * 0", "Drug + 2 * k")
   for (b in bad) {
     expect_error(check(b), class = "qspforge_unit_error", info = b)
   }
 })
 
-test_that("non-zero literals are dimensionless (spec D-022)", {
-  cnd <- tryCatch(check("Drug > 10"), qspforge_error = function(e) e)
-  expect_s3_class(cnd, "qspforge_unit_error")
-  expect_match(cnd$suggestion, "define a parameter")
-  expect_error(check("Drug + 1"), class = "qspforge_unit_error")
-  expect_identical(check("1 + Drug / Drug")$unit, "1")
+test_that("numbers take the unit of the quantity next to them (spec D-022)", {
+  # comparisons and sums with a quantity
+  expect_true(check("Drug > 10")$boolean)
+  expect_true(check("10 < Drug")$boolean)
+  expect_true(check("time >= 2")$boolean)
+  expect_identical(check("Drug + 1")$unit, "mg/L")
+  expect_identical(check("1 - Drug")$unit, "mg/L")
+  expect_identical(check("1 + 0.1 * Drug")$unit, "mg/L")
+  expect_identical(check("Drug + 2 * 3")$unit, "mg/L")
+  expect_identical(check("Drug + -1")$unit, "mg/L")
+  # the number is read in that unit, so no conversion is inserted
+  expect_identical(check("Cthr > 10")$checked, "(Cthr > 10)")
+  expect_identical(check("max(1, Drug, Cthr)")$checked,
+                   "max(1, Drug, (0.001 * Cthr))")
+  expect_identical(check("piecewise(5, time > 1, Drug)")$unit, "mg/L")
+  # multiplication keeps numbers dimensionless
   expect_identical(check("2 * Drug")$unit, "mg/L")
+  expect_identical(check("1 + Drug / Drug")$unit, "1")
+  expect_identical(check("2 + 3")$unit, "1")
 })
 
 test_that("the literal 0 adopts any dimension", {
@@ -184,15 +197,16 @@ test_that("expressions are coerced to an expected unit", {
                class = "qspforge_expression_error")
 })
 
-test_that("a bare literal takes the target unit only where allowed", {
-  expect_identical(check("5", expected = "mg/L", bare = TRUE)$unit, "mg/L")
-  expect_identical(check("-5", expected = "mg/L", bare = TRUE)$unit, "mg/L")
-  expect_error(check("5", expected = "mg/L", bare = FALSE),
+test_that("an expression made only of numbers takes the target unit", {
+  expect_identical(check("5", expected = "mg/L")$unit, "mg/L")
+  expect_identical(check("-5", expected = "mg/L")$unit, "mg/L")
+  expect_identical(check("0", expected = "mg/L")$unit, "mg/L")
+  expect_identical(check("2 * 3", expected = "mg/L")$unit, "mg/L")
+  expect_identical(check("5", expected = "ug/L")$checked, "5")
+  expect_identical(check("5", expected = "1")$unit, "1")
+  # a quantity still has to match the target
+  expect_error(check("2 * k", expected = "mg/L"),
                class = "qspforge_unit_error")
-  expect_identical(check("0", expected = "mg/L", bare = FALSE)$unit, "mg/L")
-  expect_error(check("2 * 3", expected = "mg/L", bare = TRUE),
-               class = "qspforge_unit_error")
-  expect_identical(check("5", expected = "1", bare = FALSE)$unit, "1")
 })
 
 # --- evaluation --------------------------------------------------------------

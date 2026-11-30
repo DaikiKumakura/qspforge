@@ -1,5 +1,13 @@
 # qspforge 0.0.0.9000
 
+## Unit rule for numbers (2026-12-01)
+
+* A number written in an expression now takes the unit of the quantity it is
+  added to, subtracted from or compared with (`Drug > 10`, `time >= 2`,
+  `1 + 0.1 * X`), and an expression made only of numbers takes the unit of its
+  target. Numbers inside `*`, `/` and `^` stay dimensionless. Two quantities
+  with different dimensions (`mg + h`) are still an error.
+
 ## Milestone 2 (in progress): stochastic simulation
 
 * `simulate()` accepts `solver = "ssa"` (Gillespie direct method),

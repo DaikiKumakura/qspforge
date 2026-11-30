@@ -17,7 +17,7 @@ namespace {
 int lower_into(ExprGraph& graph, const SymbolResolver& resolve,
                const SymbolTable& symbols, const Unit& time_unit,
                const std::string& text, const std::string& expected,
-               bool bare_literal, bool allow_observables,
+               bool allow_observables,
                const std::string& what) {
   CheckContext context;
   context.symbols = &symbols;
@@ -26,7 +26,7 @@ int lower_into(ExprGraph& graph, const SymbolResolver& resolve,
   AstPtr ast = parse_expression(text);
   CheckedExpression checked = check_expression(text, *ast, context);
   if (!expected.empty()) {
-    coerce_to_unit(checked, Unit::parse(expected), bare_literal, text, what);
+    coerce_to_unit(checked, Unit::parse(expected), text, what);
   } else if (checked.boolean) {
     throw Error(ErrorKind::kExpression,
                 "Invalid expression '" + text + "': " + what +
@@ -79,7 +79,7 @@ CompiledModel::CompiledModel(const ModelSpec& spec, bool optimize)
   for (int i = 0; i < n_y(); ++i) rhs_outputs.push_back(f_node(i));
   for (int k = 0; k < n_z(); ++k) {
     const RuleSpec* rule = rule_of_.at(z_vars_[k].id);
-    rhs_outputs.push_back(lower(rule->expression, "", false, false,
+    rhs_outputs.push_back(lower(rule->expression, "", false,
                                 "the algebraic rule for '" + rule->target +
                                     "'"));
   }
@@ -218,7 +218,7 @@ void CompiledModel::build_layout() {
 // Run-time graph
 
 int CompiledModel::lower(const std::string& text, const std::string& expected,
-                         bool bare_literal, bool allow_observables,
+                         bool allow_observables,
                          const std::string& what) {
   return lower_into(
       graph_,
@@ -226,7 +226,7 @@ int CompiledModel::lower(const std::string& text, const std::string& expected,
         return resolve(name, amount);
       },
       spec_.symbols, Unit::parse(spec_.time_unit), text, expected,
-      bare_literal, allow_observables, what);
+      allow_observables, what);
 }
 
 int CompiledModel::resolve(const std::string& name, bool amount) {
@@ -242,7 +242,7 @@ int CompiledModel::resolve(const std::string& name, bool amount) {
     const std::string key = "observable:" + name;
     auto memo = memo_value_.find(key);
     if (memo != memo_value_.end()) return memo->second;
-    const int node = lower(obs->second->expression, obs->second->unit, false,
+    const int node = lower(obs->second->expression, obs->second->unit,
                            true, "observable '" + name + "'");
     memo_value_[key] = node;
     return node;
@@ -302,7 +302,7 @@ int CompiledModel::rule_node(const std::string& id) {
   if (memo != memo_rule_.end()) return memo->second;
   const RuleSpec* rule = rule_of_.at(id);
   const int node =
-      lower(rule->expression, rule->expected, true, false,
+      lower(rule->expression, rule->expected, false,
             "the " + rule->type + " rule for '" + rule->target + "'");
   memo_rule_[id] = node;
   return node;
@@ -315,12 +315,12 @@ void CompiledModel::build_reactions() {
       return by_volume ? graph_.binary(Op::kMul, rate, volume_node(r.compartment))
                        : rate;
     };
-    const int forward = lower(r.forward, r.expected, false, false,
+    const int forward = lower(r.forward, r.expected, false,
                               "the rate of reaction '" + r.id + "'");
     int rate = forward;
     int reverse = -1;
     if (!r.reverse.empty()) {
-      reverse = lower(r.reverse, r.expected, false, false,
+      reverse = lower(r.reverse, r.expected, false,
                       "the reverse rate of reaction '" + r.id + "'");
       rate = graph_.binary(Op::kSub, forward, reverse);
     }
@@ -388,7 +388,7 @@ int CompiledModel::build_f(int y_index) {
     if (ode != ode_of_.end()) {
       const OdeSpec* o = ode->second;
       const std::string what = "the right-hand side of d(" + var.id + ")/dt";
-      const int rhs = lower(o->rhs, o->expected, false, false, what);
+      const int rhs = lower(o->rhs, o->expected, false, what);
       if (o->basis == "amount") {
         terms.push_back(rhs);
       } else {
@@ -406,7 +406,7 @@ int CompiledModel::build_f(int y_index) {
     if (u >= 0) terms.push_back(graph_.variable(u_slot(u)));
   } else if (ode != ode_of_.end()) {
     const OdeSpec* o = ode->second;
-    terms.push_back(lower(o->rhs, o->expected, false, false,
+    terms.push_back(lower(o->rhs, o->expected, false,
                           "the right-hand side of d(" + var.id + ")/dt"));
   }
 
@@ -605,7 +605,7 @@ void CompiledModel::build_events(std::vector<int>& event_outputs) {
       }
       target.value_output = static_cast<int>(event_outputs.size());
       event_outputs.push_back(
-          lower(a.expression, a.expected, true, false,
+          lower(a.expression, a.expected, false,
                 "the assignment to '" + a.target + "' in event '" + e.id +
                     "'"));
       event.assignments.push_back(target);
@@ -677,7 +677,7 @@ int CompiledModel::init_value(const std::string& id) {
           return init_resolve(name, amount);
         },
         spec_.symbols, Unit::parse(spec_.time_unit), rule->second->expression,
-        rule->second->expected, true, false,
+        rule->second->expected, false,
         "the " + rule->second->type + " rule for '" + rule->second->target +
             "'");
   } else {

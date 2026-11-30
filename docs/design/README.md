@@ -36,9 +36,9 @@ Base: QSPForge Requirements Specification v0.1（ユーザー提供）
 - SimBiology parity 表と v1.0 受入（07 §7.11、M6 の parity 条件）
 - 相互検証・適合性テストを目的とする機能（07 §7.6 の位置づけ、SBML Test Suite）
 
-### 見直し中（まだ実装していない）
+### 単位検査の扱い（2026-12-01 に実装）
 
-- **単位検査の扱い**（02 §2.10「常時有効・OFF なし」、D-022、Q-11）: 変数同士の次元不一致（例 `mg + h`）は従来どおり error。裸の数値 literal は隣の量の unit を採用して通す。`validate()` の厳格モードは任意にする（品質確認機能としては扱わない）。SBML 由来の `time >= 2`、`1 + 0.1 * X` のような式が通ることを目標とする。現時点のコードは改訂前の規則のまま。
+- **単位検査の扱い**（02 §2.10、D-022、Q-11）: 変数同士の次元不一致（例 `mg + h`）は従来どおり error。数値だけでできた式は隣の量（または target）の unit を採用して通す（02 §2.10 D-022）。`time >= 2`、`1 + 0.1 * X` は通る。`validate()` の厳格モードは作らない（品質確認を目的とする機能にあたるため）。
 
 ### 実装済みで本書に反映したもの
 
@@ -104,7 +104,7 @@ v0.1 の本文と本書が異なる箇所は以下だけである。理由は各
 | C-07 | `fit(...)` | `random = NULL` を追加（NLME の random effect 指定が v0.1 に存在しない） | D-110 |
 | C-08 | `population(model, n, parameters, ...)` | `parameters` に data.frame（行 = subject）を許可。`n` は分布指定時のみ必須 | D-130 |
 | C-09 | `read_model(path)` / `write_model(model, path)` | `format = "qsp_json"` を明示既定値に。`write_model` に `overwrite = FALSE` 追加 | D-150 |
-| C-10 | v0.1 §18 の例 `trigger = "Drug > 10"` | 無次元 literal と次元量の比較は unit error。例は parameter を用いる形に修正 | D-022 |
+| C-10 | v0.1 §18 の例 `trigger = "Drug > 10"` | 当初は unit error として例を修正。2026-12-01 の D-022 改訂で `Drug > 10` は Drug の unit で通る | D-022 |
 | C-11 | `simulate`, `fit` を新規 generic として定義 | `simulate` は `stats::simulate` の S3 method、`fit` は `generics::fit` の S3 method として実装（他 package との masking 回避） | D-001 |
 | C-12 | 「semantic model hash」 | 「model content hash」と呼ぶ。canonical JSON（`metadata` を除く）の SHA-256 と厳密定義 | D-151 |
 | C-13 | §37 / §38 で seed は「global seed + subject ID」 | Philox の key / counter 配置を bit レベルで定義 | D-090 |
@@ -127,7 +127,7 @@ v0.1 の本文と本書が異なる箇所は以下だけである。理由は各
 | D-014 | dynamic compartment は compartment を ODE / rule の target にすることで表現 | 02 |
 | D-020 | unit 文法と unit 表 | 02 |
 | D-021 | 内部計算は宣言 unit で行い、unit 換算は compile 時の定数係数として挿入 | 02 |
-| D-022 | numeric literal の次元規則（0 は次元多相、bare literal RHS は target unit、他は無次元） | 02 |
+| D-022 | numeric literal の次元規則（2026-12-01 改訂: 数値だけの式は隣の量または target の unit を採用、`*` `/` `^` の中では無次元） | 02 |
 | D-023 | expression 文法・優先順位・型（numeric / boolean） | 02 |
 | D-030 | rule の target 必須、algebraic rule の意味 | 02 |
 | D-031 | variant と initial rule が同一 target を持つ場合は error | 02 |
