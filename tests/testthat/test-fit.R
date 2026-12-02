@@ -77,10 +77,85 @@ test_that("several subjects, weights, bounds and clear errors", {
   expect_error(fit(m, d, parameters = "CL", dose = doses, bounds = list(lower = c(CL = 9))),
                "outside its bounds")
   expect_error(fit(m, d, parameters = "XX", dose = doses), "Unknown parameter")
-  expect_error(fit(m, cbind(d, lloq = 0), parameters = "CL", dose = doses), "not supported")
+  expect_error(fit(m, cbind(d, extra = 0), parameters = "CL", dose = doses), "not supported")
   expect_error(fit(m, d, parameters = "CL", dose = doses, error_model = "proportional"),
                "maximum_likelihood")
   expect_error(fit(m, d, parameters = "CL", dose = doses, method = "foce"), "not available")
   expect_error(fit(m, d, parameters = "CL", dose = doses, control = list(foo = 1)), "Unknown control")
   expect_error(fit(m, d, parameters = "CL", dose = list(`1` = dose("A1", 1, "mg"))), "No dose")
+})
+
+test_that("units are converted to the output unit", {
+  z <- fit_data(noise = 0.02, seed = 5)
+  start <- variant(parameters = c(CL = 3, V1 = 30))
+  a <- fit(z$m, z$obs, parameters = c("CL", "V1"), dose = z$d, variant = start)
+  mixed <- z$obs
+  mixed$unit <- rep(c("mg/L", "ug/L"), length.out = nrow(mixed))
+  mixed$value <- ifelse(mixed$unit == "ug/L", mixed$value * 1000, mixed$value)
+  b <- fit(z$m, mixed, parameters = c("CL", "V1"), dose = z$d, variant = start)
+  expect_equal(b$estimates$estimate, a$estimates$estimate, tolerance = 1e-6)
+  mixed$unit[1] <- "h"
+  expect_error(fit(z$m, mixed, parameters = c("CL", "V1"), dose = z$d, variant = start),
+               "cannot be converted")
+})
+
+test_that("censored rows use the M3 likelihood", {
+  z <- fit_data(noise = 0.1, seed = 7)
+  obs <- z$obs
+  lloq <- 0.25
+  obs$lloq <- lloq
+  cens <- obs$value < lloq
+  expect_gt(sum(cens), 0)
+  obs$value[cens] <- NA
+  start <- variant(parameters = c(CL = 3, V1 = 30))
+  expect_error(fit(z$m, obs, parameters = c("CL", "V1"), dose = z$d, variant = start),
+               "maximum_likelihood")
+  ml <- fit(z$m, obs, parameters = c("CL", "V1"), dose = z$d, variant = start,
+            method = "maximum_likelihood", error_model = "proportional")
+  expect_identical(ml$convergence, 0L)
+  nll <- function(x) {
+    f <- 100 / x[2] * exp(-x[1] / x[2] * z$obs$time)
+    sd_ <- exp(x[3]) * f
+    y <- z$obs$value
+    unc <- sum(log(2 * pi * sd_[!cens]^2) + ((y[!cens] - f[!cens]) / sd_[!cens])^2)
+    unc - 2 * sum(pnorm((lloq - f[cens]) / sd_[cens], log.p = TRUE))
+  }
+  o <- optim(c(5, 20, log(0.1)), nll, method = "Nelder-Mead",
+             control = list(reltol = 1e-14, maxit = 5000))
+  expect_equal(ml$objective, o$value, tolerance = 1e-6)
+  expect_equal(ml$estimates$estimate, o$par[1:2], tolerance = 2e-3)
+  expect_true(all(is.na(ml$residuals$residual[cens])))
+  expect_identical(sum(ml$predictions$cens), sum(cens))
+  # a value below lloq is censored even when it is given
+  obs2 <- z$obs; obs2$lloq <- lloq
+  ml2 <- fit(z$m, obs2, parameters = c("CL", "V1"), dose = z$d, variant = start,
+             method = "maximum_likelihood", error_model = "proportional")
+  expect_equal(ml2$objective, ml$objective, tolerance = 1e-8)
+  expect_error(fit(z$m, transform(z$obs, value = ifelse(time > 20, NA, value)),
+                   parameters = "CL", dose = z$d, method = "maximum_likelihood"),
+               "without `lloq`")
+})
+
+test_that("the censored lognormal objective gradient matches finite differences", {
+  z <- fit_data(noise = 0.1, seed = 9)
+  obs <- z$obs
+  obs$lloq <- 0.3
+  d <- qspforge:::qsp_fit_data(obs)
+  d$error_model <- "lognormal"
+  em <- c(Cc = "lognormal")
+  pred <- function(th) {
+    s <- sensitivity(z$m, c("CL", "V1"), outputs = "Cc", times = z$times, dose = z$d,
+                     variant = variant(parameters = c(CL = th[1], V1 = th[2])),
+                     rtol = 1e-11, atol = 1e-13)
+    list(f = unname(s$outputs_values[, "Cc"]), J = matrix(s$values[, "Cc", ], length(z$times), 2))
+  }
+  obj <- function(x) qspforge:::qsp_fit_objective(d, pred(x[1:2]), x, 2, TRUE, em, "Cc:sigma")
+  x <- c(4.6, 21, log(0.2))
+  expect_gt(sum(d$cens), 0)
+  g <- obj(x)$grad
+  num <- vapply(1:3, function(i) {
+    h <- 1e-5 * max(1, abs(x[i])); xp <- x; xm <- x; xp[i] <- x[i] + h; xm[i] <- x[i] - h
+    (obj(xp)$obj - obj(xm)$obj) / (2 * h)
+  }, numeric(1))
+  expect_equal(g, num, tolerance = 1e-5)
 })

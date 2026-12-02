@@ -16,6 +16,9 @@ sensitivity(model, ...)
   step = NULL,
   method = "local",
   scale = "absolute",
+  bounds = NULL,
+  seed = NULL,
+  control = list(),
   dose = NULL,
   variant = NULL,
   solver = "auto",
@@ -36,11 +39,22 @@ states and observables).}
 
 \item{times, end, step}{Output times, as in \code{\link[=simulate]{simulate()}}.}
 
-\item{method}{\code{"local"} (the only method in this version).}
+\item{method}{\code{"local"} (forward sensitivity), \code{"sobol"}, \code{"morris"} or
+\code{"mpgsa"} (global methods, see Details).}
 
 \item{scale}{\code{"absolute"}: \code{dy/dp}. \code{"relative"}: \verb{(p / y) dy/dp}, the
 relative change of the output per relative change of the parameter;
 \code{NA} where the output is 0 (counted in \code{diagnostics$n_na}).}
+
+\item{bounds}{Global methods only (required): \verb{list(lower = c(<id> = ...), upper = c(<id> = ...))} with names exactly those of \code{parameters}.}
+
+\item{seed}{Global methods only: random seed (default 1).}
+
+\item{control}{Global methods only: a list with \code{sampling}
+(\code{"uniform"}, the default, or \code{"log_uniform"}), \code{cores} (1) and the keys
+of the method: \code{n} (1000), \code{n_boot} (1000), \code{conf} (0.95) for Sobol;
+\code{r} (20) and \code{levels} (4) for Morris; \code{n} (1000) and \code{classifier}
+(required) for MPGSA.}
 
 \item{dose, variant, solver, rtol, atol}{As in \code{\link[=simulate]{simulate()}}; \code{solver} must be
 a CVODE solver.}
@@ -60,9 +74,29 @@ step has to be chosen.
 }
 \details{
 The parameter values are those of the model after \code{variant}.
-Models with events or algebraic rules are not supported, because the
-dependence of event times on parameters is not implemented. Bolus
-doses do not depend on parameters.
+Local sensitivity does not support models with events or algebraic
+rules, because the dependence of event times on parameters is not
+implemented. Bolus doses do not depend on parameters.
+
+The global methods draw parameters from the counter-based random
+stream (purpose "global sensitivity"; bootstrap resampling uses
+purpose "bootstrap"), so results do not depend on \code{cores}. Every
+(output, time) pair is analysed as a separate scalar output. A failed
+run stops the analysis with an error; no sample is dropped silently.
+\itemize{
+\item \code{"sobol"}: first-order indices (Saltelli 2010 estimator) and total
+indices (Jansen 1999 estimator) from \code{n * (k + 2)} runs, with
+percentile bootstrap limits.
+\item \code{"morris"}: elementary effects on \code{r} trajectories with \code{levels} grid
+levels (\code{delta = levels / (2 * (levels - 1))}): mean \code{mu}, mean
+absolute value \code{mu_star} (Campolongo et al. 2007) and standard
+deviation \code{sigma}, from \code{r * (k + 1)} runs.
+\item \code{"mpgsa"}: Monte Carlo filtering. The samples are split by the
+\code{classifier} expression (in the outputs, at the single output time);
+for each parameter the Kolmogorov-Smirnov statistic and p value
+compare the two groups. The p values are not adjusted for multiple
+comparisons (\code{p_adjust = "none"}).
+}
 }
 \examples{
 model <- qsp_model("PK model", time_unit = "h") |>

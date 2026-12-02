@@ -9,8 +9,14 @@
 * `fit()` (re-exported from generics) estimates parameters by least squares
   or maximum likelihood (additive, proportional, combined and lognormal
   error models) with the analytical gradient, for one or several subjects,
-  with bounds, standard errors and 95% Wald limits. Censored data
-  (`lloq`) and population methods are not available yet.
+  with bounds, standard errors and 95% Wald limits. Rows below the lower
+  limit of quantification (`lloq`) are handled by the M3 likelihood, and
+  the `unit` column converts values to the output's unit. Population
+  methods are not available yet.
+* `sensitivity()` also offers the global methods `"sobol"` (first-order and
+  total indices with bootstrap limits), `"morris"` (mu, mu* and sigma) and
+  `"mpgsa"` (Kolmogorov-Smirnov statistics of accepted and rejected
+  samples), with counter-based random streams independent of `cores`.
 
 ## Populations and ready-made models (2026-12-03)
 

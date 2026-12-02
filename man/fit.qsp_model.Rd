@@ -23,9 +23,13 @@
 \item{data}{A data frame in long format with columns \code{time} (finite,
 \verb{>= 0}), \code{observable} (an output name as in \code{\link[=simulate]{simulate()}}) and \code{value}
 (in the unit of that output). Optional columns: \code{id} (subject; without
-it all rows are one subject) and \code{weight} (positive, default 1).
-Other columns, including \code{unit} and \code{lloq}, are not supported in this
-version and are an error.}
+it all rows are one subject), \code{weight} (positive, default 1), \code{unit}
+(the unit of \code{value} and \code{lloq} in that row, converted to the unit of
+the output; without it values are in the output's unit) and \code{lloq}
+(lower limit of quantification, \verb{>= 0}, or \code{NA}). A row with
+\code{!is.na(lloq)} and (\code{is.na(value)} or \code{value < lloq}) is censored: only
+the information that the concentration was below \code{lloq} is used (M3
+method, \code{P(Y < lloq)}). Censored rows need \code{method = "maximum_likelihood"}. Other columns are an error.}
 
 \item{parameters}{Character vector of the parameter IDs to estimate. The
 start values are the model values after \code{variant}.}
@@ -75,7 +79,9 @@ minimises \verb{-2 log L} with variance \code{a^2} (additive), \verb{(b f)^2}
 (proportional), \verb{a^2 + (b f)^2} (combined), all divided by the weight;
 for \code{"lognormal"}, \verb{log y} is normal with mean \verb{log f} and variance
 \code{sigma^2 / w}, and \verb{-2 log L} includes the term \verb{2 log y}. The
-covariance is the inverse Hessian of \verb{-log L}. A singular covariance
+covariance is the inverse Hessian of \verb{-log L}. A censored row adds
+\verb{-2 log P(Y < lloq)} (for \code{"lognormal"}, \verb{P(log Y < log lloq)}) and, as
+no value is observed, no \verb{2 log y} term. A singular covariance
 (condition number above 1e12) gives \code{NA} standard errors and is
 reported in \code{diagnostics$covariance_status}. Confidence limits are 95\%
 Wald limits on the natural scale.

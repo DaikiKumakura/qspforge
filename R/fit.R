@@ -15,9 +15,14 @@ generics::fit
 #' @param data A data frame in long format with columns `time` (finite,
 #'   `>= 0`), `observable` (an output name as in [simulate()]) and `value`
 #'   (in the unit of that output). Optional columns: `id` (subject; without
-#'   it all rows are one subject) and `weight` (positive, default 1).
-#'   Other columns, including `unit` and `lloq`, are not supported in this
-#'   version and are an error.
+#'   it all rows are one subject), `weight` (positive, default 1), `unit`
+#'   (the unit of `value` and `lloq` in that row, converted to the unit of
+#'   the output; without it values are in the output's unit) and `lloq`
+#'   (lower limit of quantification, `>= 0`, or `NA`). A row with
+#'   `!is.na(lloq)` and (`is.na(value)` or `value < lloq`) is censored: only
+#'   the information that the concentration was below `lloq` is used (M3
+#'   method, `P(Y < lloq)`). Censored rows need `method =
+#'   "maximum_likelihood"`. Other columns are an error.
 #' @param parameters Character vector of the parameter IDs to estimate. The
 #'   start values are the model values after `variant`.
 #' @param dose `NULL`, a [dose()] or list of doses shared by all subjects,
@@ -45,7 +50,9 @@ generics::fit
 #'   (proportional), `a^2 + (b f)^2` (combined), all divided by the weight;
 #'   for `"lognormal"`, `log y` is normal with mean `log f` and variance
 #'   `sigma^2 / w`, and `-2 log L` includes the term `2 log y`. The
-#'   covariance is the inverse Hessian of `-log L`. A singular covariance
+#'   covariance is the inverse Hessian of `-log L`. A censored row adds
+#'   `-2 log P(Y < lloq)` (for `"lognormal"`, `P(log Y < log lloq)`) and, as
+#'   no value is observed, no `2 log y` term. A singular covariance
 #'   (condition number above 1e12) gives `NA` standard errors and is
 #'   reported in `diagnostics$covariance_status`. Confidence limits are 95%
 #'   Wald limits on the natural scale.
@@ -104,6 +111,11 @@ fit.qsp_model <- function(
     qsp_abort(sprintf("Unknown parameter '%s'.", unknown[1]), class = "qspforge_validation_error")
   }
   d <- qsp_fit_data(data)
+  d <- qsp_fit_convert_units(model, d)
+  if (!ml && any(d$cens)) {
+    qsp_abort("Censored rows (below `lloq`) need method = \"maximum_likelihood\".",
+              suggestion = "Use method = \"maximum_likelihood\" (M3 method).")
+  }
   variants <- qsp_as_variant_list(variant)
   merged <- qsp_merge_variants(variants)
   start <- vapply(parameters, function(id) {
@@ -116,7 +128,7 @@ fit.qsp_model <- function(
   d$error_model <- emodel[d$observable]
   dose_by_id <- qsp_fit_doses(dose, unique(d$id))
   k <- length(parameters)
-  if (any(d$error_model == "lognormal" & d$value <= 0)) {
+  if (any(d$error_model == "lognormal" & !d$cens & d$value <= 0)) {
     qsp_abort("The lognormal error model needs positive values.")
   }
 
@@ -152,7 +164,7 @@ fit.qsp_model <- function(
   p0 <- predict_at(start)
   if (any(!is.finite(p0$f))) qsp_abort("The model gives non-finite predictions at the start values.")
   err0 <- NULL
-  if (ml) err0 <- qsp_fit_error_start(d, p0$f, emodel, err_ids)
+  if (ml) err0 <- qsp_fit_error_start(d[!d$cens, ], p0$f[!d$cens], emodel, err_ids)
   x0 <- c(start, if (ml) log(err0))
 
   cache <- new.env(parent = emptyenv())
@@ -232,9 +244,10 @@ fit.qsp_model <- function(
   }
   cov_theta <- cov[seq_len(k), seq_len(k), drop = FALSE]
   dimnames(cov_theta) <- list(parameters, parameters)
-  pred <- data.frame(d[, intersect(c("id", "time", "observable", "value", "weight"), names(d))],
+  pred <- data.frame(d[, c("id", "time", "observable", "value", "weight", "lloq", "cens")],
                      prediction = final$f, stringsAsFactors = FALSE)
   resid <- ifelse(d$error_model == "lognormal", log(d$value) - log(final$f), d$value - final$f)
+  resid[d$cens] <- NA_real_
   fitted_model <- model
   for (i in seq_len(k)) fitted_model$parameters[[parameters[i]]]$value <- unname(theta[i])
   structure(
@@ -265,9 +278,9 @@ qsp_fit_data <- function(data) {
   required <- c("time", "observable", "value")
   missing <- setdiff(required, names(data))
   if (length(missing) > 0L) qsp_abort(sprintf("`data` needs the column '%s'.", missing[1]))
-  extra <- setdiff(names(data), c(required, "id", "weight"))
+  extra <- setdiff(names(data), c(required, "id", "weight", "unit", "lloq"))
   if (length(extra) > 0L) {
-    qsp_abort(sprintf("Column '%s' is not supported in this version (allowed: time, observable, value, id, weight).",
+    qsp_abort(sprintf("Column '%s' is not supported (allowed: time, observable, value, id, weight, unit, lloq).",
                       extra[1]))
   }
   d <- data.frame(
@@ -275,19 +288,49 @@ qsp_fit_data <- function(data) {
     time = data$time, observable = as.character(data$observable),
     value = data$value,
     weight = if ("weight" %in% names(data)) data$weight else rep(1, nrow(data)),
+    lloq = if ("lloq" %in% names(data)) data$lloq else rep(NA_real_, nrow(data)),
+    unit = if ("unit" %in% names(data)) as.character(data$unit) else rep(NA_character_, nrow(data)),
     stringsAsFactors = FALSE
   )
   if (nrow(d) == 0L) qsp_abort("`data` has no rows.")
   if (!is.numeric(d$time) || anyNA(d$time) || any(!is.finite(d$time)) || any(d$time < 0)) {
     qsp_abort("`time` must be finite and non-negative.")
   }
-  if (!is.numeric(d$value) || anyNA(d$value) || any(!is.finite(d$value))) {
-    qsp_abort("`value` must be numeric and finite (censored values are not supported in this version).")
+  if (!is.numeric(d$value) || any(is.infinite(d$value))) {
+    qsp_abort("`value` must be numeric and finite (or NA for a censored row).")
+  }
+  if (!is.numeric(d$lloq) || any(is.infinite(d$lloq)) || any(d$lloq < 0, na.rm = TRUE)) {
+    qsp_abort("`lloq` must be a non-negative number or NA.")
+  }
+  d$cens <- !is.na(d$lloq) & (is.na(d$value) | d$value < d$lloq)
+  if (any(is.na(d$value) & !d$cens)) {
+    qsp_abort("`value` is NA in a row without `lloq`; give `lloq` to mark it as censored.")
   }
   if (!is.numeric(d$weight) || anyNA(d$weight) || any(!is.finite(d$weight)) || any(d$weight <= 0)) {
     qsp_abort("`weight` must be positive and finite.")
   }
   if (anyNA(d$id)) qsp_abort("`id` must not contain missing values.")
+  d
+}
+
+# Converts value and lloq from the row's unit to the unit of the output.
+qsp_fit_convert_units <- function(model, d) {
+  if (all(is.na(d$unit))) return(d)
+  obs <- unique(d$observable)
+  units <- qsp_resolve_outputs(model, obs)$units
+  for (o in obs) {
+    rows <- which(d$observable == o & !is.na(d$unit))
+    for (u in unique(d$unit[rows])) {
+      r <- rows[d$unit[rows] == u]
+      factor <- tryCatch(qsp_unit_factor(u, units[[o]]), error = function(e) {
+        qsp_abort(sprintf("The unit '%s' of '%s' cannot be converted to the unit of the output ('%s'): %s",
+                          u, o, units[[o]], conditionMessage(e)),
+                  class = "qspforge_validation_error")
+      })
+      d$value[r] <- d$value[r] * factor
+      d$lloq[r] <- d$lloq[r] * factor
+    }
+  }
   d
 }
 
@@ -381,13 +424,17 @@ qsp_fit_error_start <- function(d, f, emodel, err_ids) {
 }
 
 # Objective and gradient (spec 04 §4.1.4). x = c(theta, log error parameters).
+# Censored rows (below lloq) contribute -2 log P(Y < lloq) (M3 method).
 qsp_fit_objective <- function(d, p, x, k, ml, emodel, err_ids) {
   f <- p$f
   J <- p$J
   w <- d$weight
   ln <- d$error_model == "lognormal"
+  cens <- d$cens
   if (any(!is.finite(f)) || any(ln & f <= 0)) return(list(obj = Inf, grad = rep(0, length(x))))
-  r <- ifelse(ln, log(d$value) - log(f), d$value - f)
+  y <- d$value
+  y[cens] <- 1  # placeholder; censored rows are masked below
+  r <- ifelse(ln, log(y) - log(f), y - f)
   dr <- J * ifelse(ln, -1 / f, -1)       # d r / d theta, rows x k
   if (!ml) {
     ssr <- sum(w * r^2)
@@ -403,18 +450,44 @@ qsp_fit_objective <- function(d, p, x, k, ml, emodel, err_ids) {
     if (emodel[[o]] == "lognormal") s[rows] <- par[[paste0(o, ":sigma")]]
   }
   V <- ifelse(ln, s^2 / w, (a^2 + b^2 * f^2) / w)
-  obj <- sum(log(2 * pi * V) + r^2 / V) + 2 * sum(log(d$value[ln]))
-  common <- 1 / V - r^2 / V^2
   dV <- (2 * b^2 * f / w) * J            # d V / d theta for the variance models
   dV[ln, ] <- 0
-  grad_theta <- colSums(common * dV) + colSums((2 * r / V) * dr)
+  # d V / d (log error parameter) for the given rows
+  dVphi <- function(kind, rows) {
+    switch(kind, a = 2 * a[rows]^2 / w[rows], b = 2 * b[rows]^2 * f[rows]^2 / w[rows],
+           sigma = 2 * V[rows])
+  }
+  keep <- !cens
+  common <- 1 / V - r^2 / V^2
+  obj <- sum((log(2 * pi * V) + r^2 / V)[keep]) + 2 * sum(log(d$value[ln & keep]))
+  grad_theta <- colSums((common * dV)[keep, , drop = FALSE]) +
+    colSums(((2 * r / V) * dr)[keep, , drop = FALSE])
   grad_err <- numeric(length(err_ids))
   for (j in seq_along(err_ids)) {
     o <- sub(":.*$", "", err_ids[j]); kind <- sub("^.*:", "", err_ids[j])
     rows <- d$observable == o
-    dVphi <- switch(kind, a = 2 * a[rows]^2 / w[rows], b = 2 * b[rows]^2 * f[rows]^2 / w[rows],
-                    sigma = 2 * V[rows])
-    grad_err[j] <- sum(common[rows] * dVphi)
+    grad_err[j] <- sum((common[rows] * dVphi(kind, rows))[keep[rows]])
+  }
+  if (any(cens)) {
+    sd_ <- sqrt(V)
+    mu <- ifelse(ln, log(f), f)
+    lim <- ifelse(ln, log(pmax(d$lloq, .Machine$double.xmin)), d$lloq)
+    z <- (lim - mu) / sd_
+    lp <- stats::pnorm(z, log.p = TRUE)
+    obj <- obj - 2 * sum(lp[cens])
+    ratio <- exp(stats::dnorm(z, log = TRUE) - lp)  # phi(z) / Phi(z)
+    dmu <- J * ifelse(ln, 1 / f, 1)
+    dsd <- dV / (2 * sd_)
+    dz <- (-dmu * sd_ - (lim - mu) * dsd) / sd_^2
+    grad_theta <- grad_theta - 2 * colSums((ratio * dz)[cens, , drop = FALSE])
+    for (j in seq_along(err_ids)) {
+      o <- sub(":.*$", "", err_ids[j]); kind <- sub("^.*:", "", err_ids[j])
+      rows <- which(d$observable == o & cens)
+      if (length(rows) == 0L) next
+      dsd_phi <- dVphi(kind, rows) / (2 * sd_[rows])
+      dz_phi <- -(lim[rows] - mu[rows]) * dsd_phi / sd_[rows]^2
+      grad_err[j] <- grad_err[j] - 2 * sum(ratio[rows] * dz_phi)
+    }
   }
   list(obj = obj, grad = c(grad_theta, grad_err), f = f, J = J)
 }
