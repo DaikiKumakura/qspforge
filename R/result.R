@@ -38,13 +38,18 @@ qsp_new_result <- function(model, outputs, native, times) {
 print.qsp_result <- function(x, ...) {
   qsp_check_dots_empty(...)
   cat("<qsp_result> ", x$model_name, "\n", sep = "")
-  cat("  ", length(x$time), " time points from ", format(min(x$time)),
+  cat("  ", length(unique(x$time)), " time points from ", format(min(x$time)),
       " to ", format(max(x$time)), " ", x$time_unit, "\n", sep = "")
   cat("  outputs: ", qsp_truncate_list(paste0(x$outputs, " [",
                                                x$units[x$outputs], "]")),
       "\n", sep = "")
-  cat("  solver: ", x$diagnostics$solver, " (", x$diagnostics$stats$steps,
-      " steps)\n", sep = "")
+  if (is.null(x$subject)) {
+    cat("  solver: ", x$diagnostics$solver, " (", x$diagnostics$stats$steps,
+        " steps)\n", sep = "")
+  } else {
+    cat("  ", length(unique(x$subject)), " subjects, solver: ",
+        x$diagnostics$solver, "\n", sep = "")
+  }
   n_corr <- nrow(x$diagnostics$nonnegative_corrections)
   if (n_corr > 0L) {
     cat("  nonnegative corrections: ",
@@ -85,10 +90,36 @@ print.summary.qsp_result <- function(x, ...) {
   invisible(x)
 }
 
+#' Simulation results as a data frame
+#'
+#' @param x A `qsp_result`.
+#' @param row.names,optional As in [base::as.data.frame()].
+#' @param format `"wide"` (default): one row per time point (and subject),
+#'   one column per output, with the unit as the column attribute `unit`.
+#'   `"long"`: one row per time point, output (and subject), with columns
+#'   `subject` (populations only), `time`, `output`, `value` and `unit`.
+#' @param ... Not used; any other argument is an error.
+#' @return A data frame.
 #' @export
 as.data.frame.qsp_result <- function(x, row.names = NULL, optional = FALSE,
-                                      ...) {
+                                      format = c("wide", "long"), ...) {
   qsp_check_dots_empty(...)
+  format <- match.arg(format)
+  if (format == "long") {
+    n <- length(x$time)
+    out <- data.frame(
+      time = rep(x$time, length(x$outputs)),
+      output = rep(x$outputs, each = n),
+      value = as.vector(unname(x$values[, x$outputs, drop = FALSE])),
+      unit = rep(unname(unlist(x$units[x$outputs])), each = n),
+      stringsAsFactors = FALSE
+    )
+    if (!is.null(x$subject)) {
+      out <- cbind(subject = rep(x$subject, length(x$outputs)), out)
+    }
+    if (!is.null(row.names)) rownames(out) <- row.names
+    return(out)
+  }
   out <- data.frame(time = x$time)
   if (!is.null(x$subject)) {
     out <- data.frame(subject = x$subject, time = x$time)
@@ -129,17 +160,23 @@ plot.qsp_result <- function(x, outputs = NULL, log = "", ...) {
   on.exit(graphics::par(old), add = TRUE)
   for (i in seq_along(outputs)) {
     name <- outputs[[i]]
-    graphics::plot(
-      x$time,
-      x$values[, name],
-      type = "l",
-      log = log,
-      col = qsp_okabe_ito[((i - 1L) %% length(qsp_okabe_ito)) + 1L],
-      lwd = 1.5,
-      xlab = sprintf("time [%s]", x$time_unit),
-      ylab = sprintf("%s [%s]", name, x$units[[name]]),
-      main = name
-    )
+    col <- qsp_okabe_ito[((i - 1L) %% length(qsp_okabe_ito)) + 1L]
+    labels <- list(xlab = sprintf("time [%s]", x$time_unit),
+                   ylab = sprintf("%s [%s]", name, x$units[[name]]),
+                   main = name)
+    if (is.null(x$subject)) {
+      do.call(graphics::plot, c(list(x$time, x$values[, name], type = "l",
+                                     log = log, col = col, lwd = 1.5),
+                                labels))
+    } else {
+      # one thin line per subject
+      do.call(graphics::plot, c(list(range(x$time), range(x$values[, name]),
+                                     type = "n", log = log), labels))
+      line_col <- grDevices::adjustcolor(col, alpha.f = 0.3)
+      for (rows in split(seq_along(x$subject), x$subject)) {
+        graphics::lines(x$time[rows], x$values[rows, name], col = line_col)
+      }
+    }
   }
   graphics::mtext(x$model_name, outer = FALSE, side = 3, line = -1.2,
                   cex = 0.7, adj = 1)

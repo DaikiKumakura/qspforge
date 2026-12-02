@@ -402,6 +402,31 @@ SEXP qspforge_run_many_(SEXP handle_, SEXP run_, SEXP overrides_,
         slots.push_back(slot);
       }
     }
+    // Subject IDs select the random stream of stochastic runs; by default
+    // the row number (1-based).
+    std::vector<unsigned> subjects(static_cast<std::size_t>(n));
+    for (R_xlen_t i = 0; i < n; ++i) {
+      subjects[static_cast<std::size_t>(i)] = static_cast<unsigned>(i + 1);
+    }
+    {
+      cpp11::list opts(options_);
+      cpp11::strings opt_names(opts.names());
+      for (R_xlen_t k = 0; k < opts.size(); ++k) {
+        if (std::string(opt_names[k]) != "subjects") continue;
+        cpp11::integers ids(opts[k]);
+        if (ids.size() != n) {
+          throw qspforge::Error(qspforge::ErrorKind::kGeneric,
+                                "One subject ID per run is needed.");
+        }
+        for (R_xlen_t i = 0; i < n; ++i) {
+          if (ids[i] < 1) {
+            throw qspforge::Error(qspforge::ErrorKind::kGeneric,
+                                  "Subject IDs must be positive.");
+          }
+          subjects[static_cast<std::size_t>(i)] = static_cast<unsigned>(ids[i]);
+        }
+      }
+    }
     const std::size_t n_t = options.stochastic ? options.sto.times.size()
                                                : options.ode.times.size();
     const std::size_t n_o = model.output_names().size();
@@ -419,7 +444,7 @@ SEXP qspforge_run_many_(SEXP handle_, SEXP run_, SEXP overrides_,
             run.initial_inputs[slots[j]] = overrides(i, j);
           }
           const qspforge::SimulationResult res =
-              run_one(model, run, options, static_cast<unsigned>(i + 1));
+              run_one(model, run, options, subjects[static_cast<std::size_t>(i)]);
           std::copy(res.values.begin(), res.values.end(),
                     values.begin() +
                         static_cast<std::ptrdiff_t>(n_t * n_o *

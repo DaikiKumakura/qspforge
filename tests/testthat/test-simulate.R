@@ -110,6 +110,9 @@ test_that("results have the documented structure", {
 })
 
 test_that("repeated runs are identical and use the compiled-model cache", {
+  # start from an empty cache: once it is full, entries are replaced and the
+  # count no longer grows
+  rm(list = ls(qspforge:::qsp_cache), envir = qspforge:::qsp_cache)
   m <- pk()
   d <- dose("Drug", 100, "mg")
   r1 <- simulate(m, dose = d, times = c(0, 1, 2))

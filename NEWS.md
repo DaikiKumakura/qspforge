@@ -1,5 +1,21 @@
 # qspforge 0.0.0.9000
 
+## Populations and ready-made models (2026-12-03)
+
+* `population()` creates a virtual population from distributions
+  (`pop_fixed()`, `pop_normal()`, `pop_lognormal()`, `pop_uniform()`,
+  `pop_truncated_normal()`, optional Gaussian-copula correlations) or from a
+  data frame of parameter values. `simulate()` runs a population natively
+  and in parallel; results do not depend on `cores`, and each subject keeps
+  its random stream when a population is subset with `[`.
+* `as.data.frame(result, format = "long")` returns time, output, value and
+  unit (and subject for populations).
+* `pk_model()` builds one-, two- and three-compartment PK models (IV or
+  first-order absorption, linear or Michaelis-Menten elimination);
+  `tmdd_model()` builds a target-mediated disposition model;
+  `indirect_response_model()` adds an indirect response (types 1 to 4) to a
+  PK model.
+
 ## Faster Adams solver (2026-12-01)
 
 * `solver = "cvode_adams"` now uses Newton iteration with the analytic
