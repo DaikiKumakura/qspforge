@@ -139,6 +139,22 @@ class CompiledModel {
   }
   const ModelSpec& spec() const { return spec_; }
 
+  // Programs for forward sensitivity analysis (spec 04 §4.3), built on first
+  // use: derivatives of the right-hand side and outputs with respect to the
+  // parameter slots and of the initial values with respect to the declared
+  // values. Not thread-safe; call once before running threads.
+  struct SensitivityPrograms {
+    Tape param_jac;  // d f_i / d p_j, pattern (row i, p index j)
+    std::vector<std::pair<int, int>> param_jac_pattern;
+    Tape out_jac_y;  // d output_o / d y_i, pattern (o, i)
+    std::vector<std::pair<int, int>> out_jac_y_pattern;
+    Tape out_jac_p;  // d output_o / d p_j, pattern (o, j)
+    std::vector<std::pair<int, int>> out_jac_p_pattern;
+    Tape init_jac;  // d [y0; p0] / d declared value, pattern (output, slot)
+    std::vector<std::pair<int, int>> init_jac_pattern;
+  };
+  const SensitivityPrograms& sensitivity_programs() const;
+
   // Static-slot mask for run-time programs (p and u slots).
   std::vector<bool> static_slots() const;
 
@@ -146,8 +162,13 @@ class CompiledModel {
 
  private:
   ModelSpec spec_;
-  ExprGraph graph_;
-  ExprGraph init_graph_;
+  mutable ExprGraph graph_;
+  mutable ExprGraph init_graph_;
+  std::vector<int> rhs_nodes_;
+  std::vector<int> output_nodes_;
+  std::vector<int> init_nodes_;
+  mutable bool sens_built_ = false;
+  mutable SensitivityPrograms sens_;
 
   std::vector<Variable> y_vars_;
   std::vector<Variable> z_vars_;

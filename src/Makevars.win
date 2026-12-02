@@ -25,6 +25,7 @@ OBJECTS = \
   model/compiled_model.o \
   model/spec.o \
   solver/runtime.o \
+  solver/sensitivity.o \
   solver/simulate_entries.o \
   solver/simulator.o \
   solver/stochastic.o \

@@ -11,6 +11,7 @@
 #include "model/compiled_model.h"
 #include "model/spec.h"
 #include "native.h"
+#include "solver/sensitivity.h"
 #include "solver/simulator.h"
 #include "solver/stochastic.h"
 
@@ -364,6 +365,63 @@ SEXP qspforge_run_(SEXP handle_, SEXP run_, SEXP options_) {
     HandlePtr handle(handle_);
     const qspforge::RunInputs run = run_inputs(*handle->model, run_);
     return result_to_sexp(run_one(*handle->model, run, run_options(options_), 1));
+  });
+}
+
+// Local sensitivities of the outputs with respect to declared parameter
+// values (spec 04 §4.3). `theta` is a character vector of parameter IDs; the
+// result holds values [time, output] and sens [time, output, parameter].
+SEXP qspforge_sensitivity_(SEXP handle_, SEXP run_, SEXP options_,
+                           SEXP theta_) {
+  return qspforge::guard([&]() -> SEXP {
+    using namespace cpp11::literals;
+    HandlePtr handle(handle_);
+    const qspforge::CompiledModel& model = *handle->model;
+    const qspforge::RunInputs run = run_inputs(model, run_);
+    const RunOptions options = run_options(options_);
+    if (options.stochastic) {
+      throw qspforge::Error(qspforge::ErrorKind::kValidation,
+                            "Sensitivity analysis needs a deterministic solver.");
+    }
+    cpp11::strings theta(theta_);
+    std::vector<int> slots;
+    std::vector<std::string> names;
+    for (R_xlen_t k = 0; k < theta.size(); ++k) {
+      const std::string id(theta[k]);
+      const int slot = model.declared_slot(id);
+      if (slot < 0) {
+        throw qspforge::Error(qspforge::ErrorKind::kValidation,
+                              "Unknown parameter '" + id + "'.", "model", id);
+      }
+      slots.push_back(slot);
+      names.push_back(id);
+    }
+    const qspforge::SensitivityResult res =
+        qspforge::sensitivity_model(model, run, options.ode, slots, names);
+    const R_xlen_t n_t = static_cast<R_xlen_t>(res.times.size());
+    const R_xlen_t n_o = static_cast<R_xlen_t>(res.output_names.size());
+    const R_xlen_t K = static_cast<R_xlen_t>(names.size());
+    cpp11::writable::doubles_matrix<> values(n_t, n_o);
+    for (R_xlen_t i = 0; i < n_t; ++i) {
+      for (R_xlen_t j = 0; j < n_o; ++j) values(i, j) = res.values[i * n_o + j];
+    }
+    cpp11::writable::doubles sens(n_t * n_o * K);
+    for (R_xlen_t i = 0; i < n_t; ++i) {
+      for (R_xlen_t j = 0; j < n_o; ++j) {
+        for (R_xlen_t k = 0; k < K; ++k) {
+          sens[i + n_t * (j + n_o * k)] = res.sens[(i * n_o + j) * K + k];
+        }
+      }
+    }
+    cpp11::writable::integers dims({static_cast<int>(n_t), static_cast<int>(n_o),
+                                    static_cast<int>(K)});
+    sens.attr("dim") = dims;
+    cpp11::writable::strings out_names;
+    for (const auto& nm : res.output_names) out_names.push_back(nm);
+    return cpp11::writable::list(
+        {"values"_nm = values, "sens"_nm = sens, "outputs"_nm = out_names,
+         "steps"_nm = static_cast<int>(res.stats.steps),
+         "rhs_evals"_nm = static_cast<int>(res.stats.rhs_evals)});
   });
 }
 

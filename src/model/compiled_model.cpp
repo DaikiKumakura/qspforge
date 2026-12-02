@@ -119,6 +119,8 @@ CompiledModel::CompiledModel(const ModelSpec& spec, bool optimize)
   }
   n_roots_ = static_cast<int>(root_nodes.size());
 
+  rhs_nodes_ = rhs_outputs;
+  output_nodes_ = output_nodes;
   const std::vector<bool> statics = static_slots();
   rhs_ = Tape(graph_, rhs_outputs, statics);
   jacobian_ = Tape(graph_, jac_outputs, statics);
@@ -649,8 +651,75 @@ void CompiledModel::build_initial() {
                                           : init_value(v.id));
   }
   for (const auto& id : p_ids_) outputs.push_back(init_value(id));
+  init_nodes_ = outputs;
   initial_ = Tape(init_graph_, outputs,
                   std::vector<bool>(initial_inputs_.size(), false));
+}
+
+const CompiledModel::SensitivityPrograms& CompiledModel::sensitivity_programs()
+    const {
+  if (sens_built_) return sens_;
+  const int p_first = p_slot(0);
+  const int p_last = p_first + n_p() - 1;
+  const std::vector<bool> statics = static_slots();
+  // d f_i / d p_j
+  std::vector<int> nodes;
+  for (int row = 0; row < n_y(); ++row) {
+    for (int slot : graph_.slots_used(rhs_nodes_[row])) {
+      if (n_p() == 0 || slot < p_first || slot > p_last) continue;
+      const int d = graph_.derivative(rhs_nodes_[row], slot);
+      if (graph_.is_constant(d, 0.0)) continue;
+      sens_.param_jac_pattern.emplace_back(row, slot - p_first);
+      nodes.push_back(d);
+    }
+  }
+  sens_.param_jac = Tape(graph_, nodes, statics);
+  // d output_o / d y_i and d output_o / d p_j
+  std::vector<int> ny_nodes, np_nodes;
+  for (int o = 0; o < static_cast<int>(output_nodes_.size()); ++o) {
+    for (int slot : graph_.slots_used(output_nodes_[o])) {
+      const bool is_y = slot >= 1 && slot <= n_y();
+      const bool is_p = n_p() > 0 && slot >= p_first && slot <= p_last;
+      if (!is_y && !is_p) continue;
+      const int d = graph_.derivative(output_nodes_[o], slot);
+      if (graph_.is_constant(d, 0.0)) continue;
+      if (is_y) {
+        sens_.out_jac_y_pattern.emplace_back(o, slot - 1);
+        ny_nodes.push_back(d);
+      } else {
+        sens_.out_jac_p_pattern.emplace_back(o, slot - p_first);
+        np_nodes.push_back(d);
+      }
+    }
+  }
+  sens_.out_jac_y = Tape(graph_, ny_nodes, statics);
+  sens_.out_jac_p = Tape(graph_, np_nodes, statics);
+  // d [y0; p0] / d declared value (the algebraic part is not included: the
+  // rows are y0 (n_y) then p0 (n_p), after skipping z0)
+  std::vector<int> init_out;
+  for (int i = 0; i < n_y(); ++i) {
+    const int row = static_cast<int>(sens_.init_jac_pattern.size());
+    (void)row;
+    for (int slot : init_graph_.slots_used(init_nodes_[i])) {
+      const int d = init_graph_.derivative(init_nodes_[i], slot);
+      if (init_graph_.is_constant(d, 0.0)) continue;
+      sens_.init_jac_pattern.emplace_back(i, slot);
+      init_out.push_back(d);
+    }
+  }
+  for (int j = 0; j < n_p(); ++j) {
+    const int node = init_nodes_[n_y() + n_z() + j];
+    for (int slot : init_graph_.slots_used(node)) {
+      const int d = init_graph_.derivative(node, slot);
+      if (init_graph_.is_constant(d, 0.0)) continue;
+      sens_.init_jac_pattern.emplace_back(n_y() + j, slot);
+      init_out.push_back(d);
+    }
+  }
+  sens_.init_jac = Tape(init_graph_, init_out,
+                        std::vector<bool>(initial_inputs_.size(), false));
+  sens_built_ = true;
+  return sens_;
 }
 
 int CompiledModel::init_resolve(const std::string& name, bool amount) {

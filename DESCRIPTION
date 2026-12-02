@@ -20,9 +20,11 @@ BugReports: https://github.com/DaikiKumakura/qspforge/issues
 Depends:
     R (>= 4.4.0)
 Imports:
+    generics,
     graphics,
     jsonlite,
-    stats
+    stats,
+    utils
 LinkingTo:
     cpp11
 Suggests:

@@ -1,5 +1,17 @@
 # qspforge 0.0.0.9000
 
+## Sensitivity and parameter estimation (2026-12-03)
+
+* `sensitivity()` computes local sensitivities of outputs to parameters by
+  forward sensitivity analysis (accurate to the solver tolerance, no
+  finite-difference step). Models with events or algebraic rules are not
+  supported yet.
+* `fit()` (re-exported from generics) estimates parameters by least squares
+  or maximum likelihood (additive, proportional, combined and lognormal
+  error models) with the analytical gradient, for one or several subjects,
+  with bounds, standard errors and 95% Wald limits. Censored data
+  (`lloq`) and population methods are not available yet.
+
 ## Populations and ready-made models (2026-12-03)
 
 * `population()` creates a virtual population from distributions

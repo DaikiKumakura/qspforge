@@ -43,6 +43,7 @@ SEXP qspforge_poisson_(SEXP, SEXP, SEXP, SEXP);
 SEXP qspforge_compile_(SEXP, SEXP);
 SEXP qspforge_run_(SEXP, SEXP, SEXP);
 SEXP qspforge_run_many_(SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP qspforge_sensitivity_(SEXP, SEXP, SEXP, SEXP);
 
 static const R_CallMethodDef call_entries[] = {
     QSP_CALL(qspforge_sundials_version_, 0),
@@ -68,6 +69,7 @@ static const R_CallMethodDef call_entries[] = {
     QSP_CALL(qspforge_compile_, 2),
     QSP_CALL(qspforge_run_, 3),
     QSP_CALL(qspforge_run_many_, 5),
+    QSP_CALL(qspforge_sensitivity_, 4),
     {NULL, NULL, 0}};
 
 void R_init_qspforge(DllInfo* dll) {
