@@ -1,0 +1,124 @@
+---
+title: "Data, fitting, sensitivity and populations"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Data, fitting, sensitivity and populations}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6,
+                      fig.height = 4)
+```
+
+This vignette goes from a NONMEM-style data set to parameter estimates, a
+sensitivity analysis and a virtual population.
+
+```{r}
+library(qspforge)
+```
+
+## A model with a covariate
+
+Clearance scales with body weight. `WT` is an ordinary parameter; each
+subject's value comes from the data.
+
+```{r}
+model <- qsp_model("PK with weight", time_unit = "h") |>
+  add_compartment("central", volume = 10, unit = "L") |>
+  add_species("Drug", compartment = "central", initial = 0, unit = "mg/L") |>
+  add_parameter("CL", value = 3, unit = "L/h") |>
+  add_parameter("WT", value = 70, unit = "1") |>
+  add_ode(target = "Drug", rhs = "-CL * (WT / 70)^0.75 / central * Drug",
+          basis = "concentration")
+```
+
+## Reading NONMEM-style data
+
+The usual event table has one row per dose or observation. Here the
+observations are simulated with `CL = 5` and 5% noise.
+
+```{r}
+set.seed(1)
+times <- c(0.5, 1, 2, 4, 8, 12)
+subjects <- data.frame(ID = 1:4, WT = c(50, 65, 80, 100),
+                       AMT = c(100, 100, 150, 150))
+rows <- lapply(seq_len(nrow(subjects)), function(i) {
+  s <- subjects[i, ]
+  truth <- simulate(model, dose = dose("Drug", s$AMT, "mg"), times = times,
+                    outputs = "Drug",
+                    variant = variant(parameters = c(CL = 5, WT = s$WT)))
+  dv <- unname(truth$values[, "Drug"]) * exp(rnorm(length(times), 0, 0.05))
+  data.frame(ID = s$ID, TIME = c(0, times), EVID = c(1, rep(0, length(times))),
+             AMT = c(s$AMT, rep(0, length(times))), CMT = 1,
+             DV = c(NA, dv), WT = s$WT)
+})
+nm <- do.call(rbind, rows)
+head(nm)
+```
+
+`nonmem_data()` maps `CMT` values to species and splits the table into
+per-subject doses, observations and covariates.
+
+```{r}
+d <- nonmem_data(nm, compartments = c("1" = "Drug"), amount_unit = "mg",
+                 covariates = "WT")
+d
+```
+
+Supported columns are `ID`, `TIME`, `EVID`, `AMT`, `RATE`, `CMT`, `DV`,
+`MDV`, `II`, `ADDL` and `LLOQ`. Steady-state doses, resets and
+time-varying covariates are reported as errors rather than silently
+ignored.
+
+## Fitting
+
+The `nonmem_data()` object goes straight into `fit()`; its doses and
+covariates are used for each subject. The gradient comes from forward
+sensitivity analysis, not finite differences.
+
+```{r}
+f <- fit(model, d, parameters = "CL", method = "maximum_likelihood",
+         error_model = "proportional")
+f
+```
+
+Rows below a limit of quantification (`LLOQ`) are handled with the M3
+likelihood; see `?fit`.
+
+## Sensitivity
+
+Local sensitivities of the concentration to each parameter over time:
+
+```{r}
+s <- sensitivity(f$model, parameters = c("CL", "WT"), outputs = "Drug",
+                 times = times, dose = dose("Drug", 100, "mg"))
+head(as.data.frame(s))
+```
+
+Global methods (`"sobol"`, `"morris"`, `"mpgsa"`) are selected with
+`method`; see `?sensitivity`.
+
+## A virtual population
+
+Draw 200 subjects with log-normal clearance and simulate them in parallel:
+
+```{r}
+pop <- population(f$model, n = 200,
+                  parameters = list(CL = pop_lognormal(log(5), 0.3),
+                                    WT = pop_truncated_normal(70, 15, 40, 120)))
+res <- simulate(pop, dose = dose("Drug", 100, "mg"), end = 24, step = 0.5,
+                outputs = "Drug")
+head(pop_percentiles(res))
+```
+
+The subjects of a data set can be simulated as well: `population()`
+accepts the covariate table, and its `id` column keeps the subject IDs so
+that the per-subject doses match.
+
+```{r}
+obs_pop <- population(f$model, parameters = d$covariates)
+sim <- simulate(obs_pop, dose = d$doses, times = times, outputs = "Drug")
+head(as.data.frame(sim))
+```

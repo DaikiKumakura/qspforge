@@ -21,7 +21,8 @@ SUNDIALS 7.9.0 (src/vendor/sundials/)
   Licence: BSD 3-Clause. The full licence text and notice are retained in
   src/vendor/sundials/LICENSE and src/vendor/sundials/NOTICE.
   Only the modules listed in src/vendor/sundials/VERSION are included; the
-  files are unmodified. Build configuration headers written for qspforge are
+  files are unmodified except for one recorded patch replacing sprintf
+  (tools/sundials-patches/). Build configuration headers written for qspforge are
   in src/sundials-config/.
 
 
