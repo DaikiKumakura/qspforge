@@ -30,7 +30,10 @@ jobs:
       - name: Configure strict C++ flags
         run: |
           mkdir -p ~/.R
-          echo "CXX17FLAGS = -O2 -Wall -Wextra -pedantic -Werror" > ~/.R/Makevars
+          # cpp11 headers are treated as system headers: their own warnings
+          # (for example -Wextra in r_vector.hpp) are not qspforge's.
+          CPP11_INC=$(Rscript -e 'cat(system.file("include", package = "cpp11"))')
+          echo "CXX17FLAGS = -O2 -Wall -Wextra -pedantic -Werror -isystem $CPP11_INC" > ~/.R/Makevars
 
       - name: Install
         run: R CMD INSTALL .
