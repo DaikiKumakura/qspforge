@@ -1,5 +1,5 @@
 # R CMD check on the supported platforms (spec 07 §7.7).
-# Windows x86-64, Linux x86-64, macOS arm64, macOS x86-64 x R release / 4.4.
+# Windows x86-64, Linux x86-64, macOS arm64 x R release / 4.4.
 on:
   push:
     branches: [main]
@@ -26,8 +26,6 @@ jobs:
           - {os: ubuntu-latest,  r: '4.4'}
           - {os: macos-latest,   r: 'release'}  # arm64
           - {os: macos-latest,   r: '4.4'}      # arm64
-          - {os: macos-13,       r: 'release'}  # x86-64
-          - {os: macos-13,       r: '4.4'}      # x86-64
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}

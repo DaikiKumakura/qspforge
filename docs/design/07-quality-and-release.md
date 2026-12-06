@@ -78,7 +78,7 @@ GitHub Actions（r-lib/actions）。
 
 | job | 環境 |
 |---|---|
-| R CMD check | Windows x86-64, Linux x86-64 (Ubuntu), macOS arm64, macOS x86-64 × R release / R 4.4 |
+| R CMD check | Windows x86-64, Linux x86-64 (Ubuntu), macOS arm64 × R release / R 4.4（macOS x86-64 は 2026-12-06 に除外: GitHub の runner が割り当てられない。CRAN 側の検査に任せる） |
 | sanitizers | Linux, ASan + UBSan（nightly） |
 | coverage | Linux, covr |
 | reference | 全 reference test |

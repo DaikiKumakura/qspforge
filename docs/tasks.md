@@ -41,7 +41,7 @@ Base: `docs/design/` v1.0（2026-10-05 承認）
 | [x] | T0-SUN-01 | SUNDIALS 7.9.0 取得、SHA-256 記録、必要 module のみ `src/vendor/` へ配置 | 06 §6.5, Q-09 | T0-PKG-03 | `VERSION` に version と tarball hash |
 | [x] | T0-SUN-02 | `Makevars`/`Makevars.win` で SUNDIALS を直接 compile、手書き `sundials_config.h` | 06 §6.5 | T0-SUN-01, T0-CPP-01 | 内部関数 `.sundials_version()` が `"7.9.0"` を返す |
 | [x] | T0-SUN-03 | `tools/update-sundials.R`（更新手順 script） | 06 §6.5 | T0-SUN-02 | 手順が README に記載 |
-| [~] | T0-CI-01 | GitHub Actions: R CMD check（Win/Linux/macOS arm64/x86-64 × R release/4.4） | 07 §7.7 | T0-SUN-02 | 全 job 緑、NOTE 0 |
+| [x] | T0-CI-01 | GitHub Actions: R CMD check（Win/Linux/macOS arm64 × R release/4.4。2026-12-06 全 6 job 緑） | 07 §7.7 | T0-SUN-02 | 全 job 緑、NOTE 0 |
 | [~] | T0-CI-02 | coverage job（covr）、sanitizer job（nightly） | 07 §7.7 | T0-CI-01 | job 動作 |
 | [~] | T0-DOC-01 | roxygen2 / pkgdown 設定、README 骨子 | 07 §7.12 | T0-PKG-02 | pkgdown build 成功 |
 

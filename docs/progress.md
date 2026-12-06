@@ -35,7 +35,7 @@
 5. 配布方法の判断（CRAN に載せるか。企業の R 環境は CRAN/Posit のスナップショットが前提。現状は GitHub の非公開リポジトリのみ）
 6. 4 OS の CI を初めて実行する（非公開リポジトリの Actions を有効にする必要がある。非公開では無料枠の実行時間を消費し、macOS は 10 倍で数えられる）
 8. **NONMEM 形式のデータと共変量（2026-12-06 実施・未コミット、本人の選択）**: `nonmem_data()`（`R/nonmem.R`）、`fit(covariates=)` と `fit(data = nonmem_data)`、`population()` の `id` 列。テスト `test-nonmem.R`、全テストがパス（R CMD check は未実行）。範囲外としてエラーにしたもの: SS、EVID 3/4、RATE -1/-2、時間で変わる共変量。未実施: 時間で変わる共変量、モデル側での F・ALAG の推定、vignette
-9. **公開準備（2026-12-06、本人の判断: 公開条件は R CMD check OK・4 OS CI・README/vignette 更新。CI は private で通してから公開。成功判定は知人 2〜3 人の試用）**: 初回 CI で sprintf（SUNDIALS 同梱分）の WARNING、MinGW の %zu 警告、Linux R 4.4 のサイズ NOTE。本人の判断で SUNDIALS に記録つきの最小パッチ（`tools/sundials-patches/`、「無改変」方針を改める）、shim で `__USE_MINGW_ANSI_STDIO`、CI で `_R_SHLIB_STRIP_`。macos-13 は本人の判断で触らない
+9. **公開準備（2026-12-06、本人の判断: 公開条件は R CMD check OK・4 OS CI・README/vignette 更新。CI は private で通してから公開。成功判定は知人 2〜3 人の試用）**: 初回 CI で sprintf（SUNDIALS 同梱分）の WARNING、MinGW の %zu 警告、Linux R 4.4 のサイズ NOTE。本人の判断で SUNDIALS に記録つきの最小パッチ（`tools/sundials-patches/`、「無改変」方針を改める）、shim で `__USE_MINGW_ANSI_STDIO`、CI で `_R_SHLIB_STRIP_`。macos-13（Intel Mac）は必須でないため本人の判断で CI から除外（runner が割り当てられず実行が終わらなかった）。6 job（Win/Linux/macOS arm64 × R release/4.4）すべて緑（ad4af56）
 7. SBML をどう扱うか（軽い任意機能として別パッケージにするか、`wip-sbml-libsbml` から必要部分だけ戻すか）
 
 ## 設計書の改訂（2026-11-30 に実施）
