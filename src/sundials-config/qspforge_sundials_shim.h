@@ -20,8 +20,15 @@
 #ifndef QSPFORGE_SUNDIALS_SHIM_H
 #define QSPFORGE_SUNDIALS_SHIM_H
 
+/* MinGW's default printf does not know %zu (sundials_utils.h); the ANSI
+ * stdio implementation does. Must precede the first stdio.h include. */
+#if defined(_WIN32) && !defined(__USE_MINGW_ANSI_STDIO)
+#define __USE_MINGW_ANSI_STDIO 1
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h> /* strcpy in the patched vendored files */
 
 #ifdef __cplusplus
 extern "C" {

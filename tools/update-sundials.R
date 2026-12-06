@@ -170,10 +170,20 @@ main <- function(args) {
       "         sunlinsol/dense, sunlinsol/band,",
       "         sunnonlinsol/newton, sunnonlinsol/fixedpoint",
       paste0("Excluded sources: ", paste(excluded_sources, collapse = ", ")),
-      "Files in this directory are unmodified copies of the release."
+      "Files in this directory are copies of the release, with one recorded patch",
+      "(2026-12-06): tools/sundials-patches/0001-replace-sprintf.patch replaces",
+      "sprintf by strcpy/snprintf (R CMD check forbids sprintf). Re-apply it after",
+      "updating SUNDIALS: git apply tools/sundials-patches/*.patch"
     ),
     file.path(dest, "VERSION")
   )
+
+  # Recorded patches (R CMD check requirements); fails loudly if one no
+  # longer applies to the new release.
+  for (patch in sort(Sys.glob(file.path("tools", "sundials-patches", "*.patch")))) {
+    status <- system2("git", c("apply", shQuote(patch)))
+    if (status != 0) stop("Patch does not apply: ", patch)
+  }
 
   source(file.path("tools", "gen-makevars.R"), local = new.env())
   message("Vendored SUNDIALS ", sundials_version, " into ", dest)

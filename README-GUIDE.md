@@ -7,8 +7,10 @@ Notes for developers and maintainers.
 ## Bundled numerical library
 
 qspforge includes [SUNDIALS](https://github.com/LLNL/sundials) 7.9.0
-(BSD 3-Clause) in `src/vendor/sundials/`. The vendored copy is unmodified and
-pinned; see `src/vendor/sundials/VERSION`. To update it:
+(BSD 3-Clause) in `src/vendor/sundials/`. The vendored copy is pinned and carries
+one recorded patch (`tools/sundials-patches/`, replacing `sprintf`, which
+R CMD check forbids); see `src/vendor/sundials/VERSION`. `tools/update-sundials.R`
+re-applies the patches. To update it:
 
 1. Revise the specification (`docs/design/README.md`, Q-09 / D-194 / D-195).
 2. Download the official release tarball from

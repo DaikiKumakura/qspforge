@@ -7,4 +7,7 @@ Modules: core, CVODES, IDAS, KINSOL, nvector/serial,
          sunlinsol/dense, sunlinsol/band,
          sunnonlinsol/newton, sunnonlinsol/fixedpoint
 Excluded sources: cvodes_bandpre.c, cvodes_bbdpre.c, idas_bbdpre.c, kinsol_bbdpre.c
-Files in this directory are unmodified copies of the release.
+Files in this directory are copies of the release, with one recorded patch
+(2026-12-06): tools/sundials-patches/0001-replace-sprintf.patch replaces
+sprintf by strcpy/snprintf (R CMD check forbids sprintf). Re-apply it after
+updating SUNDIALS: git apply tools/sundials-patches/*.patch

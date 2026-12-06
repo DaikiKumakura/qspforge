@@ -1,0 +1,448 @@
+diff --git a/src/vendor/sundials/src/cvodes/cvodes_diag.c b/src/vendor/sundials/src/cvodes/cvodes_diag.c
+index 2ca3fb5..45ff68f 100644
+--- a/src/vendor/sundials/src/cvodes/cvodes_diag.c
++++ b/src/vendor/sundials/src/cvodes/cvodes_diag.c
+@@ -259,16 +259,16 @@ char* CVDiagGetReturnFlagName(long int flag)
+ 
+   switch (flag)
+   {
+-  case CVDIAG_SUCCESS: sprintf(name, "CVDIAG_SUCCESS"); break;
+-  case CVDIAG_MEM_NULL: sprintf(name, "CVDIAG_MEM_NULL"); break;
+-  case CVDIAG_LMEM_NULL: sprintf(name, "CVDIAG_LMEM_NULL"); break;
+-  case CVDIAG_ILL_INPUT: sprintf(name, "CVDIAG_ILL_INPUT"); break;
+-  case CVDIAG_MEM_FAIL: sprintf(name, "CVDIAG_MEM_FAIL"); break;
+-  case CVDIAG_INV_FAIL: sprintf(name, "CVDIAG_INV_FAIL"); break;
+-  case CVDIAG_RHSFUNC_UNRECVR: sprintf(name, "CVDIAG_RHSFUNC_UNRECVR"); break;
+-  case CVDIAG_RHSFUNC_RECVR: sprintf(name, "CVDIAG_RHSFUNC_RECVR"); break;
+-  case CVDIAG_NO_ADJ: sprintf(name, "CVDIAG_NO_ADJ"); break;
+-  default: sprintf(name, "NONE");
++  case CVDIAG_SUCCESS: strcpy(name, "CVDIAG_SUCCESS"); break;
++  case CVDIAG_MEM_NULL: strcpy(name, "CVDIAG_MEM_NULL"); break;
++  case CVDIAG_LMEM_NULL: strcpy(name, "CVDIAG_LMEM_NULL"); break;
++  case CVDIAG_ILL_INPUT: strcpy(name, "CVDIAG_ILL_INPUT"); break;
++  case CVDIAG_MEM_FAIL: strcpy(name, "CVDIAG_MEM_FAIL"); break;
++  case CVDIAG_INV_FAIL: strcpy(name, "CVDIAG_INV_FAIL"); break;
++  case CVDIAG_RHSFUNC_UNRECVR: strcpy(name, "CVDIAG_RHSFUNC_UNRECVR"); break;
++  case CVDIAG_RHSFUNC_RECVR: strcpy(name, "CVDIAG_RHSFUNC_RECVR"); break;
++  case CVDIAG_NO_ADJ: strcpy(name, "CVDIAG_NO_ADJ"); break;
++  default: strcpy(name, "NONE");
+   }
+ 
+   return (name);
+diff --git a/src/vendor/sundials/src/cvodes/cvodes_io.c b/src/vendor/sundials/src/cvodes/cvodes_io.c
+index dd3792b..3125769 100644
+--- a/src/vendor/sundials/src/cvodes/cvodes_io.c
++++ b/src/vendor/sundials/src/cvodes/cvodes_io.c
+@@ -2750,54 +2750,54 @@ char* CVodeGetReturnFlagName(long int flag)
+ 
+   switch (flag)
+   {
+-  case CV_SUCCESS: sprintf(name, "CV_SUCCESS"); break;
+-  case CV_TSTOP_RETURN: sprintf(name, "CV_TSTOP_RETURN"); break;
+-  case CV_ROOT_RETURN: sprintf(name, "CV_ROOT_RETURN"); break;
+-  case CV_TOO_MUCH_WORK: sprintf(name, "CV_TOO_MUCH_WORK"); break;
+-  case CV_TOO_MUCH_ACC: sprintf(name, "CV_TOO_MUCH_ACC"); break;
+-  case CV_ERR_FAILURE: sprintf(name, "CV_ERR_FAILURE"); break;
+-  case CV_CONV_FAILURE: sprintf(name, "CV_CONV_FAILURE"); break;
+-  case CV_LINIT_FAIL: sprintf(name, "CV_LINIT_FAIL"); break;
+-  case CV_LSETUP_FAIL: sprintf(name, "CV_LSETUP_FAIL"); break;
+-  case CV_LSOLVE_FAIL: sprintf(name, "CV_LSOLVE_FAIL"); break;
+-  case CV_RHSFUNC_FAIL: sprintf(name, "CV_RHSFUNC_FAIL"); break;
+-  case CV_FIRST_RHSFUNC_ERR: sprintf(name, "CV_FIRST_RHSFUNC_ERR"); break;
+-  case CV_REPTD_RHSFUNC_ERR: sprintf(name, "CV_REPTD_RHSFUNC_ERR"); break;
+-  case CV_UNREC_RHSFUNC_ERR: sprintf(name, "CV_UNREC_RHSFUNC_ERR"); break;
+-  case CV_RTFUNC_FAIL: sprintf(name, "CV_RTFUNC_FAIL"); break;
+-  case CV_MEM_FAIL: sprintf(name, "CV_MEM_FAIL"); break;
+-  case CV_MEM_NULL: sprintf(name, "CV_MEM_NULL"); break;
+-  case CV_ILL_INPUT: sprintf(name, "CV_ILL_INPUT"); break;
+-  case CV_NO_MALLOC: sprintf(name, "CV_NO_MALLOC"); break;
+-  case CV_BAD_K: sprintf(name, "CV_BAD_K"); break;
+-  case CV_BAD_T: sprintf(name, "CV_BAD_T"); break;
+-  case CV_BAD_DKY: sprintf(name, "CV_BAD_DKY"); break;
+-  case CV_NO_QUAD: sprintf(name, "CV_NO_QUAD"); break;
+-  case CV_QRHSFUNC_FAIL: sprintf(name, "CV_QRHSFUNC_FAIL"); break;
+-  case CV_FIRST_QRHSFUNC_ERR: sprintf(name, "CV_FIRST_QRHSFUNC_ERR"); break;
+-  case CV_REPTD_QRHSFUNC_ERR: sprintf(name, "CV_REPTD_QRHSFUNC_ERR"); break;
+-  case CV_UNREC_QRHSFUNC_ERR: sprintf(name, "CV_UNREC_QRHSFUNC_ERR"); break;
+-  case CV_BAD_IS: sprintf(name, "CV_BAD_IS"); break;
+-  case CV_NO_SENS: sprintf(name, "CV_NO_SENS"); break;
+-  case CV_SRHSFUNC_FAIL: sprintf(name, "CV_SRHSFUNC_FAIL"); break;
+-  case CV_FIRST_SRHSFUNC_ERR: sprintf(name, "CV_FIRST_SRHSFUNC_ERR"); break;
+-  case CV_REPTD_SRHSFUNC_ERR: sprintf(name, "CV_REPTD_SRHSFUNC_ERR"); break;
+-  case CV_UNREC_SRHSFUNC_ERR: sprintf(name, "CV_UNREC_SRHSFUNC_ERR"); break;
+-  case CV_TOO_CLOSE: sprintf(name, "CV_TOO_CLOSE"); break;
+-  case CV_NLS_INIT_FAIL: sprintf(name, "CV_NLS_INIT_FAIL"); break;
+-  case CV_NLS_SETUP_FAIL: sprintf(name, "CV_NLS_SETUPT_FAIL"); break;
+-  case CV_NO_ADJ: sprintf(name, "CV_NO_ADJ"); break;
+-  case CV_NO_FWD: sprintf(name, "CV_NO_FWD"); break;
+-  case CV_NO_BCK: sprintf(name, "CV_NO_BCK"); break;
+-  case CV_BAD_TB0: sprintf(name, "CV_BAD_TB0"); break;
+-  case CV_REIFWD_FAIL: sprintf(name, "CV_REIFWD_FAIL"); break;
+-  case CV_FWD_FAIL: sprintf(name, "CV_FWD_FAIL"); break;
+-  case CV_GETY_BADT: sprintf(name, "CV_GETY_BADT"); break;
+-  case CV_NLS_FAIL: sprintf(name, "CV_NLS_FAIL"); break;
+-  case CV_PROJ_MEM_NULL: sprintf(name, "CV_PROJ_MEM_NULL"); break;
+-  case CV_PROJFUNC_FAIL: sprintf(name, "CV_PROJFUNC_FAIL"); break;
+-  case CV_REPTD_PROJFUNC_ERR: sprintf(name, "CV_REPTD_PROJFUNC_ERR"); break;
+-  default: sprintf(name, "NONE");
++  case CV_SUCCESS: strcpy(name, "CV_SUCCESS"); break;
++  case CV_TSTOP_RETURN: strcpy(name, "CV_TSTOP_RETURN"); break;
++  case CV_ROOT_RETURN: strcpy(name, "CV_ROOT_RETURN"); break;
++  case CV_TOO_MUCH_WORK: strcpy(name, "CV_TOO_MUCH_WORK"); break;
++  case CV_TOO_MUCH_ACC: strcpy(name, "CV_TOO_MUCH_ACC"); break;
++  case CV_ERR_FAILURE: strcpy(name, "CV_ERR_FAILURE"); break;
++  case CV_CONV_FAILURE: strcpy(name, "CV_CONV_FAILURE"); break;
++  case CV_LINIT_FAIL: strcpy(name, "CV_LINIT_FAIL"); break;
++  case CV_LSETUP_FAIL: strcpy(name, "CV_LSETUP_FAIL"); break;
++  case CV_LSOLVE_FAIL: strcpy(name, "CV_LSOLVE_FAIL"); break;
++  case CV_RHSFUNC_FAIL: strcpy(name, "CV_RHSFUNC_FAIL"); break;
++  case CV_FIRST_RHSFUNC_ERR: strcpy(name, "CV_FIRST_RHSFUNC_ERR"); break;
++  case CV_REPTD_RHSFUNC_ERR: strcpy(name, "CV_REPTD_RHSFUNC_ERR"); break;
++  case CV_UNREC_RHSFUNC_ERR: strcpy(name, "CV_UNREC_RHSFUNC_ERR"); break;
++  case CV_RTFUNC_FAIL: strcpy(name, "CV_RTFUNC_FAIL"); break;
++  case CV_MEM_FAIL: strcpy(name, "CV_MEM_FAIL"); break;
++  case CV_MEM_NULL: strcpy(name, "CV_MEM_NULL"); break;
++  case CV_ILL_INPUT: strcpy(name, "CV_ILL_INPUT"); break;
++  case CV_NO_MALLOC: strcpy(name, "CV_NO_MALLOC"); break;
++  case CV_BAD_K: strcpy(name, "CV_BAD_K"); break;
++  case CV_BAD_T: strcpy(name, "CV_BAD_T"); break;
++  case CV_BAD_DKY: strcpy(name, "CV_BAD_DKY"); break;
++  case CV_NO_QUAD: strcpy(name, "CV_NO_QUAD"); break;
++  case CV_QRHSFUNC_FAIL: strcpy(name, "CV_QRHSFUNC_FAIL"); break;
++  case CV_FIRST_QRHSFUNC_ERR: strcpy(name, "CV_FIRST_QRHSFUNC_ERR"); break;
++  case CV_REPTD_QRHSFUNC_ERR: strcpy(name, "CV_REPTD_QRHSFUNC_ERR"); break;
++  case CV_UNREC_QRHSFUNC_ERR: strcpy(name, "CV_UNREC_QRHSFUNC_ERR"); break;
++  case CV_BAD_IS: strcpy(name, "CV_BAD_IS"); break;
++  case CV_NO_SENS: strcpy(name, "CV_NO_SENS"); break;
++  case CV_SRHSFUNC_FAIL: strcpy(name, "CV_SRHSFUNC_FAIL"); break;
++  case CV_FIRST_SRHSFUNC_ERR: strcpy(name, "CV_FIRST_SRHSFUNC_ERR"); break;
++  case CV_REPTD_SRHSFUNC_ERR: strcpy(name, "CV_REPTD_SRHSFUNC_ERR"); break;
++  case CV_UNREC_SRHSFUNC_ERR: strcpy(name, "CV_UNREC_SRHSFUNC_ERR"); break;
++  case CV_TOO_CLOSE: strcpy(name, "CV_TOO_CLOSE"); break;
++  case CV_NLS_INIT_FAIL: strcpy(name, "CV_NLS_INIT_FAIL"); break;
++  case CV_NLS_SETUP_FAIL: strcpy(name, "CV_NLS_SETUPT_FAIL"); break;
++  case CV_NO_ADJ: strcpy(name, "CV_NO_ADJ"); break;
++  case CV_NO_FWD: strcpy(name, "CV_NO_FWD"); break;
++  case CV_NO_BCK: strcpy(name, "CV_NO_BCK"); break;
++  case CV_BAD_TB0: strcpy(name, "CV_BAD_TB0"); break;
++  case CV_REIFWD_FAIL: strcpy(name, "CV_REIFWD_FAIL"); break;
++  case CV_FWD_FAIL: strcpy(name, "CV_FWD_FAIL"); break;
++  case CV_GETY_BADT: strcpy(name, "CV_GETY_BADT"); break;
++  case CV_NLS_FAIL: strcpy(name, "CV_NLS_FAIL"); break;
++  case CV_PROJ_MEM_NULL: strcpy(name, "CV_PROJ_MEM_NULL"); break;
++  case CV_PROJFUNC_FAIL: strcpy(name, "CV_PROJFUNC_FAIL"); break;
++  case CV_REPTD_PROJFUNC_ERR: strcpy(name, "CV_REPTD_PROJFUNC_ERR"); break;
++  default: strcpy(name, "NONE");
+   }
+ 
+   return (name);
+diff --git a/src/vendor/sundials/src/cvodes/cvodes_ls.c b/src/vendor/sundials/src/cvodes/cvodes_ls.c
+index 42c71b1..9f3f3d4 100644
+--- a/src/vendor/sundials/src/cvodes/cvodes_ls.c
++++ b/src/vendor/sundials/src/cvodes/cvodes_ls.c
+@@ -940,19 +940,19 @@ char* CVodeGetLinReturnFlagName(long int flag)
+ 
+   switch (flag)
+   {
+-  case CVLS_SUCCESS: sprintf(name, "CVLS_SUCCESS"); break;
+-  case CVLS_MEM_NULL: sprintf(name, "CVLS_MEM_NULL"); break;
+-  case CVLS_LMEM_NULL: sprintf(name, "CVLS_LMEM_NULL"); break;
+-  case CVLS_ILL_INPUT: sprintf(name, "CVLS_ILL_INPUT"); break;
+-  case CVLS_MEM_FAIL: sprintf(name, "CVLS_MEM_FAIL"); break;
+-  case CVLS_PMEM_NULL: sprintf(name, "CVLS_PMEM_NULL"); break;
+-  case CVLS_JACFUNC_UNRECVR: sprintf(name, "CVLS_JACFUNC_UNRECVR"); break;
+-  case CVLS_JACFUNC_RECVR: sprintf(name, "CVLS_JACFUNC_RECVR"); break;
+-  case CVLS_SUNMAT_FAIL: sprintf(name, "CVLS_SUNMAT_FAIL"); break;
+-  case CVLS_SUNLS_FAIL: sprintf(name, "CVLS_SUNLS_FAIL"); break;
+-  case CVLS_NO_ADJ: sprintf(name, "CVLS_NO_ADJ"); break;
+-  case CVLS_LMEMB_NULL: sprintf(name, "CVLS_LMEMB_NULL"); break;
+-  default: sprintf(name, "NONE");
++  case CVLS_SUCCESS: strcpy(name, "CVLS_SUCCESS"); break;
++  case CVLS_MEM_NULL: strcpy(name, "CVLS_MEM_NULL"); break;
++  case CVLS_LMEM_NULL: strcpy(name, "CVLS_LMEM_NULL"); break;
++  case CVLS_ILL_INPUT: strcpy(name, "CVLS_ILL_INPUT"); break;
++  case CVLS_MEM_FAIL: strcpy(name, "CVLS_MEM_FAIL"); break;
++  case CVLS_PMEM_NULL: strcpy(name, "CVLS_PMEM_NULL"); break;
++  case CVLS_JACFUNC_UNRECVR: strcpy(name, "CVLS_JACFUNC_UNRECVR"); break;
++  case CVLS_JACFUNC_RECVR: strcpy(name, "CVLS_JACFUNC_RECVR"); break;
++  case CVLS_SUNMAT_FAIL: strcpy(name, "CVLS_SUNMAT_FAIL"); break;
++  case CVLS_SUNLS_FAIL: strcpy(name, "CVLS_SUNLS_FAIL"); break;
++  case CVLS_NO_ADJ: strcpy(name, "CVLS_NO_ADJ"); break;
++  case CVLS_LMEMB_NULL: strcpy(name, "CVLS_LMEMB_NULL"); break;
++  default: strcpy(name, "NONE");
+   }
+ 
+   return (name);
+diff --git a/src/vendor/sundials/src/idas/idas_io.c b/src/vendor/sundials/src/idas/idas_io.c
+index dce0a07..9ba705a 100644
+--- a/src/vendor/sundials/src/idas/idas_io.c
++++ b/src/vendor/sundials/src/idas/idas_io.c
+@@ -2433,55 +2433,55 @@ char* IDAGetReturnFlagName(long int flag)
+ 
+   switch (flag)
+   {
+-  case IDA_SUCCESS: sprintf(name, "IDA_SUCCESS"); break;
+-  case IDA_TSTOP_RETURN: sprintf(name, "IDA_TSTOP_RETURN"); break;
+-  case IDA_ROOT_RETURN: sprintf(name, "IDA_ROOT_RETURN"); break;
+-  case IDA_TOO_MUCH_WORK: sprintf(name, "IDA_TOO_MUCH_WORK"); break;
+-  case IDA_TOO_MUCH_ACC: sprintf(name, "IDA_TOO_MUCH_ACC"); break;
+-  case IDA_ERR_FAIL: sprintf(name, "IDA_ERR_FAIL"); break;
+-  case IDA_CONV_FAIL: sprintf(name, "IDA_CONV_FAIL"); break;
+-  case IDA_LINIT_FAIL: sprintf(name, "IDA_LINIT_FAIL"); break;
+-  case IDA_LSETUP_FAIL: sprintf(name, "IDA_LSETUP_FAIL"); break;
+-  case IDA_LSOLVE_FAIL: sprintf(name, "IDA_LSOLVE_FAIL"); break;
+-  case IDA_CONSTR_FAIL: sprintf(name, "IDA_CONSTR_FAIL"); break;
+-  case IDA_RES_FAIL: sprintf(name, "IDA_RES_FAIL"); break;
+-  case IDA_FIRST_RES_FAIL: sprintf(name, "IDA_FIRST_RES_FAIL"); break;
+-  case IDA_REP_RES_ERR: sprintf(name, "IDA_REP_RES_ERR"); break;
+-  case IDA_RTFUNC_FAIL: sprintf(name, "IDA_RTFUNC_FAIL"); break;
+-  case IDA_MEM_FAIL: sprintf(name, "IDA_MEM_FAIL"); break;
+-  case IDA_MEM_NULL: sprintf(name, "IDA_MEM_NULL"); break;
+-  case IDA_ILL_INPUT: sprintf(name, "IDA_ILL_INPUT"); break;
+-  case IDA_NO_MALLOC: sprintf(name, "IDA_NO_MALLOC"); break;
+-  case IDA_BAD_T: sprintf(name, "IDA_BAD_T"); break;
+-  case IDA_BAD_K: sprintf(name, "IDA_BAD_K"); break;
+-  case IDA_BAD_DKY: sprintf(name, "IDA_BAD_DKY"); break;
+-  case IDA_BAD_EWT: sprintf(name, "IDA_BAD_EWT"); break;
+-  case IDA_NO_RECOVERY: sprintf(name, "IDA_NO_RECOVERY"); break;
+-  case IDA_LINESEARCH_FAIL: sprintf(name, "IDA_LINESEARCH_FAIL"); break;
+-  case IDA_NO_SENS: sprintf(name, "IDA_NO_SENS"); break;
+-  case IDA_SRES_FAIL: sprintf(name, "IDA_SRES_FAIL"); break;
+-  case IDA_REP_SRES_ERR: sprintf(name, "IDA_REP_SRES_ERR"); break;
+-  case IDA_BAD_IS: sprintf(name, "IDA_BAD_IS"); break;
+-  case IDA_NO_QUAD: sprintf(name, "IDA_NO_QUAD"); break;
+-  case IDA_NO_QUADSENS: sprintf(name, "IDA_NO_QUADSENS"); break;
+-  case IDA_QRHS_FAIL: sprintf(name, "IDA_QRHS_FAIL"); break;
+-  case IDA_REP_QRHS_ERR: sprintf(name, "IDA_REP_QRHS_ERR"); break;
+-  case IDA_QSRHS_FAIL: sprintf(name, "IDA_QSRHS_FAIL"); break;
++  case IDA_SUCCESS: strcpy(name, "IDA_SUCCESS"); break;
++  case IDA_TSTOP_RETURN: strcpy(name, "IDA_TSTOP_RETURN"); break;
++  case IDA_ROOT_RETURN: strcpy(name, "IDA_ROOT_RETURN"); break;
++  case IDA_TOO_MUCH_WORK: strcpy(name, "IDA_TOO_MUCH_WORK"); break;
++  case IDA_TOO_MUCH_ACC: strcpy(name, "IDA_TOO_MUCH_ACC"); break;
++  case IDA_ERR_FAIL: strcpy(name, "IDA_ERR_FAIL"); break;
++  case IDA_CONV_FAIL: strcpy(name, "IDA_CONV_FAIL"); break;
++  case IDA_LINIT_FAIL: strcpy(name, "IDA_LINIT_FAIL"); break;
++  case IDA_LSETUP_FAIL: strcpy(name, "IDA_LSETUP_FAIL"); break;
++  case IDA_LSOLVE_FAIL: strcpy(name, "IDA_LSOLVE_FAIL"); break;
++  case IDA_CONSTR_FAIL: strcpy(name, "IDA_CONSTR_FAIL"); break;
++  case IDA_RES_FAIL: strcpy(name, "IDA_RES_FAIL"); break;
++  case IDA_FIRST_RES_FAIL: strcpy(name, "IDA_FIRST_RES_FAIL"); break;
++  case IDA_REP_RES_ERR: strcpy(name, "IDA_REP_RES_ERR"); break;
++  case IDA_RTFUNC_FAIL: strcpy(name, "IDA_RTFUNC_FAIL"); break;
++  case IDA_MEM_FAIL: strcpy(name, "IDA_MEM_FAIL"); break;
++  case IDA_MEM_NULL: strcpy(name, "IDA_MEM_NULL"); break;
++  case IDA_ILL_INPUT: strcpy(name, "IDA_ILL_INPUT"); break;
++  case IDA_NO_MALLOC: strcpy(name, "IDA_NO_MALLOC"); break;
++  case IDA_BAD_T: strcpy(name, "IDA_BAD_T"); break;
++  case IDA_BAD_K: strcpy(name, "IDA_BAD_K"); break;
++  case IDA_BAD_DKY: strcpy(name, "IDA_BAD_DKY"); break;
++  case IDA_BAD_EWT: strcpy(name, "IDA_BAD_EWT"); break;
++  case IDA_NO_RECOVERY: strcpy(name, "IDA_NO_RECOVERY"); break;
++  case IDA_LINESEARCH_FAIL: strcpy(name, "IDA_LINESEARCH_FAIL"); break;
++  case IDA_NO_SENS: strcpy(name, "IDA_NO_SENS"); break;
++  case IDA_SRES_FAIL: strcpy(name, "IDA_SRES_FAIL"); break;
++  case IDA_REP_SRES_ERR: strcpy(name, "IDA_REP_SRES_ERR"); break;
++  case IDA_BAD_IS: strcpy(name, "IDA_BAD_IS"); break;
++  case IDA_NO_QUAD: strcpy(name, "IDA_NO_QUAD"); break;
++  case IDA_NO_QUADSENS: strcpy(name, "IDA_NO_QUADSENS"); break;
++  case IDA_QRHS_FAIL: strcpy(name, "IDA_QRHS_FAIL"); break;
++  case IDA_REP_QRHS_ERR: strcpy(name, "IDA_REP_QRHS_ERR"); break;
++  case IDA_QSRHS_FAIL: strcpy(name, "IDA_QSRHS_FAIL"); break;
+   case IDA_REP_QSRHS_ERR:
+-    sprintf(name, "IDA_REP_QSRHS_ERR");
++    strcpy(name, "IDA_REP_QSRHS_ERR");
+     break;
+ 
+     /* IDAA flags follow below. */
+-  case IDA_NO_ADJ: sprintf(name, "IDA_NO_ADJ"); break;
+-  case IDA_BAD_TB0: sprintf(name, "IDA_BAD_TB0"); break;
+-  case IDA_REIFWD_FAIL: sprintf(name, "IDA_REIFWD_FAIL"); break;
+-  case IDA_FWD_FAIL: sprintf(name, "IDA_FWD_FAIL"); break;
+-  case IDA_GETY_BADT: sprintf(name, "IDA_GETY_BADT"); break;
+-  case IDA_NO_BCK: sprintf(name, "IDA_NO_BCK"); break;
+-  case IDA_NO_FWD: sprintf(name, "IDA_NO_FWD"); break;
+-  case IDA_NLS_SETUP_FAIL: sprintf(name, "IDA_NLS_SETUP_FAIL"); break;
+-  case IDA_NLS_FAIL: sprintf(name, "IDA_NLS_FAIL"); break;
+-  default: sprintf(name, "NONE");
++  case IDA_NO_ADJ: strcpy(name, "IDA_NO_ADJ"); break;
++  case IDA_BAD_TB0: strcpy(name, "IDA_BAD_TB0"); break;
++  case IDA_REIFWD_FAIL: strcpy(name, "IDA_REIFWD_FAIL"); break;
++  case IDA_FWD_FAIL: strcpy(name, "IDA_FWD_FAIL"); break;
++  case IDA_GETY_BADT: strcpy(name, "IDA_GETY_BADT"); break;
++  case IDA_NO_BCK: strcpy(name, "IDA_NO_BCK"); break;
++  case IDA_NO_FWD: strcpy(name, "IDA_NO_FWD"); break;
++  case IDA_NLS_SETUP_FAIL: strcpy(name, "IDA_NLS_SETUP_FAIL"); break;
++  case IDA_NLS_FAIL: strcpy(name, "IDA_NLS_FAIL"); break;
++  default: strcpy(name, "NONE");
+   }
+ 
+   return (name);
+diff --git a/src/vendor/sundials/src/idas/idas_ls.c b/src/vendor/sundials/src/idas/idas_ls.c
+index a4697fa..da3cdd2 100644
+--- a/src/vendor/sundials/src/idas/idas_ls.c
++++ b/src/vendor/sundials/src/idas/idas_ls.c
+@@ -815,17 +815,17 @@ char* IDAGetLinReturnFlagName(long int flag)
+ 
+   switch (flag)
+   {
+-  case IDALS_SUCCESS: sprintf(name, "IDALS_SUCCESS"); break;
+-  case IDALS_MEM_NULL: sprintf(name, "IDALS_MEM_NULL"); break;
+-  case IDALS_LMEM_NULL: sprintf(name, "IDALS_LMEM_NULL"); break;
+-  case IDALS_ILL_INPUT: sprintf(name, "IDALS_ILL_INPUT"); break;
+-  case IDALS_MEM_FAIL: sprintf(name, "IDALS_MEM_FAIL"); break;
+-  case IDALS_PMEM_NULL: sprintf(name, "IDALS_PMEM_NULL"); break;
+-  case IDALS_JACFUNC_UNRECVR: sprintf(name, "IDALS_JACFUNC_UNRECVR"); break;
+-  case IDALS_JACFUNC_RECVR: sprintf(name, "IDALS_JACFUNC_RECVR"); break;
+-  case IDALS_SUNMAT_FAIL: sprintf(name, "IDALS_SUNMAT_FAIL"); break;
+-  case IDALS_SUNLS_FAIL: sprintf(name, "IDALS_SUNLS_FAIL"); break;
+-  default: sprintf(name, "NONE");
++  case IDALS_SUCCESS: strcpy(name, "IDALS_SUCCESS"); break;
++  case IDALS_MEM_NULL: strcpy(name, "IDALS_MEM_NULL"); break;
++  case IDALS_LMEM_NULL: strcpy(name, "IDALS_LMEM_NULL"); break;
++  case IDALS_ILL_INPUT: strcpy(name, "IDALS_ILL_INPUT"); break;
++  case IDALS_MEM_FAIL: strcpy(name, "IDALS_MEM_FAIL"); break;
++  case IDALS_PMEM_NULL: strcpy(name, "IDALS_PMEM_NULL"); break;
++  case IDALS_JACFUNC_UNRECVR: strcpy(name, "IDALS_JACFUNC_UNRECVR"); break;
++  case IDALS_JACFUNC_RECVR: strcpy(name, "IDALS_JACFUNC_RECVR"); break;
++  case IDALS_SUNMAT_FAIL: strcpy(name, "IDALS_SUNMAT_FAIL"); break;
++  case IDALS_SUNLS_FAIL: strcpy(name, "IDALS_SUNLS_FAIL"); break;
++  default: strcpy(name, "NONE");
+   }
+ 
+   return (name);
+diff --git a/src/vendor/sundials/src/kinsol/kinsol.c b/src/vendor/sundials/src/kinsol/kinsol.c
+index f742a9a..c8255a7 100644
+--- a/src/vendor/sundials/src/kinsol/kinsol.c
++++ b/src/vendor/sundials/src/kinsol/kinsol.c
+@@ -2108,29 +2108,29 @@ void KINPrintInfo(SUNDIALS_MAYBE_UNUSED KINMem kin_mem, int info_code,
+ 
+     switch (ret)
+     {
+-    case KIN_SUCCESS: sprintf(retstr, "KIN_SUCCESS"); break;
+-    case KIN_SYSFUNC_FAIL: sprintf(retstr, "KIN_SYSFUNC_FAIL"); break;
+-    case KIN_REPTD_SYSFUNC_ERR: sprintf(retstr, "KIN_REPTD_SYSFUNC_ERR"); break;
+-    case KIN_STEP_LT_STPTOL: sprintf(retstr, "KIN_STEP_LT_STPTOL"); break;
++    case KIN_SUCCESS: strcpy(retstr, "KIN_SUCCESS"); break;
++    case KIN_SYSFUNC_FAIL: strcpy(retstr, "KIN_SYSFUNC_FAIL"); break;
++    case KIN_REPTD_SYSFUNC_ERR: strcpy(retstr, "KIN_REPTD_SYSFUNC_ERR"); break;
++    case KIN_STEP_LT_STPTOL: strcpy(retstr, "KIN_STEP_LT_STPTOL"); break;
+     case KIN_LINESEARCH_NONCONV:
+-      sprintf(retstr, "KIN_LINESEARCH_NONCONV");
++      strcpy(retstr, "KIN_LINESEARCH_NONCONV");
+       break;
+-    case KIN_LINESEARCH_BCFAIL: sprintf(retstr, "KIN_LINESEARCH_BCFAIL"); break;
+-    case KIN_MAXITER_REACHED: sprintf(retstr, "KIN_MAXITER_REACHED"); break;
++    case KIN_LINESEARCH_BCFAIL: strcpy(retstr, "KIN_LINESEARCH_BCFAIL"); break;
++    case KIN_MAXITER_REACHED: strcpy(retstr, "KIN_MAXITER_REACHED"); break;
+     case KIN_MXNEWT_5X_EXCEEDED:
+-      sprintf(retstr, "KIN_MXNEWT_5X_EXCEEDED");
++      strcpy(retstr, "KIN_MXNEWT_5X_EXCEEDED");
+       break;
+     case KIN_LINSOLV_NO_RECOVERY:
+-      sprintf(retstr, "KIN_LINSOLV_NO_RECOVERY");
++      strcpy(retstr, "KIN_LINSOLV_NO_RECOVERY");
+       break;
+-    case KIN_LSETUP_FAIL: sprintf(retstr, "KIN_PRECONDSET_FAILURE"); break;
+-    case KIN_LSOLVE_FAIL: sprintf(retstr, "KIN_PRECONDSOLVE_FAILURE"); break;
++    case KIN_LSETUP_FAIL: strcpy(retstr, "KIN_PRECONDSET_FAILURE"); break;
++    case KIN_LSOLVE_FAIL: strcpy(retstr, "KIN_PRECONDSOLVE_FAILURE"); break;
+     }
+ 
+     /* Compose the message */
+ 
+-    sprintf(msg1, msgfmt, ret);
+-    sprintf(msg, "%s (%s)", msg1, retstr);
++    snprintf(msg1, sizeof msg1, msgfmt, ret);
++    snprintf(msg, sizeof msg, "%s (%s)", msg1, retstr);
+   }
+   else
+   {
+diff --git a/src/vendor/sundials/src/kinsol/kinsol_io.c b/src/vendor/sundials/src/kinsol/kinsol_io.c
+index 8f2d4a7..f6a8a5c 100644
+--- a/src/vendor/sundials/src/kinsol/kinsol_io.c
++++ b/src/vendor/sundials/src/kinsol/kinsol_io.c
+@@ -1192,29 +1192,29 @@ char* KINGetReturnFlagName(long int flag)
+ 
+   switch (flag)
+   {
+-  case KIN_SUCCESS: sprintf(name, "KIN_SUCCESS"); break;
+-  case KIN_INITIAL_GUESS_OK: sprintf(name, "KIN_INITIAL_GUESS_OK"); break;
+-  case KIN_STEP_LT_STPTOL: sprintf(name, "KIN_STEP_LT_STPTOL"); break;
+-  case KIN_WARNING: sprintf(name, "KIN_WARNING"); break;
+-  case KIN_MEM_NULL: sprintf(name, "KIN_MEM_NULL"); break;
+-  case KIN_ILL_INPUT: sprintf(name, "KIN_ILL_INPUT"); break;
+-  case KIN_NO_MALLOC: sprintf(name, "KIN_NO_MALLOC"); break;
+-  case KIN_MEM_FAIL: sprintf(name, "KIN_MEM_FAIL"); break;
+-  case KIN_LINESEARCH_NONCONV: sprintf(name, "KIN_LINESEARCH_NONCONV"); break;
+-  case KIN_MAXITER_REACHED: sprintf(name, "KIN_MAXITER_REACHED"); break;
+-  case KIN_MXNEWT_5X_EXCEEDED: sprintf(name, "KIN_MXNEWT_5X_EXCEEDED"); break;
+-  case KIN_LINESEARCH_BCFAIL: sprintf(name, "KIN_LINESEARCH_BCFAIL"); break;
+-  case KIN_LINSOLV_NO_RECOVERY: sprintf(name, "KIN_LINSOLV_NO_RECOVERY"); break;
+-  case KIN_LINIT_FAIL: sprintf(name, "KIN_LINIT_FAIL"); break;
+-  case KIN_LSETUP_FAIL: sprintf(name, "KIN_LSETUP_FAIL"); break;
+-  case KIN_LSOLVE_FAIL: sprintf(name, "KIN_LSOLVE_FAIL"); break;
+-  case KIN_SYSFUNC_FAIL: sprintf(name, "KIN_SYSFUNC_FAIL"); break;
+-  case KIN_FIRST_SYSFUNC_ERR: sprintf(name, "KIN_FIRST_SYSFUNC_ERR"); break;
+-  case KIN_REPTD_SYSFUNC_ERR: sprintf(name, "KIN_REPTD_SYSFUNC_ERR"); break;
+-  case KIN_VECTOROP_ERR: sprintf(name, "KIN_VECTOROP_ERR"); break;
+-  case KIN_CONTEXT_ERR: sprintf(name, "KIN_CONTEXT_ERR"); break;
+-  case KIN_DAMPING_FN_ERR: sprintf(name, "KIN_DAMPING_FN_ERR"); break;
+-  default: sprintf(name, "NONE");
++  case KIN_SUCCESS: strcpy(name, "KIN_SUCCESS"); break;
++  case KIN_INITIAL_GUESS_OK: strcpy(name, "KIN_INITIAL_GUESS_OK"); break;
++  case KIN_STEP_LT_STPTOL: strcpy(name, "KIN_STEP_LT_STPTOL"); break;
++  case KIN_WARNING: strcpy(name, "KIN_WARNING"); break;
++  case KIN_MEM_NULL: strcpy(name, "KIN_MEM_NULL"); break;
++  case KIN_ILL_INPUT: strcpy(name, "KIN_ILL_INPUT"); break;
++  case KIN_NO_MALLOC: strcpy(name, "KIN_NO_MALLOC"); break;
++  case KIN_MEM_FAIL: strcpy(name, "KIN_MEM_FAIL"); break;
++  case KIN_LINESEARCH_NONCONV: strcpy(name, "KIN_LINESEARCH_NONCONV"); break;
++  case KIN_MAXITER_REACHED: strcpy(name, "KIN_MAXITER_REACHED"); break;
++  case KIN_MXNEWT_5X_EXCEEDED: strcpy(name, "KIN_MXNEWT_5X_EXCEEDED"); break;
++  case KIN_LINESEARCH_BCFAIL: strcpy(name, "KIN_LINESEARCH_BCFAIL"); break;
++  case KIN_LINSOLV_NO_RECOVERY: strcpy(name, "KIN_LINSOLV_NO_RECOVERY"); break;
++  case KIN_LINIT_FAIL: strcpy(name, "KIN_LINIT_FAIL"); break;
++  case KIN_LSETUP_FAIL: strcpy(name, "KIN_LSETUP_FAIL"); break;
++  case KIN_LSOLVE_FAIL: strcpy(name, "KIN_LSOLVE_FAIL"); break;
++  case KIN_SYSFUNC_FAIL: strcpy(name, "KIN_SYSFUNC_FAIL"); break;
++  case KIN_FIRST_SYSFUNC_ERR: strcpy(name, "KIN_FIRST_SYSFUNC_ERR"); break;
++  case KIN_REPTD_SYSFUNC_ERR: strcpy(name, "KIN_REPTD_SYSFUNC_ERR"); break;
++  case KIN_VECTOROP_ERR: strcpy(name, "KIN_VECTOROP_ERR"); break;
++  case KIN_CONTEXT_ERR: strcpy(name, "KIN_CONTEXT_ERR"); break;
++  case KIN_DAMPING_FN_ERR: strcpy(name, "KIN_DAMPING_FN_ERR"); break;
++  default: strcpy(name, "NONE");
+   }
+ 
+   return (name);
+diff --git a/src/vendor/sundials/src/kinsol/kinsol_ls.c b/src/vendor/sundials/src/kinsol/kinsol_ls.c
+index 0fef63d..7b186ce 100644
+--- a/src/vendor/sundials/src/kinsol/kinsol_ls.c
++++ b/src/vendor/sundials/src/kinsol/kinsol_ls.c
+@@ -595,16 +595,16 @@ char* KINGetLinReturnFlagName(long int flag)
+ 
+   switch (flag)
+   {
+-  case KINLS_SUCCESS: sprintf(name, "KINLS_SUCCESS"); break;
+-  case KINLS_MEM_NULL: sprintf(name, "KINLS_MEM_NULL"); break;
+-  case KINLS_LMEM_NULL: sprintf(name, "KINLS_LMEM_NULL"); break;
+-  case KINLS_ILL_INPUT: sprintf(name, "KINLS_ILL_INPUT"); break;
+-  case KINLS_MEM_FAIL: sprintf(name, "KINLS_MEM_FAIL"); break;
+-  case KINLS_PMEM_NULL: sprintf(name, "KINLS_PMEM_NULL"); break;
+-  case KINLS_JACFUNC_ERR: sprintf(name, "KINLS_JACFUNC_ERR"); break;
+-  case KINLS_SUNMAT_FAIL: sprintf(name, "KINLS_SUNMAT_FAIL"); break;
+-  case KINLS_SUNLS_FAIL: sprintf(name, "KINLS_SUNLS_FAIL"); break;
+-  default: sprintf(name, "NONE");
++  case KINLS_SUCCESS: strcpy(name, "KINLS_SUCCESS"); break;
++  case KINLS_MEM_NULL: strcpy(name, "KINLS_MEM_NULL"); break;
++  case KINLS_LMEM_NULL: strcpy(name, "KINLS_LMEM_NULL"); break;
++  case KINLS_ILL_INPUT: strcpy(name, "KINLS_ILL_INPUT"); break;
++  case KINLS_MEM_FAIL: strcpy(name, "KINLS_MEM_FAIL"); break;
++  case KINLS_PMEM_NULL: strcpy(name, "KINLS_PMEM_NULL"); break;
++  case KINLS_JACFUNC_ERR: strcpy(name, "KINLS_JACFUNC_ERR"); break;
++  case KINLS_SUNMAT_FAIL: strcpy(name, "KINLS_SUNMAT_FAIL"); break;
++  case KINLS_SUNLS_FAIL: strcpy(name, "KINLS_SUNLS_FAIL"); break;
++  default: strcpy(name, "NONE");
+   }
+ 
+   return (name);

@@ -32,6 +32,9 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
+      # Strip debug symbols from the shared library on install, as binary
+      # repositories do; otherwise the 17 MB libs/ gives a size NOTE.
+      _R_SHLIB_STRIP_: true
 
     steps:
       - uses: actions/checkout@v4
