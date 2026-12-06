@@ -35,6 +35,8 @@ jobs:
       # Strip debug symbols from the shared library on install, as binary
       # repositories do; otherwise the 17 MB libs/ gives a size NOTE.
       _R_SHLIB_STRIP_: true
+      # Keep the symbol table so R CMD check can inspect compiled code.
+      R_STRIP_SHARED_LIB: strip --strip-debug
 
     steps:
       - uses: actions/checkout@v4
