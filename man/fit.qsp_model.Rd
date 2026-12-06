@@ -22,7 +22,7 @@
 \item{object}{A \code{qsp_model}.}
 
 \item{data}{A data frame in long format with columns \code{time} (finite,
-\verb{>= 0}), \code{observable} (an output name as in \code{\link[=simulate]{simulate()}}) and \code{value}
+\verb{>= 0}), \code{observable} (or \code{output}; an output name as in \code{\link[=simulate]{simulate()}}) and \code{value}
 (in the unit of that output). Optional columns: \code{id} (subject; without
 it all rows are one subject), \code{weight} (positive, default 1), \code{unit}
 (the unit of \code{value} and \code{lloq} in that row, converted to the unit of

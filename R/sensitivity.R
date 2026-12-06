@@ -271,6 +271,18 @@ print.qsp_sensitivity <- function(x, ...) {
         sep = ""
       )
     }
+    if (is.data.frame(x$indices) && nrow(x$indices) > 0L) {
+      print(utils::head(x$indices, 20L), row.names = FALSE, digits = 3)
+      if (nrow(x$indices) > 20L) {
+        cat(
+          "  ... ",
+          nrow(x$indices) - 20L,
+          " more rows in $indices
+",
+          sep = ""
+        )
+      }
+    }
     return(invisible(x))
   }
   cat(

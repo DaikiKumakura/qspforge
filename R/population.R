@@ -599,3 +599,50 @@ qsp_population_dose_groups <- function(dose, ids) {
     list(rows = rows, doses = lists[[rows[1]]])
   })
 }
+
+#' Percentiles of a population simulation
+#'
+#' Summarises a population result over subjects at each time point, for
+#' prediction-interval plots and virtual-population summaries.
+#'
+#' @param result A `qsp_result` from [simulate()] on a [population()].
+#' @param probs Probabilities of the percentiles.
+#' @return A data frame with columns `time`, `output`, one column per
+#'   percentile (for example `p5`, `p50`, `p95`) and `unit`.
+#' @examples
+#' model <- qsp_model("PK model", time_unit = "h") |>
+#'   add_compartment("central", volume = 3, unit = "L") |>
+#'   add_species("Drug", compartment = "central", initial = 0, unit = "mg/L") |>
+#'   add_parameter("CL", value = 5, unit = "L/h") |>
+#'   add_ode(target = "Drug", rhs = "-CL / central * Drug",
+#'           basis = "concentration")
+#' pop <- population(model, n = 50,
+#'                   parameters = list(CL = pop_lognormal(log(5), 0.3)))
+#' r <- simulate(pop, dose = dose("Drug", 100, "mg"), end = 24, step = 4)
+#' head(pop_percentiles(r))
+#' @export
+pop_percentiles <- function(result, probs = c(0.05, 0.5, 0.95)) {
+  if (!inherits(result, "qsp_result")) {
+    qsp_abort("`result` must be a qsp_result.")
+  }
+  if (!is.numeric(probs) || anyNA(probs) || any(probs < 0 | probs > 1)) {
+    qsp_abort("`probs` must be numbers between 0 and 1.")
+  }
+  long <- as.data.frame(result, format = "long")
+  groups <- split(long, list(long$time, long$output), drop = TRUE)
+  rows <- lapply(groups, function(g) {
+    q <- stats::quantile(g$value, probs, names = FALSE, na.rm = TRUE)
+    data.frame(
+      time = g$time[[1]],
+      output = g$output[[1]],
+      t(stats::setNames(q, paste0("p", signif(100 * probs, 3)))),
+      unit = g$unit[[1]],
+      check.names = FALSE,
+      stringsAsFactors = FALSE
+    )
+  })
+  out <- do.call(rbind, rows)
+  out <- out[order(out$output, out$time), ]
+  rownames(out) <- NULL
+  out
+}

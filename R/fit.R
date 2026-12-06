@@ -13,7 +13,7 @@ generics::fit
 #'
 #' @param object A `qsp_model`.
 #' @param data A data frame in long format with columns `time` (finite,
-#'   `>= 0`), `observable` (an output name as in [simulate()]) and `value`
+#'   `>= 0`), `observable` (or `output`; an output name as in [simulate()]) and `value`
 #'   (in the unit of that output). Optional columns: `id` (subject; without
 #'   it all rows are one subject), `weight` (positive, default 1), `unit`
 #'   (the unit of `value` and `lloq` in that row, converted to the unit of
@@ -310,6 +310,9 @@ fit.qsp_model <- function(
   se <- sqrt(pmax(diag(cov), 0))
   se[!is.finite(se)] <- NA_real_
   z <- stats::qnorm(0.975)
+  # Parameters bounded below by 0 get a log-scale (delta method) interval,
+  # which stays positive.
+  positive <- unname(bnd$lower) >= 0 & unname(theta) > 0
   at_bound <- vapply(
     seq_len(k),
     function(i) {
@@ -326,8 +329,16 @@ fit.qsp_model <- function(
     parameter = parameters,
     estimate = unname(theta),
     se = se[seq_len(k)],
-    lower_ci = unname(theta) - z * se[seq_len(k)],
-    upper_ci = unname(theta) + z * se[seq_len(k)],
+    lower_ci = ifelse(
+      positive,
+      unname(theta) * exp(-z * se[seq_len(k)] / unname(theta)),
+      unname(theta) - z * se[seq_len(k)]
+    ),
+    upper_ci = ifelse(
+      positive,
+      unname(theta) * exp(z * se[seq_len(k)] / unname(theta)),
+      unname(theta) + z * se[seq_len(k)]
+    ),
     start = unname(start),
     lower_bound = unname(bnd$lower),
     upper_bound = unname(bnd$upper),
@@ -397,6 +408,10 @@ fit.qsp_model <- function(
 qsp_fit_data <- function(data) {
   if (!is.data.frame(data)) {
     qsp_abort("`data` must be a data frame.")
+  }
+  # `output` is accepted as the name used by simulate(outputs = ).
+  if ("output" %in% names(data) && !"observable" %in% names(data)) {
+    names(data)[names(data) == "output"] <- "observable"
   }
   required <- c("time", "observable", "value")
   missing <- setdiff(required, names(data))
