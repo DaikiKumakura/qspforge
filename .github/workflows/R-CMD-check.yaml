@@ -34,9 +34,10 @@ jobs:
       R_KEEP_PKG_SOURCE: yes
       # Strip debug symbols from the shared library on install, as binary
       # repositories do; otherwise the 17 MB libs/ gives a size NOTE.
-      _R_SHLIB_STRIP_: true
-      # Keep the symbol table so R CMD check can inspect compiled code.
-      R_STRIP_SHARED_LIB: strip --strip-debug
+      # Linux only (the NOTE appears there); keep the symbol table so
+      # R CMD check can inspect compiled code.
+      _R_SHLIB_STRIP_: ${{ startsWith(matrix.config.os, 'ubuntu') }}
+      R_STRIP_SHARED_LIB: ${{ startsWith(matrix.config.os, 'ubuntu') && 'strip --strip-debug' || 'strip -S' }}
 
     steps:
       - uses: actions/checkout@v4
