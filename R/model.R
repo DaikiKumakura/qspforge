@@ -274,20 +274,38 @@ summary.qsp_model <- function(object, ...) {
 #' @export
 print.summary.qsp_model <- function(x, ...) {
   qsp_check_dots_empty(...)
-  cat("Model: ", x$name, " (schema ", x$schema_version, ", time unit ",
-      x$time_unit, ")\n", sep = "")
+  cat(
+    "Model: ",
+    x$name,
+    " (schema ",
+    x$schema_version,
+    ", time unit ",
+    x$time_unit,
+    ")\n",
+    sep = ""
+  )
   df <- data.frame(component = names(x$counts), n = unname(x$counts))
   print(df, row.names = FALSE)
   invisible(x)
 }
 
 #' @export
-as.data.frame.qsp_model <- function(x, row.names = NULL, optional = FALSE,
-                                     ...) {
+as.data.frame.qsp_model <- function(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  ...
+) {
   qsp_check_dots_empty(...)
   rows <- list()
-  add_row <- function(component, id, label = NA_character_, value = NA_real_,
-                      unit = NA_character_, definition = NA_character_) {
+  add_row <- function(
+    component,
+    id,
+    label = NA_character_,
+    value = NA_real_,
+    unit = NA_character_,
+    definition = NA_character_
+  ) {
     rows[[length(rows) + 1L]] <<- data.frame(
       component = component,
       id = id,
@@ -303,8 +321,14 @@ as.data.frame.qsp_model <- function(x, row.names = NULL, optional = FALSE,
   }
   for (id in names(x$species)) {
     s <- x$species[[id]]
-    add_row("species", id, s$label, s$initial, s$unit,
-            paste0("in ", s$compartment, " (", s$initial_type, ")"))
+    add_row(
+      "species",
+      id,
+      s$label,
+      s$initial,
+      s$unit,
+      paste0("in ", s$compartment, " (", s$initial_type, ")")
+    )
   }
   for (id in names(x$states)) {
     s <- x$states[[id]]
@@ -321,8 +345,12 @@ as.data.frame.qsp_model <- function(x, row.names = NULL, optional = FALSE,
     } else {
       r$rate
     }
-    add_row("reaction", id, r$label,
-            definition = paste0(r$reaction, " ; ", rate))
+    add_row(
+      "reaction",
+      id,
+      r$label,
+      definition = paste0(r$reaction, " ; ", rate)
+    )
   }
   for (target in names(x$odes)) {
     add_row("ode", target, definition = x$odes[[target]]$rhs)
@@ -333,15 +361,17 @@ as.data.frame.qsp_model <- function(x, row.names = NULL, optional = FALSE,
   }
   for (id in names(x$events)) {
     e <- x$events[[id]]
-    assigns <- paste(names(e$assignments), unlist(e$assignments),
-                     sep = " = ", collapse = "; ")
-    add_row("event", id,
-            definition = paste0("when ", e$trigger, ": ", assigns))
+    assigns <- paste(
+      names(e$assignments),
+      unlist(e$assignments),
+      sep = " = ",
+      collapse = "; "
+    )
+    add_row("event", id, definition = paste0("when ", e$trigger, ": ", assigns))
   }
   for (id in names(x$observables)) {
     o <- x$observables[[id]]
-    add_row("observable", id, o$label, unit = o$unit,
-            definition = o$expression)
+    add_row("observable", id, o$label, unit = o$unit, definition = o$expression)
   }
   if (length(rows) == 0L) {
     out <- data.frame(
@@ -367,8 +397,10 @@ qsp_check_dots_empty <- function(...) {
     qsp_abort(
       sprintf(
         "Unused argument(s): %s.",
-        paste(ifelse(is.null(nms) | nms == "", "<unnamed>", nms),
-              collapse = ", ")
+        paste(
+          ifelse(is.null(nms) | nms == "", "<unnamed>", nms),
+          collapse = ", "
+        )
       )
     )
   }

@@ -42,8 +42,10 @@ add_event <- function(
   qsp_check_expression_syntax(trigger, "trigger", "event", id)
   if (grepl("==|!=", trigger)) {
     qsp_abort(
-      sprintf("Trigger '%s' uses '==' or '!=', which are not allowed in triggers.",
-              trigger),
+      sprintf(
+        "Trigger '%s' uses '==' or '!=', which are not allowed in triggers.",
+        trigger
+      ),
       class = "qspforge_validation_error",
       component = "event",
       component_id = id,
@@ -71,8 +73,10 @@ add_event <- function(
   )
   if (anyDuplicated(targets)) {
     qsp_abort(
-      sprintf("Event assigns '%s' more than once.",
-              targets[anyDuplicated(targets)]),
+      sprintf(
+        "Event assigns '%s' more than once.",
+        targets[anyDuplicated(targets)]
+      ),
       class = "qspforge_validation_error",
       component = "event",
       component_id = id

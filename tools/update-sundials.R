@@ -162,8 +162,13 @@ main <- function(args) {
     c(
       paste0("SUNDIALS ", sundials_version),
       "Source: https://github.com/LLNL/sundials/releases/download/",
-      paste0("        v", sundials_version, "/sundials-", sundials_version,
-             ".tar.gz"),
+      paste0(
+        "        v",
+        sundials_version,
+        "/sundials-",
+        sundials_version,
+        ".tar.gz"
+      ),
       paste0("SHA-256: ", sha),
       "Modules: core, CVODES, IDAS, KINSOL, nvector/serial,",
       "         sunmatrix/dense, sunmatrix/band, sunmatrix/sparse,",
@@ -180,7 +185,11 @@ main <- function(args) {
 
   # Recorded patches (R CMD check requirements); fails loudly if one no
   # longer applies to the new release.
-  for (patch in sort(Sys.glob(file.path("tools", "sundials-patches", "*.patch")))) {
+  for (patch in sort(Sys.glob(file.path(
+    "tools",
+    "sundials-patches",
+    "*.patch"
+  )))) {
     status <- system2("git", c("apply", shQuote(patch)))
     if (status != 0) stop("Patch does not apply: ", patch)
   }

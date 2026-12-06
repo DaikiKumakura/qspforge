@@ -55,8 +55,12 @@ qsp_raise_issues <- function(model, issues) {
   first <- issues[1, ]
   qsp_abort(
     paste0(
-      sprintf("Model '%s' is invalid (%d issue%s):\n", model$name,
-              nrow(issues), if (nrow(issues) == 1L) "" else "s"),
+      sprintf(
+        "Model '%s' is invalid (%d issue%s):\n",
+        model$name,
+        nrow(issues),
+        if (nrow(issues) == 1L) "" else "s"
+      ),
       paste(lines, collapse = "\n")
     ),
     class = "qspforge_validation_error",
@@ -71,9 +75,13 @@ qsp_raise_issues <- function(model, issues) {
 qsp_issue_list <- function() {
   env <- new.env(parent = emptyenv())
   env$rows <- list()
-  env$add <- function(component, component_id, message,
-                      class = "qspforge_validation_error",
-                      suggestion = NA_character_) {
+  env$add <- function(
+    component,
+    component_id,
+    message,
+    class = "qspforge_validation_error",
+    suggestion = NA_character_
+  ) {
     env$rows[[length(env$rows) + 1L]] <- data.frame(
       class = class,
       component = component,
@@ -106,15 +114,23 @@ qsp_validate_model <- function(model) {
 
   qsp_validate_structure(model, issues)
   if (issues$count() > 0L) {
-    return(list(issues = issues$table(), notes = notes, table = NULL,
-                checks = NULL))
+    return(list(
+      issues = issues$table(),
+      notes = notes,
+      table = NULL,
+      checks = NULL
+    ))
   }
 
   table <- qsp_model_symbol_table(model)
   checks <- qsp_check_model_expressions(model, table, issues)
   if (issues$count() > 0L) {
-    return(list(issues = issues$table(), notes = notes, table = table,
-                checks = checks))
+    return(list(
+      issues = issues$table(),
+      notes = notes,
+      table = table,
+      checks = checks
+    ))
   }
 
   qsp_validate_dependencies(model, checks, issues)
@@ -131,9 +147,12 @@ qsp_validate_structure <- function(model, issues) {
   for (id in species_ids) {
     comp <- model$species[[id]]$compartment
     if (!comp %in% comp_ids) {
-      issues$add("species", id,
-                 sprintf("Missing compartment '%s'.", comp),
-                 suggestion = "Add the compartment with add_compartment().")
+      issues$add(
+        "species",
+        id,
+        sprintf("Missing compartment '%s'.", comp),
+        suggestion = "Add the compartment with add_compartment()."
+      )
     }
   }
 
@@ -147,16 +166,28 @@ qsp_validate_structure <- function(model, issues) {
     if (is.null(owner)) {
       issues$add("ode", target, sprintf("Unknown ODE target '%s'.", target))
     } else if (!owner %in% c("species", "state", "parameter", "compartment")) {
-      issues$add("ode", target,
-                 sprintf("An ODE cannot target %s '%s'.", owner, target))
+      issues$add(
+        "ode",
+        target,
+        sprintf("An ODE cannot target %s '%s'.", owner, target)
+      )
     } else if (owner == "species" && is.null(ode$basis)) {
-      issues$add("ode", target,
-                 "An ODE for a species needs basis = \"concentration\" or \"amount\".")
+      issues$add(
+        "ode",
+        target,
+        "An ODE for a species needs basis = \"concentration\" or \"amount\"."
+      )
     } else if (owner != "species" && !is.null(ode$basis)) {
-      issues$add("ode", target,
-                 sprintf("`basis` is only used for species; '%s' is a %s.",
-                         target, owner),
-                 suggestion = "Remove `basis`.")
+      issues$add(
+        "ode",
+        target,
+        sprintf(
+          "`basis` is only used for species; '%s' is a %s.",
+          target,
+          owner
+        ),
+        suggestion = "Remove `basis`."
+      )
     }
   }
 
@@ -165,15 +196,23 @@ qsp_validate_structure <- function(model, issues) {
     parsed <- qsp_parse_target(rule$target, "rule", rule$target)
     owner <- qsp_find_id(model, parsed$id)
     if (is.null(owner)) {
-      issues$add("rule", rule$target,
-                 sprintf("Unknown rule target '%s'.", parsed$id))
+      issues$add(
+        "rule",
+        rule$target,
+        sprintf("Unknown rule target '%s'.", parsed$id)
+      )
     } else if (!owner %in% c("species", "state", "parameter", "compartment")) {
-      issues$add("rule", rule$target,
-                 sprintf("A rule cannot target %s '%s'.", owner, parsed$id))
+      issues$add(
+        "rule",
+        rule$target,
+        sprintf("A rule cannot target %s '%s'.", owner, parsed$id)
+      )
     } else if (parsed$amount && owner != "species") {
-      issues$add("rule", rule$target,
-                 sprintf("amount() needs a species, but '%s' is a %s.",
-                         parsed$id, owner))
+      issues$add(
+        "rule",
+        rule$target,
+        sprintf("amount() needs a species, but '%s' is a %s.", parsed$id, owner)
+      )
     }
   }
 
@@ -182,23 +221,41 @@ qsp_validate_structure <- function(model, issues) {
       parsed <- qsp_parse_target(target, "event", eid)
       owner <- qsp_find_id(model, parsed$id)
       if (is.null(owner)) {
-        issues$add("event", eid,
-                   sprintf("Unknown event assignment target '%s'.", parsed$id))
-      } else if (!owner %in% c("species", "state", "parameter",
-                               "compartment")) {
-        issues$add("event", eid,
-                   sprintf("An event cannot assign %s '%s'.", owner,
-                           parsed$id))
+        issues$add(
+          "event",
+          eid,
+          sprintf("Unknown event assignment target '%s'.", parsed$id)
+        )
+      } else if (
+        !owner %in% c("species", "state", "parameter", "compartment")
+      ) {
+        issues$add(
+          "event",
+          eid,
+          sprintf("An event cannot assign %s '%s'.", owner, parsed$id)
+        )
       } else if (parsed$amount && owner != "species") {
-        issues$add("event", eid,
-                   sprintf("amount() needs a species, but '%s' is a %s.",
-                           parsed$id, owner))
+        issues$add(
+          "event",
+          eid,
+          sprintf(
+            "amount() needs a species, but '%s' is a %s.",
+            parsed$id,
+            owner
+          )
+        )
       } else {
         type <- qsp_rule_type(model, parsed$id)
         if (type %in% c("assignment", "algebraic")) {
-          issues$add("event", eid,
-                     sprintf("Event assigns '%s', which is determined by an %s rule.",
-                             parsed$id, type))
+          issues$add(
+            "event",
+            eid,
+            sprintf(
+              "Event assigns '%s', which is determined by an %s rule.",
+              parsed$id,
+              type
+            )
+          )
         }
       }
     }
@@ -224,21 +281,28 @@ qsp_validate_reaction_structure <- function(model, rid, issues) {
         if (is.null(owner)) {
           sprintf("Unknown species '%s' in reaction.", p)
         } else {
-          sprintf("'%s' is a %s; only species can take part in reactions.",
-                  p, owner)
+          sprintf(
+            "'%s' is a %s; only species can take part in reactions.",
+            p,
+            owner
+          )
         }
       )
-    } else if (!model$species[[p]]$compartment %in%
-                 names(model$compartments)) {
+    } else if (
+      !model$species[[p]]$compartment %in%
+        names(model$compartments)
+    ) {
       all_species <- FALSE
     }
   }
   if (!all_species) {
     return(invisible(NULL))
   }
-  compartments <- unique(vapply(participants,
-                                function(p) model$species[[p]]$compartment,
-                                character(1)))
+  compartments <- unique(vapply(
+    participants,
+    function(p) model$species[[p]]$compartment,
+    character(1)
+  ))
   if (identical(r$rate_basis, "concentration") && length(compartments) > 1L) {
     issues$add(
       "reaction",
@@ -253,8 +317,10 @@ qsp_validate_reaction_structure <- function(model, rid, issues) {
   dims <- vapply(
     participants,
     function(p) {
-      paste(qsp_unit_info(qsp_species_amount_unit(model, p))$dimensions,
-            collapse = ",")
+      paste(
+        qsp_unit_info(qsp_species_amount_unit(model, p))$dimensions,
+        collapse = ","
+      )
     },
     character(1)
   )
@@ -295,8 +361,12 @@ qsp_validate_equation_counts <- function(model, issues) {
   add_source <- function(id, what) {
     sources[[id]] <<- c(sources[[id]], what)
   }
-  for (target in names(model$odes)) add_source(target, "ODE")
-  for (s in qsp_reaction_changed_species(model)) add_source(s, "reactions")
+  for (target in names(model$odes)) {
+    add_source(target, "ODE")
+  }
+  for (s in qsp_reaction_changed_species(model)) {
+    add_source(s, "reactions")
+  }
   for (key in names(model$rules)) {
     type <- model$rules[[key]]$type
     if (type %in% c("assignment", "algebraic")) {
@@ -308,8 +378,11 @@ qsp_validate_equation_counts <- function(model, issues) {
       issues$add(
         qsp_find_id(model, id) %||% "model",
         id,
-        sprintf("Multiple equations for '%s': %s.", id,
-                paste(sources[[id]], collapse = " and ")),
+        sprintf(
+          "Multiple equations for '%s': %s.",
+          id,
+          paste(sources[[id]], collapse = " and ")
+        ),
         suggestion = "Each variable may be determined by only one of: an ODE, reactions, an assignment rule or an algebraic rule."
       )
     }
@@ -322,8 +395,11 @@ qsp_validate_event_conflicts <- function(model, issues) {
     return(invisible(NULL))
   }
   targets <- lapply(ids, function(e) {
-    vapply(names(model$events[[e]]$assignments),
-           function(t) qsp_parse_target(t, "event", e)$id, character(1))
+    vapply(
+      names(model$events[[e]]$assignments),
+      function(t) qsp_parse_target(t, "event", e)$id,
+      character(1)
+    )
   })
   for (i in seq_len(length(ids) - 1L)) {
     for (j in seq(i + 1L, length(ids))) {
@@ -364,10 +440,16 @@ qsp_model_symbol_table <- function(model) {
     add(id, "compartment", model$compartments[[id]]$unit)
   }
   for (id in names(model$species)) {
-    add(id, "species", qsp_species_concentration_unit(model, id),
-        qsp_species_amount_unit(model, id))
+    add(
+      id,
+      "species",
+      qsp_species_concentration_unit(model, id),
+      qsp_species_amount_unit(model, id)
+    )
   }
-  for (id in names(model$states)) add(id, "state", model$states[[id]]$unit)
+  for (id in names(model$states)) {
+    add(id, "state", model$states[[id]]$unit)
+  }
   for (id in names(model$parameters)) {
     add(id, "parameter", model$parameters[[id]]$unit)
   }
@@ -416,8 +498,16 @@ qsp_reaction_rate_unit <- function(model, rid) {
 # Builds one check item per model expression and runs them natively.
 qsp_check_model_expressions <- function(model, table, issues) {
   items <- list()
-  add_item <- function(component, component_id, field, text, expected = NA,
-                       allow_obs = FALSE, boolean = FALSE, what) {
+  add_item <- function(
+    component,
+    component_id,
+    field,
+    text,
+    expected = NA,
+    allow_obs = FALSE,
+    boolean = FALSE,
+    what
+  ) {
     items[[length(items) + 1L]] <<- list(
       component = component,
       component_id = component_id,
@@ -434,9 +524,14 @@ qsp_check_model_expressions <- function(model, table, issues) {
     unit <- qsp_reaction_rate_unit(model, rid)
     for (field in c("rate", "forward_rate", "reverse_rate")) {
       if (!is.null(r[[field]])) {
-        add_item("reaction", rid, field, r[[field]], expected = unit,
-                 what = sprintf("the %s of reaction '%s'",
-                                sub("_", " ", field), rid))
+        add_item(
+          "reaction",
+          rid,
+          field,
+          r[[field]],
+          expected = unit,
+          what = sprintf("the %s of reaction '%s'", sub("_", " ", field), rid)
+        )
       }
     }
   }
@@ -447,38 +542,68 @@ qsp_check_model_expressions <- function(model, table, issues) {
     } else {
       qsp_target_unit(model, target)
     }
-    add_item("ode", target, "rhs", ode$rhs,
-             expected = qsp_per_time(base, model$time_unit),
-             what = sprintf("the right-hand side of d(%s)/dt", target))
+    add_item(
+      "ode",
+      target,
+      "rhs",
+      ode$rhs,
+      expected = qsp_per_time(base, model$time_unit),
+      what = sprintf("the right-hand side of d(%s)/dt", target)
+    )
   }
   for (key in names(model$rules)) {
     rule <- model$rules[[key]]
     if (rule$type == "algebraic") {
-      add_item("rule", rule$target, "expression", rule$expression,
-               what = sprintf("the algebraic rule for '%s'", rule$target))
+      add_item(
+        "rule",
+        rule$target,
+        "expression",
+        rule$expression,
+        what = sprintf("the algebraic rule for '%s'", rule$target)
+      )
     } else {
-      add_item("rule", rule$target, "expression", rule$expression,
-               expected = qsp_target_unit(model, rule$target),
-               what = sprintf("the %s rule for '%s'", rule$type, rule$target))
+      add_item(
+        "rule",
+        rule$target,
+        "expression",
+        rule$expression,
+        expected = qsp_target_unit(model, rule$target),
+        what = sprintf("the %s rule for '%s'", rule$type, rule$target)
+      )
     }
   }
   for (eid in names(model$events)) {
     e <- model$events[[eid]]
-    add_item("event", eid, "trigger", e$trigger, boolean = TRUE,
-             what = sprintf("the trigger of event '%s'", eid))
+    add_item(
+      "event",
+      eid,
+      "trigger",
+      e$trigger,
+      boolean = TRUE,
+      what = sprintf("the trigger of event '%s'", eid)
+    )
     for (target in names(e$assignments)) {
-      add_item("event", eid, paste0("assignment:", target),
-               e$assignments[[target]],
-               expected = qsp_target_unit(model, target),
-               what = sprintf("the assignment to '%s' in event '%s'", target,
-                              eid))
+      add_item(
+        "event",
+        eid,
+        paste0("assignment:", target),
+        e$assignments[[target]],
+        expected = qsp_target_unit(model, target),
+        what = sprintf("the assignment to '%s' in event '%s'", target, eid)
+      )
     }
   }
   for (oid in names(model$observables)) {
     o <- model$observables[[oid]]
-    add_item("observable", oid, "expression", o$expression,
-             expected = o$unit, allow_obs = TRUE,
-             what = sprintf("observable '%s'", oid))
+    add_item(
+      "observable",
+      oid,
+      "expression",
+      o$expression,
+      expected = o$unit,
+      allow_obs = TRUE,
+      what = sprintf("observable '%s'", oid)
+    )
   }
   if (length(items) == 0L) {
     return(list())
@@ -502,9 +627,13 @@ qsp_check_model_expressions <- function(model, table, issues) {
     items[[i]]$conversions <- res$conversions[[i]]
     items[[i]]$unit <- res$unit[[i]]
     if (!res$ok[[i]]) {
-      issues$add(items[[i]]$component, items[[i]]$component_id,
-                 res$message[[i]], class = res$class[[i]],
-                 suggestion = res$suggestion[[i]])
+      issues$add(
+        items[[i]]$component,
+        items[[i]]$component_id,
+        res$message[[i]],
+        class = res$class[[i]],
+        suggestion = res$suggestion[[i]]
+      )
     }
   }
   items
@@ -539,23 +668,31 @@ qsp_find_cycle <- function(graph) {
   path <- character()
   found <- NULL
   visit <- function(node) {
-    if (!is.null(found)) return(invisible(NULL))
+    if (!is.null(found)) {
+      return(invisible(NULL))
+    }
     state[[node]] <<- 1L
     path <<- c(path, node)
     for (dep in graph[[node]]) {
-      if (!dep %in% names(graph)) next
+      if (!dep %in% names(graph)) {
+        next
+      }
       if (state[[dep]] == 1L) {
         found <<- c(path[seq(match(dep, path), length(path))], dep)
         return(invisible(NULL))
       }
-      if (state[[dep]] == 0L) visit(dep)
+      if (state[[dep]] == 0L) {
+        visit(dep)
+      }
       if (!is.null(found)) return(invisible(NULL))
     }
     path <<- path[-length(path)]
     state[[node]] <<- 2L
   }
   for (node in sort(names(graph), method = "radix")) {
-    if (state[[node]] == 0L) visit(node)
+    if (state[[node]] == 0L) {
+      visit(node)
+    }
     if (!is.null(found)) break
   }
   found
@@ -564,8 +701,11 @@ qsp_find_cycle <- function(graph) {
 qsp_validate_dependencies <- function(model, checks, issues) {
   deps_of <- function(component, id) {
     for (item in checks) {
-      if (item$component == component && item$component_id == id &&
-            item$field == "expression") {
+      if (
+        item$component == component &&
+          item$component_id == id &&
+          item$field == "expression"
+      ) {
         return(qsp_expression_dependencies(model, item$symbols))
       }
     }
@@ -583,10 +723,12 @@ qsp_validate_dependencies <- function(model, checks, issues) {
   }
   cycle <- qsp_find_cycle(rule_graph)
   if (!is.null(cycle)) {
-    issues$add("rule", model$rules[[cycle[1]]]$target,
-               sprintf("Circular rule dependency: %s.",
-                       paste(cycle, collapse = " -> ")),
-               suggestion = "Rules must not depend on themselves directly or indirectly.")
+    issues$add(
+      "rule",
+      model$rules[[cycle[1]]]$target,
+      sprintf("Circular rule dependency: %s.", paste(cycle, collapse = " -> ")),
+      suggestion = "Rules must not depend on themselves directly or indirectly."
+    )
   }
 
   obs_graph <- list()
@@ -595,9 +737,14 @@ qsp_validate_dependencies <- function(model, checks, issues) {
   }
   cycle <- qsp_find_cycle(obs_graph)
   if (!is.null(cycle)) {
-    issues$add("observable", cycle[1],
-               sprintf("Circular observable dependency: %s.",
-                       paste(cycle, collapse = " -> ")))
+    issues$add(
+      "observable",
+      cycle[1],
+      sprintf(
+        "Circular observable dependency: %s.",
+        paste(cycle, collapse = " -> ")
+      )
+    )
   }
 
   qsp_validate_dynamic_volumes(model, rule_graph, issues)
@@ -612,7 +759,9 @@ qsp_transitive_deps <- function(start, rule_graph, model) {
   while (length(todo) > 0L) {
     node <- todo[[1]]
     todo <- todo[-1]
-    if (node %in% seen) next
+    if (node %in% seen) {
+      next
+    }
     seen <- c(seen, node)
     rule <- model$rules[[node]]
     if (!is.null(rule) && rule$type == "assignment") {
@@ -628,13 +777,17 @@ qsp_transitive_deps <- function(start, rule_graph, model) {
 qsp_validate_dynamic_volumes <- function(model, rule_graph, issues) {
   for (cid in names(model$compartments)) {
     rule <- model$rules[[cid]]
-    if (is.null(rule) || rule$type != "assignment") next
+    if (is.null(rule) || rule$type != "assignment") {
+      next
+    }
     deps <- qsp_transitive_deps(rule_graph[[cid]], rule_graph, model)
     for (sid in names(model$odes)) {
       ode <- model$odes[[sid]]
-      if (identical(ode$basis, "concentration") &&
-            identical(model$species[[sid]]$compartment, cid) &&
-            sid %in% deps) {
+      if (
+        identical(ode$basis, "concentration") &&
+          identical(model$species[[sid]]$compartment, cid) &&
+          sid %in% deps
+      ) {
         issues$add(
           "compartment",
           cid,
@@ -655,14 +808,21 @@ qsp_validate_dynamic_volumes <- function(model, rule_graph, issues) {
 # between algebraic rules and algebraic variables, where a rule can
 # determine a variable it depends on (directly or through assignment rules).
 qsp_validate_algebraic_system <- function(model, checks, rule_graph, issues) {
-  alg <- Filter(function(k) model$rules[[k]]$type == "algebraic",
-                names(model$rules))
+  alg <- Filter(
+    function(k) model$rules[[k]]$type == "algebraic",
+    names(model$rules)
+  )
   if (length(alg) == 0L) {
     return(invisible(NULL))
   }
   deps <- lapply(alg, function(k) {
-    item <- Filter(function(i) i$component == "rule" &&
-                     i$component_id == model$rules[[k]]$target, checks)[[1]]
+    item <- Filter(
+      function(i) {
+        i$component == "rule" &&
+          i$component_id == model$rules[[k]]$target
+      },
+      checks
+    )[[1]]
     direct <- qsp_expression_dependencies(model, item$symbols)
     qsp_transitive_deps(direct, rule_graph, model)
   })
@@ -681,7 +841,9 @@ qsp_validate_algebraic_system <- function(model, checks, rule_graph, issues) {
   match_var <- stats::setNames(rep(NA_character_, length(alg)), alg)
   try_assign <- function(rule, visited) {
     for (v in intersect(deps[[rule]], alg)) {
-      if (v %in% visited) next
+      if (v %in% visited) {
+        next
+      }
       visited <- c(visited, v)
       if (is.na(match_var[[v]])) {
         match_var[[v]] <<- rule
@@ -720,15 +882,21 @@ qsp_validation_notes <- function(model) {
   for (key in names(model$rules)) {
     rule <- model$rules[[key]]
     if (rule$type == "assignment") {
-      notes <- c(notes, sprintf(
-        "The declared value of '%s' is not used: it is determined by an assignment rule.",
-        key
-      ))
+      notes <- c(
+        notes,
+        sprintf(
+          "The declared value of '%s' is not used: it is determined by an assignment rule.",
+          key
+        )
+      )
     } else if (rule$type == "algebraic") {
-      notes <- c(notes, sprintf(
-        "The declared value of '%s' is used as the initial guess for the algebraic rule.",
-        key
-      ))
+      notes <- c(
+        notes,
+        sprintf(
+          "The declared value of '%s' is used as the initial guess for the algebraic rule.",
+          key
+        )
+      )
     }
   }
   notes

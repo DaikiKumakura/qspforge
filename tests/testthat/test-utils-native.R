@@ -100,8 +100,18 @@ test_that("common model values serialise readably and round-trip", {
   out <- qspforge:::qsp_jcs_number(x)
   expect_identical(
     out,
-    c("3", "0.1", "5", "1e-8", "1e-10", "168", "0.5", "2.5e-7",
-      "123456.789", "-42")
+    c(
+      "3",
+      "0.1",
+      "5",
+      "1e-8",
+      "1e-10",
+      "168",
+      "0.5",
+      "2.5e-7",
+      "123456.789",
+      "-42"
+    )
   )
   # Round trip through jsonlite (the JSON reader used for model files).
   # base::as.numeric is not used: R's own strtod is not always correctly
@@ -176,9 +186,18 @@ test_that("stream uniforms lie in (0, 1) and are reproducible", {
 
 test_that("streams differ by seed, subject and purpose", {
   base <- qspforge:::qsp_stream_uniforms(1, 1, "population", 4)
-  expect_false(identical(base, qspforge:::qsp_stream_uniforms(2, 1, "population", 4)))
-  expect_false(identical(base, qspforge:::qsp_stream_uniforms(1, 2, "population", 4)))
-  expect_false(identical(base, qspforge:::qsp_stream_uniforms(1, 1, "stochastic", 4)))
+  expect_false(identical(
+    base,
+    qspforge:::qsp_stream_uniforms(2, 1, "population", 4)
+  ))
+  expect_false(identical(
+    base,
+    qspforge:::qsp_stream_uniforms(1, 2, "population", 4)
+  ))
+  expect_false(identical(
+    base,
+    qspforge:::qsp_stream_uniforms(1, 1, "stochastic", 4)
+  ))
 })
 
 test_that("stream values follow the documented counter layout", {
@@ -195,20 +214,39 @@ test_that("stream values follow the documented counter layout", {
 })
 
 test_that("invalid stream arguments are rejected", {
-  expect_error(qspforge:::qsp_stream_uniforms(-1, 1, "population", 1),
-               class = "qspforge_error")
-  expect_error(qspforge:::qsp_stream_uniforms(1.5, 1, "population", 1),
-               class = "qspforge_error")
-  expect_error(qspforge:::qsp_stream_uniforms(1, 1, "population", -1),
-               class = "qspforge_error")
+  expect_error(
+    qspforge:::qsp_stream_uniforms(-1, 1, "population", 1),
+    class = "qspforge_error"
+  )
+  expect_error(
+    qspforge:::qsp_stream_uniforms(1.5, 1, "population", 1),
+    class = "qspforge_error"
+  )
+  expect_error(
+    qspforge:::qsp_stream_uniforms(1, 1, "population", -1),
+    class = "qspforge_error"
+  )
 })
 
 # --- Normal quantile ---------------------------------------------------------
 
 test_that("AS 241 normal quantile agrees with stats::qnorm", {
   p <- c(
-    2^-53, 1e-15, 1e-10, 1e-6, 0.001, 0.025, 0.075, 0.0749, 0.0751,
-    seq(0.01, 0.99, by = 0.01), 0.9249, 0.9251, 0.975, 0.999, 1 - 1e-10,
+    2^-53,
+    1e-15,
+    1e-10,
+    1e-6,
+    0.001,
+    0.025,
+    0.075,
+    0.0749,
+    0.0751,
+    seq(0.01, 0.99, by = 0.01),
+    0.9249,
+    0.9251,
+    0.975,
+    0.999,
+    1 - 1e-10,
     1 - 2^-53
   )
   z <- qspforge:::qsp_normal_quantile(p)

@@ -9,9 +9,22 @@ test_that("qsp_model creates an empty model with the documented fields", {
   expect_identical(class(m), c("qsp_model", "list"))
   expect_identical(
     names(m),
-    c("schema_version", "name", "description", "time_unit", "compartments",
-      "species", "states", "parameters", "reactions", "odes", "rules",
-      "events", "observables", "metadata")
+    c(
+      "schema_version",
+      "name",
+      "description",
+      "time_unit",
+      "compartments",
+      "species",
+      "states",
+      "parameters",
+      "reactions",
+      "odes",
+      "rules",
+      "events",
+      "observables",
+      "metadata"
+    )
   )
   expect_identical(m$schema_version, "1.0")
   expect_identical(m$time_unit, "h")
@@ -42,18 +55,30 @@ test_that("non-model inputs are rejected", {
 # --- identifiers -------------------------------------------------------------
 
 test_that("invalid IDs are validation errors", {
-  for (id in c("Drug central", "Drug-central", "Drug/c", "a:b", "Drug.c",
-               "1Drug", "", "é")) {
+  for (id in c(
+    "Drug central",
+    "Drug-central",
+    "Drug/c",
+    "a:b",
+    "Drug.c",
+    "1Drug",
+    "",
+    "é"
+  )) {
     expect_error(
       add_parameter(base_model(), id, 1, "1"),
       class = "qspforge_validation_error",
       info = id
     )
   }
-  expect_error(add_parameter(base_model(), NA_character_, 1, "1"),
-               class = "qspforge_validation_error")
-  expect_error(add_parameter(base_model(), c("a", "b"), 1, "1"),
-               class = "qspforge_validation_error")
+  expect_error(
+    add_parameter(base_model(), NA_character_, 1, "1"),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_parameter(base_model(), c("a", "b"), 1, "1"),
+    class = "qspforge_validation_error"
+  )
 })
 
 test_that("valid IDs are accepted", {
@@ -66,22 +91,34 @@ test_that("valid IDs are accepted", {
 
 test_that("reserved words cannot be IDs", {
   for (id in c("time", "pi", "exp", "amount", "piecewise", "TRUE")) {
-    expect_error(add_parameter(base_model(), id, 1, "1"),
-                 class = "qspforge_validation_error", info = id)
+    expect_error(
+      add_parameter(base_model(), id, 1, "1"),
+      class = "qspforge_validation_error",
+      info = id
+    )
   }
 })
 
 test_that("IDs are unique across all component types", {
   m <- base_model() |> add_parameter("k", 1, "1/h")
-  cnd <- tryCatch(add_species(m, "k", "central", 0, "mg/L"),
-                  qspforge_validation_error = function(e) e)
-  expect_match(conditionMessage(cnd), "Duplicate ID 'k': already used by parameter")
+  cnd <- tryCatch(
+    add_species(m, "k", "central", 0, "mg/L"),
+    qspforge_validation_error = function(e) e
+  )
+  expect_match(
+    conditionMessage(cnd),
+    "Duplicate ID 'k': already used by parameter"
+  )
   expect_identical(cnd$component, "species")
   expect_identical(cnd$component_id, "k")
-  expect_error(add_compartment(m, "central", 1, "L"),
-               class = "qspforge_validation_error")
-  expect_error(add_observable(m, "k", "k", "1/h"),
-               class = "qspforge_validation_error")
+  expect_error(
+    add_compartment(m, "central", 1, "L"),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_observable(m, "k", "k", "1/h"),
+    class = "qspforge_validation_error"
+  )
 })
 
 test_that("labels may repeat", {
@@ -95,8 +132,10 @@ test_that("labels may repeat", {
 
 test_that("compartments require a positive volume with a volume unit", {
   m <- base_model()
-  expect_identical(m$compartments$central,
-                   list(volume = 3, unit = "L", label = NULL))
+  expect_identical(
+    m$compartments$central,
+    list(volume = 3, unit = "L", label = NULL)
+  )
   expect_error(add_compartment(m, "p", 0, "L"), class = "qspforge_error")
   expect_error(add_compartment(m, "p", -1, "L"), class = "qspforge_error")
   expect_error(add_compartment(m, "p", Inf, "L"), class = "qspforge_error")
@@ -112,37 +151,65 @@ test_that("species units must match initial_type", {
   expect_identical(s$initial_type, "concentration")
   expect_true(s$nonnegative)
   expect_false(s$boundary)
-  a <- add_species(m, "Drug", "central", 100, "mg",
-                   initial_type = "amount")$species$Drug
+  a <- add_species(
+    m,
+    "Drug",
+    "central",
+    100,
+    "mg",
+    initial_type = "amount"
+  )$species$Drug
   expect_identical(a$unit, "mg")
-  expect_error(add_species(m, "Drug", "central", 0, "mg"),
-               class = "qspforge_unit_error")
-  expect_error(add_species(m, "Drug", "central", 0, "mg/L",
-                           initial_type = "amount"),
-               class = "qspforge_unit_error")
-  expect_error(add_species(m, "Drug", "central", 0, "mg/L",
-                           initial_type = "conc"),
-               class = "qspforge_error")
-  expect_error(add_species(m, "Drug", "central", -1, "mg/L"),
-               class = "qspforge_validation_error")
+  expect_error(
+    add_species(m, "Drug", "central", 0, "mg"),
+    class = "qspforge_unit_error"
+  )
+  expect_error(
+    add_species(m, "Drug", "central", 0, "mg/L", initial_type = "amount"),
+    class = "qspforge_unit_error"
+  )
+  expect_error(
+    add_species(m, "Drug", "central", 0, "mg/L", initial_type = "conc"),
+    class = "qspforge_error"
+  )
+  expect_error(
+    add_species(m, "Drug", "central", -1, "mg/L"),
+    class = "qspforge_validation_error"
+  )
   expect_identical(
-    add_species(m, "X", "central", -1, "mg/L", nonnegative = FALSE)$species$X$initial,
+    add_species(
+      m,
+      "X",
+      "central",
+      -1,
+      "mg/L",
+      nonnegative = FALSE
+    )$species$X$initial,
     -1
   )
-  expect_error(add_species(m, "Drug", "central", 0, "mg/L", boundary = NA),
-               class = "qspforge_error")
+  expect_error(
+    add_species(m, "Drug", "central", 0, "mg/L", boundary = NA),
+    class = "qspforge_error"
+  )
 })
 
 test_that("states and parameters require explicit units", {
   m <- base_model()
   st <- add_state(m, "Tumor", 100, "mm3", nonnegative = TRUE)$states$Tumor
-  expect_identical(st, list(initial = 100, unit = "mm3", nonnegative = TRUE,
-                            label = NULL))
-  expect_error(add_state(m, "Tumor", -1, "mm3", nonnegative = TRUE),
-               class = "qspforge_validation_error")
+  expect_identical(
+    st,
+    list(initial = 100, unit = "mm3", nonnegative = TRUE, label = NULL)
+  )
+  expect_error(
+    add_state(m, "Tumor", -1, "mm3", nonnegative = TRUE),
+    class = "qspforge_validation_error"
+  )
   expect_error(add_parameter(m, "k", 1), class = "qspforge_unit_error")
   expect_error(add_parameter(m, "k", 1, ""), class = "qspforge_error")
-  expect_error(add_parameter(m, "k", 1, "per hour"), class = "qspforge_unit_error")
+  expect_error(
+    add_parameter(m, "k", 1, "per hour"),
+    class = "qspforge_unit_error"
+  )
   expect_error(add_parameter(m, "k", "1", "1/h"), class = "qspforge_error")
   expect_identical(add_parameter(m, "k", 1, "1")$parameters$k$unit, "1")
 })
@@ -170,12 +237,30 @@ test_that("reaction equations parse", {
 })
 
 test_that("malformed reaction equations are validation errors", {
-  bad <- c("A", "A -> B -> C", "A <-> B -> C", "->", "<->", "A + -> B",
-           "A -> + B", "2A -> B", "2*A -> B", "0 A -> B", "-1 A -> B",
-           "A + A -> B", "A.b -> B", "A => B", "A <- B", "A -> B C")
+  bad <- c(
+    "A",
+    "A -> B -> C",
+    "A <-> B -> C",
+    "->",
+    "<->",
+    "A + -> B",
+    "A -> + B",
+    "2A -> B",
+    "2*A -> B",
+    "0 A -> B",
+    "-1 A -> B",
+    "A + A -> B",
+    "A.b -> B",
+    "A => B",
+    "A <- B",
+    "A -> B C"
+  )
   for (b in bad) {
-    expect_error(parse_reaction(b), class = "qspforge_validation_error",
-                 info = b)
+    expect_error(
+      parse_reaction(b),
+      class = "qspforge_validation_error",
+      info = b
+    )
   }
 })
 
@@ -184,22 +269,38 @@ test_that("add_reaction enforces rate arguments", {
   m1 <- add_reaction(m, "elim", "Drug ->", rate = "k * Drug")
   expect_identical(m1$reactions$elim$rate_basis, "concentration")
   expect_null(m1$reactions$elim$forward_rate)
-  expect_error(add_reaction(m, "r", "A <-> B", rate = "k * A"),
-               class = "qspforge_validation_error")
-  expect_error(add_reaction(m, "r", "A <-> B", forward_rate = "k * A"),
-               class = "qspforge_validation_error")
-  expect_error(add_reaction(m, "r", "A -> B"),
-               class = "qspforge_validation_error")
-  expect_error(add_reaction(m, "r", "A -> B", rate = "k*A",
-                            forward_rate = "k*A"),
-               class = "qspforge_validation_error")
-  expect_error(add_reaction(m, "r", "A -> B", rate = "k * "),
-               class = "qspforge_expression_error")
-  expect_error(add_reaction(m, "r", "A -> B", rate = "k*A",
-                            rate_basis = "conc"),
-               class = "qspforge_error")
-  m2 <- add_reaction(m, "r", "A <-> B", forward_rate = "kf * A",
-                     reverse_rate = "kr * B", rate_basis = "amount")
+  expect_error(
+    add_reaction(m, "r", "A <-> B", rate = "k * A"),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_reaction(m, "r", "A <-> B", forward_rate = "k * A"),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_reaction(m, "r", "A -> B"),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_reaction(m, "r", "A -> B", rate = "k*A", forward_rate = "k*A"),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_reaction(m, "r", "A -> B", rate = "k * "),
+    class = "qspforge_expression_error"
+  )
+  expect_error(
+    add_reaction(m, "r", "A -> B", rate = "k*A", rate_basis = "conc"),
+    class = "qspforge_error"
+  )
+  m2 <- add_reaction(
+    m,
+    "r",
+    "A <-> B",
+    forward_rate = "kf * A",
+    reverse_rate = "kr * B",
+    rate_basis = "amount"
+  )
   expect_identical(m2$reactions$r$rate_basis, "amount")
   expect_null(m2$reactions$r$rate)
 })
@@ -220,33 +321,49 @@ test_that("add_ode stores rhs and basis and rejects duplicates", {
   m <- base_model() |> add_ode("Tumor", "k * Tumor")
   expect_identical(m$odes$Tumor, list(rhs = "k * Tumor", basis = NULL))
   expect_error(add_ode(m, "Tumor", "0"), class = "qspforge_validation_error")
-  expect_error(add_ode(m, "amount(Drug)", "0"),
-               class = "qspforge_validation_error")
+  expect_error(
+    add_ode(m, "amount(Drug)", "0"),
+    class = "qspforge_validation_error"
+  )
   expect_error(add_ode(m, "X", "0", basis = "conc"), class = "qspforge_error")
   expect_error(add_ode(m, "X", "1 +"), class = "qspforge_expression_error")
-  expect_identical(add_ode(m, "Drug", "0", basis = "amount")$odes$Drug$basis,
-                   "amount")
+  expect_identical(
+    add_ode(m, "Drug", "0", basis = "amount")$odes$Drug$basis,
+    "amount"
+  )
 })
 
 test_that("add_rule requires a target for every type", {
   m <- base_model()
   r <- add_rule(m, "assignment", "CL", "CLkg * WT")$rules$CL
-  expect_identical(r, list(type = "assignment", target = "CL",
-                           expression = "CLkg * WT"))
+  expect_identical(
+    r,
+    list(type = "assignment", target = "CL", expression = "CLkg * WT")
+  )
   r <- add_rule(m, "initial", "amount(Drug)", "Dose")$rules$Drug
   expect_identical(r$target, "amount(Drug)")
-  expect_error(add_rule(m, "assignment", expression = "1"),
-               class = "qspforge_validation_error")
-  expect_error(add_rule(m, "algebraic", NULL, "x - 1"),
-               class = "qspforge_validation_error")
+  expect_error(
+    add_rule(m, "assignment", expression = "1"),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_rule(m, "algebraic", NULL, "x - 1"),
+    class = "qspforge_validation_error"
+  )
   expect_error(add_rule(m, "rate", "x", "1"), class = "qspforge_error")
-  expect_error(add_rule(m, "algebraic", "amount(Drug)", "x"),
-               class = "qspforge_validation_error")
+  expect_error(
+    add_rule(m, "algebraic", "amount(Drug)", "x"),
+    class = "qspforge_validation_error"
+  )
   m2 <- add_rule(m, "assignment", "CL", "1")
-  expect_error(add_rule(m2, "initial", "CL", "2"),
-               class = "qspforge_validation_error")
-  expect_error(add_rule(m, "assignment", "C L", "1"),
-               class = "qspforge_validation_error")
+  expect_error(
+    add_rule(m2, "initial", "CL", "2"),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_rule(m, "assignment", "C L", "1"),
+    class = "qspforge_validation_error"
+  )
 })
 
 test_that("add_event validates trigger, assignments, delay and priority", {
@@ -258,37 +375,67 @@ test_that("add_event validates trigger, assignments, delay and priority", {
   expect_false(e$trigger_initial_value)
   expect_true(e$persistent)
   expect_true(e$use_values_from_trigger_time)
-  expect_error(add_event(m, "e", "Drug == x", c(a = "0")),
-               class = "qspforge_validation_error")
-  expect_error(add_event(m, "e", "Drug != x", c(a = "0")),
-               class = "qspforge_validation_error")
-  expect_error(add_event(m, "e", "time > t", c("0")),
-               class = "qspforge_validation_error")
-  expect_error(add_event(m, "e", "time > t", character()),
-               class = "qspforge_validation_error")
-  expect_error(add_event(m, "e", "time > t", list(a = "0")),
-               class = "qspforge_validation_error")
-  expect_error(add_event(m, "e", "time > t", c(a = "0", "amount(a)" = "1")),
-               class = "qspforge_validation_error")
-  expect_error(add_event(m, "e", "time > t", c(a = "0"), delay = -1),
-               class = "qspforge_error")
-  expect_error(add_event(m, "e", "time >", c(a = "0")),
-               class = "qspforge_expression_error")
-  expect_error(add_event(m, "e", "time > t", c(a = "1 +")),
-               class = "qspforge_expression_error")
-  ok <- add_event(m, "e", "time > t", c("amount(Drug)" = "Dose"), delay = 2,
-                  priority = 1)$events$e
+  expect_error(
+    add_event(m, "e", "Drug == x", c(a = "0")),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_event(m, "e", "Drug != x", c(a = "0")),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_event(m, "e", "time > t", c("0")),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_event(m, "e", "time > t", character()),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_event(m, "e", "time > t", list(a = "0")),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_event(m, "e", "time > t", c(a = "0", "amount(a)" = "1")),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    add_event(m, "e", "time > t", c(a = "0"), delay = -1),
+    class = "qspforge_error"
+  )
+  expect_error(
+    add_event(m, "e", "time >", c(a = "0")),
+    class = "qspforge_expression_error"
+  )
+  expect_error(
+    add_event(m, "e", "time > t", c(a = "1 +")),
+    class = "qspforge_expression_error"
+  )
+  ok <- add_event(
+    m,
+    "e",
+    "time > t",
+    c("amount(Drug)" = "Dose"),
+    delay = 2,
+    priority = 1
+  )$events$e
   expect_identical(names(ok$assignments), "amount(Drug)")
 })
 
 test_that("add_observable stores expression and unit", {
   m <- base_model() |> add_observable("RO", "C / (T + C)", "1")
-  expect_identical(m$observables$RO,
-                   list(expression = "C / (T + C)", unit = "1", label = NULL))
-  expect_error(add_observable(m, "X", "C +", "1"),
-               class = "qspforge_expression_error")
-  expect_error(add_observable(m, "X", "C", "kilo"),
-               class = "qspforge_unit_error")
+  expect_identical(
+    m$observables$RO,
+    list(expression = "C / (T + C)", unit = "1", label = NULL)
+  )
+  expect_error(
+    add_observable(m, "X", "C +", "1"),
+    class = "qspforge_expression_error"
+  )
+  expect_error(
+    add_observable(m, "X", "C", "kilo"),
+    class = "qspforge_unit_error"
+  )
 })
 
 # --- methods -----------------------------------------------------------------
@@ -298,8 +445,11 @@ full_model <- function() {
     add_compartment("central", volume = 3, unit = "L") |>
     add_species("Drug", compartment = "central", initial = 0, unit = "mg/L") |>
     add_parameter("CL", value = 5, unit = "L/h") |>
-    add_ode(target = "Drug", rhs = "-CL / central * Drug",
-            basis = "concentration") |>
+    add_ode(
+      target = "Drug",
+      rhs = "-CL / central * Drug",
+      basis = "concentration"
+    ) |>
     add_observable("Cobs", "Drug", "mg/L")
 }
 
@@ -313,9 +463,10 @@ test_that("print, summary and as.data.frame describe the model", {
   expect_identical(s$counts[["species"]], 1L)
   expect_output(print(s), "Model: PK model")
   df <- as.data.frame(m)
-  expect_identical(df$component,
-                   c("compartment", "species", "parameter", "ode",
-                     "observable"))
+  expect_identical(
+    df$component,
+    c("compartment", "species", "parameter", "ode", "observable")
+  )
   expect_identical(df$value[1:3], c(3, 0, 5))
   expect_identical(nrow(as.data.frame(qsp_model("e", "h"))), 0L)
   expect_error(print(m, extra = 1), class = "qspforge_error")
@@ -326,9 +477,12 @@ test_that("the reaction network layout is deterministic", {
   m <- full_model() |>
     add_species("Target", "central", 1, "nmol/L") |>
     add_species("Complex", "central", 0, "nmol/L") |>
-    add_reaction("bind", "Drug + Target <-> Complex",
-                 forward_rate = "kon * Drug * Target",
-                 reverse_rate = "koff * Complex") |>
+    add_reaction(
+      "bind",
+      "Drug + Target <-> Complex",
+      forward_rate = "kon * Drug * Target",
+      reverse_rate = "koff * Complex"
+    ) |>
     add_reaction("syn", "-> Target", rate = "ksyn")
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)

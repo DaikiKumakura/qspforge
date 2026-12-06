@@ -166,7 +166,7 @@ class Checker {
   // Brings `rhs` to the unit of `lhs` for operators requiring equal
   // dimensions. An operand built only from numbers is read in the unit of
   // the other operand (spec D-022, revised 2026-12-01).
-  void unify(AstPtr& lhs, NodeInfo& li, AstPtr& rhs, NodeInfo& ri,
+  void unify(AstPtr& /*lhs*/, NodeInfo& li, AstPtr& rhs, NodeInfo& ri,
              const std::string& op, int position, Unit& result) {
     if (li.constant && !ri.constant) {
       result = ri.unit;

@@ -42,23 +42,41 @@ dose <- function(
   bioavailability = 1
 ) {
   qsp_check_string(target, "target", component = "dose")
-  qsp_check_number(amount, "amount", "dose", target, lower = 0,
-                   lower_inclusive = FALSE)
+  qsp_check_number(
+    amount,
+    "amount",
+    "dose",
+    target,
+    lower = 0,
+    lower_inclusive = FALSE
+  )
   qsp_check_string(unit, "unit", "dose", target)
   qsp_check_unit(unit, "amount", "dose", target, "Dose amount")
   qsp_check_number(time, "time", "dose", target, lower = 0)
   qsp_check_number(n, "n", "dose", target, lower = 1)
   if (n != floor(n)) {
-    qsp_abort("`n` must be a whole number (the total number of doses).",
-              component = "dose", component_id = target)
+    qsp_abort(
+      "`n` must be a whole number (the total number of doses).",
+      component = "dose",
+      component_id = target
+    )
   }
   if (n > 1) {
     if (is.null(interval)) {
-      qsp_abort("`interval` is required when `n` > 1.",
-                component = "dose", component_id = target)
+      qsp_abort(
+        "`interval` is required when `n` > 1.",
+        component = "dose",
+        component_id = target
+      )
     }
-    qsp_check_number(interval, "interval", "dose", target, lower = 0,
-                     lower_inclusive = FALSE)
+    qsp_check_number(
+      interval,
+      "interval",
+      "dose",
+      target,
+      lower = 0,
+      lower_inclusive = FALSE
+    )
   } else if (!is.null(interval)) {
     qsp_abort(
       "`interval` is only used when `n` > 1.",
@@ -75,19 +93,38 @@ dose <- function(
     )
   }
   if (!is.null(rate)) {
-    qsp_check_number(rate, "rate", "dose", target, lower = 0,
-                     lower_inclusive = FALSE)
+    qsp_check_number(
+      rate,
+      "rate",
+      "dose",
+      target,
+      lower = 0,
+      lower_inclusive = FALSE
+    )
     duration_value <- amount / rate
   } else if (!is.null(duration)) {
-    qsp_check_number(duration, "duration", "dose", target, lower = 0,
-                     lower_inclusive = FALSE)
+    qsp_check_number(
+      duration,
+      "duration",
+      "dose",
+      target,
+      lower = 0,
+      lower_inclusive = FALSE
+    )
     duration_value <- duration
   } else {
     duration_value <- NULL
   }
   qsp_check_number(lag, "lag", "dose", target, lower = 0)
-  qsp_check_number(bioavailability, "bioavailability", "dose", target,
-                   lower = 0, lower_inclusive = FALSE, upper = 1)
+  qsp_check_number(
+    bioavailability,
+    "bioavailability",
+    "dose",
+    target,
+    lower = 0,
+    lower_inclusive = FALSE,
+    upper = 1
+  )
 
   structure(
     list(
@@ -138,13 +175,18 @@ qsp_as_dose_list <- function(dose, arg = "dose") {
   if (is_qsp_dose(dose)) {
     return(list(dose))
   }
-  if (is.list(dose) && length(dose) > 0L &&
-        all(vapply(dose, is_qsp_dose, logical(1)))) {
+  if (
+    is.list(dose) &&
+      length(dose) > 0L &&
+      all(vapply(dose, is_qsp_dose, logical(1)))
+  ) {
     return(unname(dose))
   }
   qsp_abort(
-    sprintf("`%s` must be NULL, a dose() object, or a list of dose() objects.",
-            arg)
+    sprintf(
+      "`%s` must be NULL, a dose() object, or a list of dose() objects.",
+      arg
+    )
   )
 }
 
@@ -156,15 +198,35 @@ print.qsp_dose <- function(x, ...) {
   } else {
     sprintf("infusion over %s time units", format(x$infusion_duration))
   }
-  cat("<qsp_dose> ", format(x$amount), " ", x$unit, " ", what, " into ",
-      x$target, "\n", sep = "")
+  cat(
+    "<qsp_dose> ",
+    format(x$amount),
+    " ",
+    x$unit,
+    " ",
+    what,
+    " into ",
+    x$target,
+    "\n",
+    sep = ""
+  )
   if (x$n > 1) {
-    cat("  ", format(x$n), " doses every ", format(x$interval),
-        " starting at ", format(x$time), "\n", sep = "")
+    cat(
+      "  ",
+      format(x$n),
+      " doses every ",
+      format(x$interval),
+      " starting at ",
+      format(x$time),
+      "\n",
+      sep = ""
+    )
   } else {
     cat("  at time ", format(x$time), "\n", sep = "")
   }
-  if (x$lag > 0) cat("  lag: ", format(x$lag), "\n", sep = "")
+  if (x$lag > 0) {
+    cat("  lag: ", format(x$lag), "\n", sep = "")
+  }
   if (x$bioavailability < 1) {
     cat("  bioavailability: ", format(x$bioavailability), "\n", sep = "")
   }
@@ -172,10 +234,11 @@ print.qsp_dose <- function(x, ...) {
 }
 
 #' @export
-as.data.frame.qsp_dose <- function(x, row.names = NULL, optional = FALSE,
-                                    ...) {
+as.data.frame.qsp_dose <- function(x, row.names = NULL, optional = FALSE, ...) {
   qsp_check_dots_empty(...)
   out <- qsp_dose_schedule(x)
-  if (!is.null(row.names)) rownames(out) <- row.names
+  if (!is.null(row.names)) {
+    rownames(out) <- row.names
+  }
   out
 }

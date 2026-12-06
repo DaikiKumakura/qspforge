@@ -49,5 +49,8 @@ write_lf <- function(lines, path) {
 }
 write_lf(makevars, file.path("src", "Makevars"))
 write_lf(makevars, file.path("src", "Makevars.win"))
-message("Wrote src/Makevars and src/Makevars.win (", length(objects),
-        " objects)")
+message(
+  "Wrote src/Makevars and src/Makevars.win (",
+  length(objects),
+  " objects)"
+)

@@ -62,7 +62,9 @@ plot.qsp_model <- function(x, ...) {
     len[len == 0] <- 1
     for (reversible in c(FALSE, TRUE)) {
       i <- edges$reversible == reversible
-      if (!any(i)) next
+      if (!any(i)) {
+        next
+      }
       graphics::arrows(
         edges$x0[i] + shrink * dx[i] / len[i],
         edges$y0[i] + shrink * dy[i] / len[i],
@@ -75,10 +77,14 @@ plot.qsp_model <- function(x, ...) {
     }
   }
   empty <- nodes$id == qsp_empty_node
-  graphics::points(nodes$x, nodes$y, pch = 21, cex = 4,
-                   bg = ifelse(empty, "grey90", "white"))
-  graphics::text(nodes$x, nodes$y, ifelse(empty, "(none)", nodes$id),
-                 cex = 0.8)
+  graphics::points(
+    nodes$x,
+    nodes$y,
+    pch = 21,
+    cex = 4,
+    bg = ifelse(empty, "grey90", "white")
+  )
+  graphics::text(nodes$x, nodes$y, ifelse(empty, "(none)", nodes$id), cex = 0.8)
   invisible(layout)
 }
 

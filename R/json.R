@@ -21,55 +21,92 @@ qsp_json_value <- function(x, path) {
     }
     return(paste0(
       "[",
-      paste(vapply(seq_along(x), function(i) {
-        qsp_json_value(x[[i]], paste0(path, "/", i - 1L))
-      }, ""), collapse = ","),
+      paste(
+        vapply(
+          seq_along(x),
+          function(i) {
+            qsp_json_value(x[[i]], paste0(path, "/", i - 1L))
+          },
+          ""
+        ),
+        collapse = ","
+      ),
       "]"
     ))
   }
   if (length(x) != 1L) {
-    qsp_abort(sprintf("Cannot write a vector of length %d to JSON at '%s'.",
-                      length(x), path),
-              class = "qspforge_io_error", component = path)
+    qsp_abort(
+      sprintf(
+        "Cannot write a vector of length %d to JSON at '%s'.",
+        length(x),
+        path
+      ),
+      class = "qspforge_io_error",
+      component = path
+    )
   }
   if (is.character(x)) {
     if (is.na(x)) {
-      qsp_abort(sprintf("Missing string at '%s'.", path),
-                class = "qspforge_io_error", component = path)
+      qsp_abort(
+        sprintf("Missing string at '%s'.", path),
+        class = "qspforge_io_error",
+        component = path
+      )
     }
     return(qsp_json_string(x))
   }
   if (is.logical(x)) {
     if (is.na(x)) {
-      qsp_abort(sprintf("Missing logical value at '%s'.", path),
-                class = "qspforge_io_error", component = path)
+      qsp_abort(
+        sprintf("Missing logical value at '%s'.", path),
+        class = "qspforge_io_error",
+        component = path
+      )
     }
     return(if (x) "true" else "false")
   }
   if (is.numeric(x)) {
     return(qsp_jcs_number(x))
   }
-  qsp_abort(sprintf("Unsupported value of type '%s' at '%s'.", typeof(x),
-                    path),
-            class = "qspforge_io_error", component = path)
+  qsp_abort(
+    sprintf("Unsupported value of type '%s' at '%s'.", typeof(x), path),
+    class = "qspforge_io_error",
+    component = path
+  )
 }
 
 qsp_json_object <- function(x, path) {
   keys <- names(x) %||% character()
   if (anyNA(keys) || any(keys == "")) {
-    qsp_abort(sprintf("Object at '%s' has an empty key.", path),
-              class = "qspforge_io_error", component = path)
+    qsp_abort(
+      sprintf("Object at '%s' has an empty key.", path),
+      class = "qspforge_io_error",
+      component = path
+    )
   }
   if (anyDuplicated(keys)) {
-    qsp_abort(sprintf("Object at '%s' has the duplicate key '%s'.", path,
-                      keys[anyDuplicated(keys)]),
-              class = "qspforge_io_error", component = path)
+    qsp_abort(
+      sprintf(
+        "Object at '%s' has the duplicate key '%s'.",
+        path,
+        keys[anyDuplicated(keys)]
+      ),
+      class = "qspforge_io_error",
+      component = path
+    )
   }
   ord <- qsp_utf16_order(keys)
-  members <- vapply(ord, function(i) {
-    paste0(qsp_json_string(keys[[i]]), ":",
-           qsp_json_value(x[[i]], paste0(path, "/", keys[[i]])))
-  }, "")
+  members <- vapply(
+    ord,
+    function(i) {
+      paste0(
+        qsp_json_string(keys[[i]]),
+        ":",
+        qsp_json_value(x[[i]], paste0(path, "/", keys[[i]]))
+      )
+    },
+    ""
+  )
   paste0("{", paste(members, collapse = ","), "}")
 }
 
@@ -152,6 +189,12 @@ qsp_canonical_json <- function(x) {
 # present (spec 05 §5.1.2).
 qsp_model_document <- function(model) {
   doc <- unclass(model)
-  doc[c("schema_version", "name", "description", "time_unit",
-        qsp_component_collections, "metadata")]
+  doc[c(
+    "schema_version",
+    "name",
+    "description",
+    "time_unit",
+    qsp_component_collections,
+    "metadata"
+  )]
 }

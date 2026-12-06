@@ -89,8 +89,11 @@ qsp_as_variant_list <- function(variant, arg = "variant") {
   if (is_qsp_variant(variant)) {
     return(list(variant))
   }
-  if (is.list(variant) && length(variant) > 0L &&
-        all(vapply(variant, is_qsp_variant, logical(1)))) {
+  if (
+    is.list(variant) &&
+      length(variant) > 0L &&
+      all(vapply(variant, is_qsp_variant, logical(1)))
+  ) {
     return(unname(variant))
   }
   qsp_abort(
@@ -108,25 +111,37 @@ print.qsp_variant <- function(x, ...) {
   for (field in c("parameters", "initials", "compartments")) {
     v <- x[[field]]
     if (length(v) > 0L) {
-      cat("  ", field, ": ",
-          paste(names(v), format(v), sep = " = ", collapse = ", "), "\n",
-          sep = "")
+      cat(
+        "  ",
+        field,
+        ": ",
+        paste(names(v), format(v), sep = " = ", collapse = ", "),
+        "\n",
+        sep = ""
+      )
     }
   }
   invisible(x)
 }
 
 #' @export
-as.data.frame.qsp_variant <- function(x, row.names = NULL, optional = FALSE,
-                                       ...) {
+as.data.frame.qsp_variant <- function(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  ...
+) {
   qsp_check_dots_empty(...)
   out <- data.frame(
-    kind = rep(c("parameter", "initial", "compartment"),
-               c(length(x$parameters), length(x$initials),
-                 length(x$compartments))),
+    kind = rep(
+      c("parameter", "initial", "compartment"),
+      c(length(x$parameters), length(x$initials), length(x$compartments))
+    ),
     id = c(names(x$parameters), names(x$initials), names(x$compartments)),
     value = unname(c(x$parameters, x$initials, x$compartments))
   )
-  if (!is.null(row.names)) rownames(out) <- row.names
+  if (!is.null(row.names)) {
+    rownames(out) <- row.names
+  }
   out
 }

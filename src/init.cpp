@@ -6,12 +6,8 @@
 #include <Rinternals.h>
 
 // Casting through void (*)(void) is exempt from -Wcast-function-type.
-#define QSP_CALL(name, n)                                                 \
-  {                                                                       \
-    #name,                                                                \
-        reinterpret_cast<DL_FUNC>(reinterpret_cast<void (*)(void)>(&name)), \
-        n                                                                 \
-  }
+#define QSP_CALL(name, n) \
+  {#name, reinterpret_cast<DL_FUNC>(reinterpret_cast<void (*)(void)>(&name)), n}
 
 extern "C" {
 // foundation.cpp

@@ -36,10 +36,15 @@
 #'                                                V2 = 40, KA = 1)),
 #'               outputs = "Cc")
 #' head(as.data.frame(r))
-pk_model <- function(compartments = 1, absorption = c("iv", "first_order"),
-                     elimination = c("linear", "michaelis_menten"),
-                     time_unit = "h", amount_unit = "mg", volume_unit = "L",
-                     name = NULL) {
+pk_model <- function(
+  compartments = 1,
+  absorption = c("iv", "first_order"),
+  elimination = c("linear", "michaelis_menten"),
+  time_unit = "h",
+  amount_unit = "mg",
+  volume_unit = "L",
+  name = NULL
+) {
   if (!length(compartments) == 1L || !compartments %in% 1:3) {
     qsp_abort("`compartments` must be 1, 2 or 3.")
   }
@@ -47,57 +52,121 @@ pk_model <- function(compartments = 1, absorption = c("iv", "first_order"),
   elimination <- match.arg(elimination)
   conc_unit <- paste0(amount_unit, "/", volume_unit)
   flow_unit <- paste0(volume_unit, "/", time_unit)
-  name <- name %||% sprintf("%d-compartment PK, %s absorption, %s elimination",
-                            compartments, if (absorption == "iv") "IV" else "first-order",
-                            if (elimination == "linear") "linear" else "Michaelis-Menten")
+  name <- name %||%
+    sprintf(
+      "%d-compartment PK, %s absorption, %s elimination",
+      compartments,
+      if (absorption == "iv") "IV" else "first-order",
+      if (elimination == "linear") "linear" else "Michaelis-Menten"
+    )
   m <- qsp_model(name, time_unit = time_unit) |>
-    add_compartment("body", volume = 1, unit = volume_unit,
-                    label = "Holds the amounts; its volume is not used") |>
+    add_compartment(
+      "body",
+      volume = 1,
+      unit = volume_unit,
+      label = "Holds the amounts; its volume is not used"
+    ) |>
     add_parameter("V1", 1, volume_unit, label = "Central volume")
   amount <- function(m, id, label) {
-    add_species(m, id, compartment = "body", initial = 0, unit = amount_unit,
-                initial_type = "amount", label = label)
+    add_species(
+      m,
+      id,
+      compartment = "body",
+      initial = 0,
+      unit = amount_unit,
+      initial_type = "amount",
+      label = label
+    )
   }
   m <- amount(m, "A1", "Amount in the central compartment")
   if (elimination == "linear") {
     m <- m |>
       add_parameter("CL", 1, flow_unit, label = "Clearance") |>
-      add_reaction("elimination", "A1 ->", rate = "CL / V1 * amount(A1)",
-                   rate_basis = "amount")
+      add_reaction(
+        "elimination",
+        "A1 ->",
+        rate = "CL / V1 * amount(A1)",
+        rate_basis = "amount"
+      )
   } else {
     m <- m |>
-      add_parameter("VMAX", 1, paste0(amount_unit, "/", time_unit),
-                    label = "Maximum elimination rate") |>
-      add_parameter("KM", 1, conc_unit,
-                    label = "Concentration at half-maximum elimination rate") |>
-      add_reaction("elimination", "A1 ->",
-                   rate = "VMAX * (amount(A1) / V1) / (KM + amount(A1) / V1)",
-                   rate_basis = "amount")
+      add_parameter(
+        "VMAX",
+        1,
+        paste0(amount_unit, "/", time_unit),
+        label = "Maximum elimination rate"
+      ) |>
+      add_parameter(
+        "KM",
+        1,
+        conc_unit,
+        label = "Concentration at half-maximum elimination rate"
+      ) |>
+      add_reaction(
+        "elimination",
+        "A1 ->",
+        rate = "VMAX * (amount(A1) / V1) / (KM + amount(A1) / V1)",
+        rate_basis = "amount"
+      )
   }
-  peripheral <- list(c(q = "Q", v = "V2", a = "A2"), c(q = "Q3", v = "V3", a = "A3"))
+  peripheral <- list(
+    c(q = "Q", v = "V2", a = "A2"),
+    c(q = "Q3", v = "V3", a = "A3")
+  )
   for (k in seq_len(compartments - 1L)) {
     p <- peripheral[[k]]
-    m <- amount(m, p[["a"]], sprintf("Amount in peripheral compartment %d", k)) |>
-      add_parameter(p[["q"]], 1, flow_unit,
-                    label = sprintf("Inter-compartmental clearance %d", k)) |>
-      add_parameter(p[["v"]], 1, volume_unit,
-                    label = sprintf("Peripheral volume %d", k)) |>
-      add_reaction(sprintf("distribution%d", k), sprintf("A1 -> %s", p[["a"]]),
-                   rate = sprintf("%s / V1 * amount(A1)", p[["q"]]),
-                   rate_basis = "amount") |>
-      add_reaction(sprintf("redistribution%d", k), sprintf("%s -> A1", p[["a"]]),
-                   rate = sprintf("%s / %s * amount(%s)", p[["q"]], p[["v"]], p[["a"]]),
-                   rate_basis = "amount")
+    m <- amount(
+      m,
+      p[["a"]],
+      sprintf("Amount in peripheral compartment %d", k)
+    ) |>
+      add_parameter(
+        p[["q"]],
+        1,
+        flow_unit,
+        label = sprintf("Inter-compartmental clearance %d", k)
+      ) |>
+      add_parameter(
+        p[["v"]],
+        1,
+        volume_unit,
+        label = sprintf("Peripheral volume %d", k)
+      ) |>
+      add_reaction(
+        sprintf("distribution%d", k),
+        sprintf("A1 -> %s", p[["a"]]),
+        rate = sprintf("%s / V1 * amount(A1)", p[["q"]]),
+        rate_basis = "amount"
+      ) |>
+      add_reaction(
+        sprintf("redistribution%d", k),
+        sprintf("%s -> A1", p[["a"]]),
+        rate = sprintf("%s / %s * amount(%s)", p[["q"]], p[["v"]], p[["a"]]),
+        rate_basis = "amount"
+      )
   }
   if (absorption == "first_order") {
     m <- amount(m, "depot", "Amount at the absorption site") |>
-      add_parameter("KA", 1, paste0("1/", time_unit),
-                    label = "Absorption rate constant") |>
-      add_reaction("absorption", "depot -> A1", rate = "KA * amount(depot)",
-                   rate_basis = "amount")
+      add_parameter(
+        "KA",
+        1,
+        paste0("1/", time_unit),
+        label = "Absorption rate constant"
+      ) |>
+      add_reaction(
+        "absorption",
+        "depot -> A1",
+        rate = "KA * amount(depot)",
+        rate_basis = "amount"
+      )
   }
-  add_observable(m, "Cc", "amount(A1) / V1", conc_unit,
-                 label = "Central concentration")
+  add_observable(
+    m,
+    "Cc",
+    "amount(A1) / V1",
+    conc_unit,
+    label = "Central concentration"
+  )
 }
 
 #' Target-mediated drug disposition (TMDD) model
@@ -129,29 +198,61 @@ pk_model <- function(compartments = 1, absorption = c("iv", "first_order"),
 #'                                                ksyn = 1, kdeg = 0.25)),
 #'               outputs = c("L", "R", "P"))
 #' head(as.data.frame(r))
-tmdd_model <- function(amount_unit = "nmol", time_unit = "h",
-                       volume_unit = "L", name = "TMDD") {
+tmdd_model <- function(
+  amount_unit = "nmol",
+  time_unit = "h",
+  volume_unit = "L",
+  name = "TMDD"
+) {
   conc <- paste0(amount_unit, "/", volume_unit)
   qsp_model(name, time_unit = time_unit) |>
     add_compartment("central", volume = 1, unit = volume_unit) |>
-    add_parameter("kon", 1, paste0(volume_unit, "/", amount_unit, "/", time_unit),
-                  label = "Association rate constant") |>
-    add_parameter("koff", 1, paste0("1/", time_unit),
-                  label = "Dissociation rate constant") |>
-    add_parameter("kel", 1, paste0("1/", time_unit),
-                  label = "Elimination rate constant of free drug") |>
-    add_parameter("kint", 1, paste0("1/", time_unit),
-                  label = "Internalisation rate constant of the complex") |>
-    add_parameter("ksyn", 1, paste0(conc, "/", time_unit),
-                  label = "Target synthesis rate") |>
-    add_parameter("kdeg", 1, paste0("1/", time_unit),
-                  label = "Target degradation rate constant") |>
+    add_parameter(
+      "kon",
+      1,
+      paste0(volume_unit, "/", amount_unit, "/", time_unit),
+      label = "Association rate constant"
+    ) |>
+    add_parameter(
+      "koff",
+      1,
+      paste0("1/", time_unit),
+      label = "Dissociation rate constant"
+    ) |>
+    add_parameter(
+      "kel",
+      1,
+      paste0("1/", time_unit),
+      label = "Elimination rate constant of free drug"
+    ) |>
+    add_parameter(
+      "kint",
+      1,
+      paste0("1/", time_unit),
+      label = "Internalisation rate constant of the complex"
+    ) |>
+    add_parameter(
+      "ksyn",
+      1,
+      paste0(conc, "/", time_unit),
+      label = "Target synthesis rate"
+    ) |>
+    add_parameter(
+      "kdeg",
+      1,
+      paste0("1/", time_unit),
+      label = "Target degradation rate constant"
+    ) |>
     add_species("L", "central", 0, conc, label = "Free drug") |>
     add_species("R", "central", 0, conc, label = "Free target") |>
     add_species("P", "central", 0, conc, label = "Drug-target complex") |>
     add_rule("initial", "R", "ksyn / kdeg") |>
-    add_reaction("binding", "L + R <-> P", forward_rate = "kon * L * R",
-                 reverse_rate = "koff * P") |>
+    add_reaction(
+      "binding",
+      "L + R <-> P",
+      forward_rate = "kon * L * R",
+      reverse_rate = "koff * P"
+    ) |>
     add_reaction("elimination", "L ->", rate = "kel * L") |>
     add_reaction("internalization", "P ->", rate = "kint * P") |>
     add_reaction("synthesis", "-> R", rate = "ksyn") |>
@@ -191,13 +292,19 @@ tmdd_model <- function(amount_unit = "nmol", time_unit = "h",
 #' @examples
 #' m <- indirect_response_model(type = 1, response_unit = "1")
 #' head(names(m$parameters))
-indirect_response_model <- function(type = 1, pk = NULL, response_unit = "1",
-                                    name = NULL) {
+indirect_response_model <- function(
+  type = 1,
+  pk = NULL,
+  response_unit = "1",
+  name = NULL
+) {
   if (length(type) != 1L || !type %in% 1:4) {
     qsp_abort("`type` must be 1, 2, 3 or 4.")
   }
   pk <- pk %||% pk_model(absorption = "first_order")
-  if (!inherits(pk, "qsp_model")) qsp_abort("`pk` must be a qsp_model.")
+  if (!inherits(pk, "qsp_model")) {
+    qsp_abort("`pk` must be a qsp_model.")
+  }
   if (!"Cc" %in% names(pk$observables)) {
     qsp_abort("`pk` needs an observable `Cc` with the drug concentration.")
   }
@@ -208,27 +315,49 @@ indirect_response_model <- function(type = 1, pk = NULL, response_unit = "1",
   pk$name <- name
   m <- pk |>
     add_parameter("R0", 1, response_unit, label = "Baseline response") |>
-    add_parameter("kout", 1, rate_unit, label = "Response turnover rate constant")
+    add_parameter(
+      "kout",
+      1,
+      rate_unit,
+      label = "Response turnover rate constant"
+    )
   if (inhibition) {
     m <- m |>
       add_parameter("Imax", 1, "1", label = "Maximum inhibition (fraction)") |>
-      add_parameter("IC50", 1, conc_unit, label = "Concentration at half-maximum inhibition")
+      add_parameter(
+        "IC50",
+        1,
+        conc_unit,
+        label = "Concentration at half-maximum inhibition"
+      )
     effect <- "Imax * Cc / (IC50 + Cc)"
     drug <- sprintf("(1 - %s)", effect)
   } else {
     m <- m |>
-      add_parameter("Emax", 1, "1", label = "Maximum stimulation (fold change)") |>
-      add_parameter("EC50", 1, conc_unit, label = "Concentration at half-maximum stimulation")
+      add_parameter(
+        "Emax",
+        1,
+        "1",
+        label = "Maximum stimulation (fold change)"
+      ) |>
+      add_parameter(
+        "EC50",
+        1,
+        conc_unit,
+        label = "Concentration at half-maximum stimulation"
+      )
     effect <- "Emax * Cc / (EC50 + Cc)"
     drug <- sprintf("(1 + %s)", effect)
   }
   # ODEs cannot refer to observables, so the concentration is written out
   drug <- gsub("Cc", "(amount(A1) / V1)", drug, fixed = TRUE)
-  rhs <- switch(type,
-                sprintf("kout * R0 * %s - kout * R", drug),
-                sprintf("kout * R0 - kout * %s * R", drug),
-                sprintf("kout * R0 * %s - kout * R", drug),
-                sprintf("kout * R0 - kout * %s * R", drug))
+  rhs <- switch(
+    type,
+    sprintf("kout * R0 * %s - kout * R", drug),
+    sprintf("kout * R0 - kout * %s * R", drug),
+    sprintf("kout * R0 * %s - kout * R", drug),
+    sprintf("kout * R0 - kout * %s * R", drug)
+  )
   m |>
     add_state("R", initial = 0, unit = response_unit, label = "Response") |>
     add_rule("initial", "R", "R0") |>

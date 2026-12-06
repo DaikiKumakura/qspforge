@@ -96,26 +96,45 @@ sensitivity.qsp_model <- function(
   qsp_check_choice(method, "method", c("local", qsp_global_methods))
   qsp_check_choice(scale, "scale", c("absolute", "relative"))
   qsp_check_choice(solver, "solver", c("auto", "cvode_bdf", "cvode_adams"))
-  if (missing(parameters) || !is.character(parameters) ||
-        length(parameters) == 0L || anyNA(parameters)) {
+  if (
+    missing(parameters) ||
+      !is.character(parameters) ||
+      length(parameters) == 0L ||
+      anyNA(parameters)
+  ) {
     qsp_abort("`parameters` must be a character vector of parameter IDs.")
   }
   if (anyDuplicated(parameters)) {
-    qsp_abort(sprintf("Parameter '%s' is given twice.",
-                      parameters[anyDuplicated(parameters)]))
+    qsp_abort(sprintf(
+      "Parameter '%s' is given twice.",
+      parameters[anyDuplicated(parameters)]
+    ))
   }
   unknown <- setdiff(parameters, names(model$parameters))
   if (length(unknown) > 0L) {
-    qsp_abort(sprintf("Unknown parameter '%s'.", unknown[1]),
-              class = "qspforge_validation_error")
+    qsp_abort(
+      sprintf("Unknown parameter '%s'.", unknown[1]),
+      class = "qspforge_validation_error"
+    )
   }
   times <- qsp_resolve_times(times, end, step)
-  qsp_check_number(rtol, "rtol", lower = 0, lower_inclusive = FALSE,
-                   upper = 1, upper_inclusive = FALSE)
+  qsp_check_number(
+    rtol,
+    "rtol",
+    lower = 0,
+    lower_inclusive = FALSE,
+    upper = 1,
+    upper_inclusive = FALSE
+  )
   qsp_check_number(atol, "atol", lower = 0, lower_inclusive = FALSE)
-  if (method == "local" && (!is.null(bounds) || !is.null(seed) || length(control) > 0L)) {
-    qsp_abort("`bounds`, `seed` and `control` are only used by the global methods.",
-              suggestion = "Use method = \"sobol\", \"morris\" or \"mpgsa\".")
+  if (
+    method == "local" &&
+      (!is.null(bounds) || !is.null(seed) || length(control) > 0L)
+  ) {
+    qsp_abort(
+      "`bounds`, `seed` and `control` are only used by the global methods.",
+      suggestion = "Use method = \"sobol\", \"morris\" or \"mpgsa\"."
+    )
   }
   doses <- qsp_as_dose_list(dose)
   variants <- qsp_as_variant_list(variant)
@@ -127,13 +146,34 @@ sensitivity.qsp_model <- function(
     if (scale != "absolute") {
       qsp_abort("`scale` applies to local sensitivity only.")
     }
-    return(qsp_sensitivity_global(model, parameters, entry, times, method, bounds,
-                                  seed, control, dose, merged, solver, rtol, atol))
+    return(qsp_sensitivity_global(
+      model,
+      parameters,
+      entry,
+      times,
+      method,
+      bounds,
+      seed,
+      control,
+      dose,
+      merged,
+      solver,
+      rtol,
+      atol
+    ))
   }
   # Parameters determined by rules cannot be varied.
-  values <- vapply(parameters, function(id) {
-    if (id %in% names(merged$parameters)) merged$parameters[[id]] else model$parameters[[id]]$value
-  }, numeric(1))
+  values <- vapply(
+    parameters,
+    function(id) {
+      if (id %in% names(merged$parameters)) {
+        merged$parameters[[id]]
+      } else {
+        model$parameters[[id]]$value
+      }
+    },
+    numeric(1)
+  )
   qsp_check_variants(model, list(variant(parameters = values)))
   if (length(model$events) > 0L) {
     qsp_abort(
@@ -144,15 +184,29 @@ sensitivity.qsp_model <- function(
   }
   solver_used <- qsp_select_solver(model, solver)
   if (solver_used == "ida") {
-    qsp_abort("Sensitivity analysis is not available for models with algebraic rules.",
-              class = "qspforge_validation_error")
+    qsp_abort(
+      "Sensitivity analysis is not available for models with algebraic rules.",
+      class = "qspforge_validation_error"
+    )
   }
-  run <- list(overrides = qsp_overrides(merged), doses = qsp_dose_table(model, doses))
-  options <- list(stochastic = FALSE, solver = solver_used,
-                  rtol = as.double(rtol), atol = as.double(atol),
-                  times = as.double(times))
-  native <- qsp_native(qspforge_sensitivity_, entry$handle, run, options,
-                       parameters)
+  run <- list(
+    overrides = qsp_overrides(merged),
+    doses = qsp_dose_table(model, doses)
+  )
+  options <- list(
+    stochastic = FALSE,
+    solver = solver_used,
+    rtol = as.double(rtol),
+    atol = as.double(atol),
+    times = as.double(times)
+  )
+  native <- qsp_native(
+    qspforge_sensitivity_,
+    entry$handle,
+    run,
+    options,
+    parameters
+  )
   out_values <- native$values
   colnames(out_values) <- native$outputs
   sens <- native$sens
@@ -160,10 +214,10 @@ sensitivity.qsp_model <- function(
   n_na <- 0L
   if (scale == "relative") {
     for (k in seq_along(parameters)) {
-      rel <- values[[k]] / out_values * sens[, , k]
+      rel <- values[[k]] / out_values * sens[,, k]
       rel[out_values == 0] <- NA_real_
       n_na <- n_na + sum(is.na(rel))
-      sens[, , k] <- rel
+      sens[,, k] <- rel
     }
   }
   structure(
@@ -177,8 +231,12 @@ sensitivity.qsp_model <- function(
       scale = scale,
       units = entry$outputs$units,
       method = method,
-      diagnostics = list(solver = solver_used, steps = native$steps,
-                         rhs_evals = native$rhs_evals, n_na = n_na),
+      diagnostics = list(
+        solver = solver_used,
+        steps = native$steps,
+        rhs_evals = native$rhs_evals,
+        n_na = n_na
+      ),
       model_name = model$name,
       time_unit = model$time_unit
     ),
@@ -191,32 +249,69 @@ print.qsp_sensitivity <- function(x, ...) {
   qsp_check_dots_empty(...)
   cat("<qsp_sensitivity> ", x$model_name, "\n", sep = "")
   if (x$method != "local") {
-    cat("  ", x$method, " global sensitivity; ", length(x$parameters), " parameters, ",
-        x$diagnostics$runs, " runs, seed ", x$seed, "\n", sep = "")
+    cat(
+      "  ",
+      x$method,
+      " global sensitivity; ",
+      length(x$parameters),
+      " parameters, ",
+      x$diagnostics$runs,
+      " runs, seed ",
+      x$seed,
+      "\n",
+      sep = ""
+    )
     if (x$method == "mpgsa") {
-      cat("  ", x$accepted, " accepted, ", x$rejected,
-          " rejected samples; p values are not adjusted for multiple comparisons\n", sep = "")
+      cat(
+        "  ",
+        x$accepted,
+        " accepted, ",
+        x$rejected,
+        " rejected samples; p values are not adjusted for multiple comparisons\n",
+        sep = ""
+      )
     }
     return(invisible(x))
   }
-  cat("  ", x$method, " sensitivity, ", x$scale, " scale; ",
-      length(x$outputs), " outputs, ", length(x$parameters), " parameters, ",
-      length(x$time), " time points\n", sep = "")
+  cat(
+    "  ",
+    x$method,
+    " sensitivity, ",
+    x$scale,
+    " scale; ",
+    length(x$outputs),
+    " outputs, ",
+    length(x$parameters),
+    " parameters, ",
+    length(x$time),
+    " time points\n",
+    sep = ""
+  )
   cat("  parameters: ", qsp_truncate_list(x$parameters), "\n", sep = "")
   if (x$diagnostics$n_na > 0L) {
-    cat("  ", x$diagnostics$n_na, " relative values are NA (output is 0)\n",
-        sep = "")
+    cat(
+      "  ",
+      x$diagnostics$n_na,
+      " relative values are NA (output is 0)\n",
+      sep = ""
+    )
   }
   invisible(x)
 }
 
 #' @export
-as.data.frame.qsp_sensitivity <- function(x, row.names = NULL,
-                                           optional = FALSE, ...) {
+as.data.frame.qsp_sensitivity <- function(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  ...
+) {
   qsp_check_dots_empty(...)
   if (x$method != "local") {
     out <- x$indices
-    if (!is.null(row.names)) rownames(out) <- row.names
+    if (!is.null(row.names)) {
+      rownames(out) <- row.names
+    }
     return(out)
   }
   n_t <- length(x$time)
@@ -229,35 +324,85 @@ as.data.frame.qsp_sensitivity <- function(x, row.names = NULL,
     value = as.vector(x$values),
     stringsAsFactors = FALSE
   )
-  if (!is.null(row.names)) rownames(out) <- row.names
+  if (!is.null(row.names)) {
+    rownames(out) <- row.names
+  }
   out
 }
 
-qsp_sensitivity_global <- function(model, parameters, entry, times, method, bounds,
-                                   seed, control, dose, merged, solver, rtol, atol) {
+qsp_sensitivity_global <- function(
+  model,
+  parameters,
+  entry,
+  times,
+  method,
+  bounds,
+  seed,
+  control,
+  dose,
+  merged,
+  solver,
+  rtol,
+  atol
+) {
   seed <- seed %||% 1
   qsp_check_seed(seed)
   ctl <- qsp_global_control(method, control)
   bnd <- qsp_global_bounds(bounds, parameters, ctl$sampling)
-  qsp_check_variants(model, list(variant(parameters = vapply(parameters, function(id) {
-    if (id %in% names(merged$parameters)) merged$parameters[[id]] else model$parameters[[id]]$value
-  }, numeric(1)))))
+  qsp_check_variants(
+    model,
+    list(variant(
+      parameters = vapply(
+        parameters,
+        function(id) {
+          if (id %in% names(merged$parameters)) {
+            merged$parameters[[id]]
+          } else {
+            model$parameters[[id]]$value
+          }
+        },
+        numeric(1)
+      )
+    ))
+  )
   solver_used <- qsp_select_solver(model, solver)
   fixed <- c(merged$parameters, merged$initials, merged$compartments)
   fixed <- fixed[setdiff(names(fixed), parameters)]
-  fn <- switch(method, sobol = qsp_sobol, morris = qsp_morris, mpgsa = qsp_mpgsa)
-  res <- fn(model, parameters, bnd, ctl, seed, fixed, dose, times, entry$outputs$names,
-            solver_used, rtol, atol)
+  fn <- switch(
+    method,
+    sobol = qsp_sobol,
+    morris = qsp_morris,
+    mpgsa = qsp_mpgsa
+  )
+  res <- fn(
+    model,
+    parameters,
+    bnd,
+    ctl,
+    seed,
+    fixed,
+    dose,
+    times,
+    entry$outputs$names,
+    solver_used,
+    rtol,
+    atol
+  )
   indices <- res$indices
   if (method != "mpgsa") {
     time_of <- times[res$scalar$time]
     output_of <- entry$outputs$names[res$scalar$output]
-    indices <- do.call(rbind, lapply(indices, function(d) {
-      d$time <- time_of
-      d$output <- output_of
-      d
-    }))
-    indices <- indices[order(indices$output, indices$time, match(indices$parameter, parameters)), ]
+    indices <- do.call(
+      rbind,
+      lapply(indices, function(d) {
+        d$time <- time_of
+        d$output <- output_of
+        d
+      })
+    )
+    indices <- indices[
+      order(indices$output, indices$time, match(indices$parameter, parameters)),
+    ]
     rownames(indices) <- NULL
   }
   structure(

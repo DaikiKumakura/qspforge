@@ -37,8 +37,10 @@ qsp_optional_string <- function(x) {
     return(NULL)
   }
   if (!is.character(x) || length(x) != 1L || is.na(x)) {
-    stop("internal error: condition fields must be single strings",
-         call. = FALSE)
+    stop(
+      "internal error: condition fields must be single strings",
+      call. = FALSE
+    )
   }
   if (identical(x, "")) NULL else x
 }
@@ -76,13 +78,19 @@ qsp_error <- function(
   component_id <- qsp_optional_string(component_id)
   suggestion <- qsp_optional_string(suggestion)
   if (!is.null(issues) && !identical(class, "qspforge_validation_error")) {
-    stop("internal error: issues are only allowed on validation errors",
-         call. = FALSE)
+    stop(
+      "internal error: issues are only allowed on validation errors",
+      call. = FALSE
+    )
   }
   structure(
     list(
-      message = qsp_format_message(message, component, component_id,
-                                   suggestion),
+      message = qsp_format_message(
+        message,
+        component,
+        component_id,
+        suggestion
+      ),
       call = call,
       component = component,
       component_id = component_id,

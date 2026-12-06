@@ -11,13 +11,22 @@ io_model <- function() {
     add_parameter("kg", 0.01, "1/h") |>
     add_parameter("t_stop", 24, "h") |>
     add_parameter("R0", 5, "nmol/L") |>
-    add_reaction("bind", "L + R <-> P", forward_rate = "kon * L * R",
-                 reverse_rate = "koff * P") |>
+    add_reaction(
+      "bind",
+      "L + R <-> P",
+      forward_rate = "kon * L * R",
+      reverse_rate = "koff * P"
+    ) |>
     add_reaction("elim", "L ->", rate = "kel * L") |>
     add_ode("Tumor", "kg * Tumor") |>
     add_rule("initial", "R", "R0") |>
-    add_event("stop", "time >= t_stop", c(kel = "0"), delay = 1,
-              priority = 2) |>
+    add_event(
+      "stop",
+      "time >= t_stop",
+      c(kel = "0"),
+      delay = 1,
+      priority = 2
+    ) |>
     add_observable("RO", "P / (R + P)", "1")
 }
 
@@ -31,8 +40,10 @@ test_that("write -> read gives the same model", {
   expect_identical(write_model(m, path), path)
   back <- read_model(path)
   expect_s3_class(back, "qsp_model")
-  expect_identical(qspforge:::qsp_canonical_json(qspforge:::qsp_model_document(back)),
-                   qspforge:::qsp_canonical_json(qspforge:::qsp_model_document(m)))
+  expect_identical(
+    qspforge:::qsp_canonical_json(qspforge:::qsp_model_document(back)),
+    qspforge:::qsp_canonical_json(qspforge:::qsp_model_document(m))
+  )
   expect_identical(back$events$stop$delay, 1)
   expect_identical(back$species$P$initial_type, "amount")
   r1 <- simulate(m, times = c(0, 10, 30))
@@ -42,14 +53,21 @@ test_that("write -> read gives the same model", {
 
 test_that("write -> read -> write is byte-identical", {
   m <- io_model()
-  m$metadata <- list(author = "test", tags = list("a", "b"), version = 2,
-                     reviewed = TRUE, note = NULL)
+  m$metadata <- list(
+    author = "test",
+    tags = list("a", "b"),
+    version = 2,
+    reviewed = TRUE,
+    note = NULL
+  )
   p1 <- local_model_file()
   p2 <- local_model_file()
   write_model(m, p1)
   write_model(read_model(p1), p2)
-  expect_identical(readBin(p1, "raw", file.size(p1)),
-                   readBin(p2, "raw", file.size(p2)))
+  expect_identical(
+    readBin(p1, "raw", file.size(p1)),
+    readBin(p2, "raw", file.size(p2))
+  )
 })
 
 test_that("files use sorted keys, two-space indentation and LF endings", {
@@ -70,8 +88,11 @@ test_that("a fixed model gives a fixed canonical document (golden value)", {
     add_compartment("central", volume = 3, unit = "L") |>
     add_species("Drug", compartment = "central", initial = 0, unit = "mg/L") |>
     add_parameter("CL", value = 5, unit = "L/h") |>
-    add_ode(target = "Drug", rhs = "-CL / central * Drug",
-            basis = "concentration")
+    add_ode(
+      target = "Drug",
+      rhs = "-CL / central * Drug",
+      basis = "concentration"
+    )
   expect_identical(
     qspforge:::qsp_canonical_json(qspforge:::qsp_model_document(m)),
     paste0(
@@ -90,13 +111,16 @@ test_that("a fixed model gives a fixed canonical document (golden value)", {
 
 test_that("canonical JSON follows RFC 8785 for strings and key order", {
   cj <- qspforge:::qsp_canonical_json
-  expect_identical(cj(list(b = 1, a = list(), c = NULL)),
-                   '{"a":{},"b":1,"c":null}')
-  expect_identical(cj("a\"b\\c\n\t\u0001é"),
-                   '"a\\"b\\\\c\\n\\t\\u0001é"')
+  expect_identical(
+    cj(list(b = 1, a = list(), c = NULL)),
+    '{"a":{},"b":1,"c":null}'
+  )
+  expect_identical(cj("a\"b\\c\n\t\u0001é"), '"a\\"b\\\\c\\n\\t\\u0001é"')
   # UTF-16 order: U+00E9 (0x00E9) sorts before U+1F600 (surrogate 0xD83D)
-  expect_identical(cj(list("\U0001F600" = 1, "é" = 2, z = 3)),
-                   paste0('{"z":3,"é":2,"\U0001F600":1}'))
+  expect_identical(
+    cj(list("\U0001F600" = 1, "é" = 2, z = 3)),
+    paste0('{"z":3,"é":2,"\U0001F600":1}')
+  )
   expect_identical(cj(list(1, "x", TRUE)), '[1,"x",true]')
   expect_error(cj(c(1, 2)), class = "qspforge_io_error")
   expect_error(cj(list(a = 1, a = 2)), class = "qspforge_io_error")
@@ -105,19 +129,27 @@ test_that("canonical JSON follows RFC 8785 for strings and key order", {
 test_that("write_model validates arguments and the model", {
   m <- io_model()
   path <- local_model_file()
-  expect_error(write_model(m, sub("\\.qsp\\.json$", ".json", path)),
-               class = "qspforge_io_error")
-  expect_error(write_model(m, path, format = "sbml"),
-               class = "qspforge_backend_error")
+  expect_error(
+    write_model(m, sub("\\.qsp\\.json$", ".json", path)),
+    class = "qspforge_io_error"
+  )
+  expect_error(
+    write_model(m, path, format = "sbml"),
+    class = "qspforge_backend_error"
+  )
   expect_error(write_model(m, path, format = "rds"), class = "qspforge_error")
   write_model(m, path)
   expect_error(write_model(m, path), class = "qspforge_io_error")
   expect_identical(write_model(m, path, overwrite = TRUE), path)
   bad <- m |> add_observable("O", "nope", "1")
-  expect_error(write_model(bad, local_model_file()),
-               class = "qspforge_validation_error")
-  expect_error(write_model(m, file.path(tempdir(), "no_such_dir", "m.qsp.json")),
-               class = "qspforge_io_error")
+  expect_error(
+    write_model(bad, local_model_file()),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    write_model(m, file.path(tempdir(), "no_such_dir", "m.qsp.json")),
+    class = "qspforge_io_error"
+  )
   leftovers <- list.files(dirname(path), pattern = "^\\.qspforge-")
   expect_length(leftovers, 0)
 })
@@ -155,11 +187,17 @@ test_that("read_model rejects malformed files with JSON pointers", {
     path <- write_text(b)
     expect_error(read_model(path), class = "qspforge_io_error", info = b)
   }
-  cnd <- tryCatch(read_model(write_text(sub('"volume": 2', '"volume": "2"', txt))),
-                  qspforge_io_error = function(e) e)
+  cnd <- tryCatch(
+    read_model(write_text(sub('"volume": 2', '"volume": "2"', txt))),
+    qspforge_io_error = function(e) e
+  )
   expect_identical(cnd$component, "/compartments/central/volume")
   cnd <- tryCatch(
-    read_model(write_text(sub('"schema_version": "1.0"', '"schema_version": "9.0"', txt))),
+    read_model(write_text(sub(
+      '"schema_version": "1.0"',
+      '"schema_version": "9.0"',
+      txt
+    ))),
     qspforge_io_error = function(e) e
   )
   expect_match(cnd$suggestion, "Upgrade qspforge")
@@ -177,11 +215,15 @@ test_that("read_model checks encoding and paths", {
   writeBin(c(charToRaw('{"name": "'), as.raw(0xe9), charToRaw('"}')), con)
   close(con)
   expect_error(read_model(latin1), class = "qspforge_io_error")
-  expect_error(read_model(file.path(tempdir(), "missing.qsp.json")),
-               class = "qspforge_io_error")
+  expect_error(
+    read_model(file.path(tempdir(), "missing.qsp.json")),
+    class = "qspforge_io_error"
+  )
   expect_error(read_model("model.json"), class = "qspforge_io_error")
-  expect_error(read_model("m.qsp.json", format = "sbml"),
-               class = "qspforge_backend_error")
+  expect_error(
+    read_model("m.qsp.json", format = "sbml"),
+    class = "qspforge_backend_error"
+  )
 })
 
 test_that("reading a model never evaluates embedded code (spec 6.9)", {
@@ -189,21 +231,30 @@ test_that("reading a model never evaluates embedded code (spec 6.9)", {
   unlink(marker)
   code <- sprintf("file.create('%s')", gsub("\\\\", "/", marker))
   txt <- valid_text()
-  evil <- sub('"label": "Central"',
-              sprintf('"label": "%s"', gsub('"', '\\\\"', code)), txt)
+  evil <- sub(
+    '"label": "Central"',
+    sprintf('"label": "%s"', gsub('"', '\\\\"', code)),
+    txt
+  )
   m <- read_model(write_text(evil))
   expect_identical(m$compartments$central$label, code)
   expect_false(file.exists(marker))
-  evil_expr <- sub('"rhs": "kg \\* Tumor"',
-                   sprintf('"rhs": "%s"', gsub('"', '\\\\"', code)), txt)
+  evil_expr <- sub(
+    '"rhs": "kg \\* Tumor"',
+    sprintf('"rhs": "%s"', gsub('"', '\\\\"', code)),
+    txt
+  )
   expect_error(read_model(write_text(evil_expr)), class = "qspforge_io_error")
   expect_false(file.exists(marker))
 })
 
 test_that("the JSON schema accepts written files", {
   skip_if_not_installed("jsonvalidate")
-  schema <- system.file("schema", "qsp-model-1.0.schema.json",
-                        package = "qspforge")
+  schema <- system.file(
+    "schema",
+    "qsp-model-1.0.schema.json",
+    package = "qspforge"
+  )
   path <- local_model_file()
   write_model(io_model(), path)
   expect_true(jsonvalidate::json_validate(path, schema, engine = "ajv"))

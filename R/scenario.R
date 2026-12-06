@@ -7,7 +7,11 @@ qsp_species_amount_unit <- function(model, id) {
   if (identical(s$initial_type, "amount")) {
     return(s$unit)
   }
-  qsp_unit_combine(s$unit, "*", model$compartments[[s$compartment]]$unit)$display
+  qsp_unit_combine(
+    s$unit,
+    "*",
+    model$compartments[[s$compartment]]$unit
+  )$display
 }
 
 qsp_species_concentration_unit <- function(model, id) {
@@ -15,7 +19,11 @@ qsp_species_concentration_unit <- function(model, id) {
   if (identical(s$initial_type, "concentration")) {
     return(s$unit)
   }
-  qsp_unit_combine(s$unit, "/", model$compartments[[s$compartment]]$unit)$display
+  qsp_unit_combine(
+    s$unit,
+    "/",
+    model$compartments[[s$compartment]]$unit
+  )$display
 }
 
 qsp_rule_type <- function(model, id) {
@@ -32,8 +40,11 @@ qsp_check_doses <- function(model, doses) {
         if (is.null(owner)) {
           sprintf("Invalid dose target '%s': no such species.", target)
         } else {
-          sprintf("Invalid dose target '%s': it is a %s, not a species.",
-                  target, owner)
+          sprintf(
+            "Invalid dose target '%s': it is a %s, not a species.",
+            target,
+            owner
+          )
         },
         class = "qspforge_validation_error",
         component = "dose",
@@ -80,8 +91,12 @@ qsp_check_variants <- function(model, variants) {
     type <- qsp_rule_type(model, id)
     if (type %in% c("assignment", "algebraic")) {
       qsp_abort(
-        sprintf("Variant sets %s '%s', which is determined by an %s rule.",
-                what, id, type),
+        sprintf(
+          "Variant sets %s '%s', which is determined by an %s rule.",
+          what,
+          id,
+          type
+        ),
         class = "qspforge_validation_error",
         component = "variant",
         component_id = id
@@ -111,7 +126,9 @@ qsp_check_variants <- function(model, variants) {
   }
   for (v in variants) {
     for (id in names(v$parameters)) {
-      if (!id %in% names(model$parameters)) unknown(id, "parameter")
+      if (!id %in% names(model$parameters)) {
+        unknown(id, "parameter")
+      }
       check_rules(id, "parameter")
     }
     for (id in names(v$initials)) {
@@ -127,8 +144,10 @@ qsp_check_variants <- function(model, variants) {
       }
       if (nonnegative && v$initials[[id]] < 0) {
         qsp_abort(
-          sprintf("Variant initial value for '%s' is negative but nonnegative = TRUE.",
-                  id),
+          sprintf(
+            "Variant initial value for '%s' is negative but nonnegative = TRUE.",
+            id
+          ),
           class = "qspforge_validation_error",
           component = "variant",
           component_id = id
@@ -136,7 +155,9 @@ qsp_check_variants <- function(model, variants) {
       }
     }
     for (id in names(v$compartments)) {
-      if (!id %in% names(model$compartments)) unknown(id, "compartment")
+      if (!id %in% names(model$compartments)) {
+        unknown(id, "compartment")
+      }
       check_rules(id, "compartment")
     }
   }

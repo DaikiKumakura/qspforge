@@ -7,15 +7,22 @@ pk <- function(V = 3, CL = 5) {
     add_compartment("central", volume = V, unit = "L") |>
     add_species("Drug", compartment = "central", initial = 0, unit = "mg/L") |>
     add_parameter("CL", value = CL, unit = "L/h") |>
-    add_ode(target = "Drug", rhs = "-CL / central * Drug",
-            basis = "concentration")
+    add_ode(
+      target = "Drug",
+      rhs = "-CL / central * Drug",
+      basis = "concentration"
+    )
 }
 
 bolus_ref <- function(t, times_d, amount, V, k) {
-  vapply(t, function(tt) {
-    d <- times_d[times_d <= tt]
-    sum(amount / V * exp(-k * (tt - d)))
-  }, numeric(1))
+  vapply(
+    t,
+    function(tt) {
+      d <- times_d[times_d <= tt]
+      sum(amount / V * exp(-k * (tt - d)))
+    },
+    numeric(1)
+  )
 }
 
 # --- arguments -----------------------------------------------------------------
@@ -27,8 +34,10 @@ test_that("times and end/step are exclusive and seq() based", {
   expect_error(simulate(m), class = "qspforge_error")
   expect_error(simulate(m, end = 10), class = "qspforge_error")
   expect_error(simulate(m, step = 1), class = "qspforge_error")
-  expect_error(simulate(m, times = 1:3, end = 3, step = 1),
-               class = "qspforge_error")
+  expect_error(
+    simulate(m, times = 1:3, end = 3, step = 1),
+    class = "qspforge_error"
+  )
   expect_error(simulate(m, times = c(2, 1)), class = "qspforge_error")
   expect_error(simulate(m, times = c(1, 1)), class = "qspforge_error")
   expect_error(simulate(m, times = c(-1, 1)), class = "qspforge_error")
@@ -39,14 +48,23 @@ test_that("times and end/step are exclusive and seq() based", {
 
 test_that("other arguments are validated", {
   m <- pk()
-  expect_error(simulate(m, times = 1, solver = "lsoda"), class = "qspforge_error")
+  expect_error(
+    simulate(m, times = 1, solver = "lsoda"),
+    class = "qspforge_error"
+  )
   # pk() has an ODE, which stochastic solvers do not accept
-  expect_error(simulate(m, times = 1, solver = "ssa"),
-               class = "qspforge_validation_error")
-  expect_error(simulate(m, times = 1, backend = "rxode2"),
-               class = "qspforge_backend_error")
-  expect_error(simulate(m, times = 1, backend = "deSolve"),
-               class = "qspforge_error")
+  expect_error(
+    simulate(m, times = 1, solver = "ssa"),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    simulate(m, times = 1, backend = "rxode2"),
+    class = "qspforge_backend_error"
+  )
+  expect_error(
+    simulate(m, times = 1, backend = "deSolve"),
+    class = "qspforge_error"
+  )
   expect_error(simulate(m, times = 1, rtol = 0), class = "qspforge_error")
   expect_error(simulate(m, times = 1, rtol = 1), class = "qspforge_error")
   expect_error(simulate(m, times = 1, atol = -1), class = "qspforge_error")
@@ -57,8 +75,10 @@ test_that("other arguments are validated", {
   expect_error(simulate(m, times = 1, nsim = 2), class = "qspforge_error")
   expect_error(simulate(m, times = 1, unknown = 2), class = "qspforge_error")
   expect_error(simulate(m, times = 1, dose = 1), class = "qspforge_error")
-  expect_error(simulate(m, times = 1, variant = list(1)),
-               class = "qspforge_error")
+  expect_error(
+    simulate(m, times = 1, variant = list(1)),
+    class = "qspforge_error"
+  )
 })
 
 test_that("invalid models are rejected before simulation", {
@@ -70,15 +90,27 @@ test_that("outputs are resolved with units", {
   m <- pk() |> add_observable("Cug", "Drug", "ug/mL")
   r <- simulate(m, times = c(0, 1))
   expect_identical(r$outputs, c("Drug", "Cug"))
-  r <- simulate(m, times = c(0, 1),
-                outputs = c("amount(Drug)", "CL", "central", "Cug"))
-  expect_identical(r$units, c("amount(Drug)" = "mg", CL = "L/h",
-                              central = "L", Cug = "ug/mL"))
-  expect_error(simulate(m, times = 1, outputs = "nope"), class = "qspforge_error")
-  expect_error(simulate(m, times = 1, outputs = c("Drug", "Drug")),
-               class = "qspforge_error")
-  expect_error(simulate(m, times = 1, outputs = "amount(CL)"),
-               class = "qspforge_error")
+  r <- simulate(
+    m,
+    times = c(0, 1),
+    outputs = c("amount(Drug)", "CL", "central", "Cug")
+  )
+  expect_identical(
+    r$units,
+    c("amount(Drug)" = "mg", CL = "L/h", central = "L", Cug = "ug/mL")
+  )
+  expect_error(
+    simulate(m, times = 1, outputs = "nope"),
+    class = "qspforge_error"
+  )
+  expect_error(
+    simulate(m, times = 1, outputs = c("Drug", "Drug")),
+    class = "qspforge_error"
+  )
+  expect_error(
+    simulate(m, times = 1, outputs = "amount(CL)"),
+    class = "qspforge_error"
+  )
 })
 
 # --- result object -----------------------------------------------------------
@@ -101,8 +133,15 @@ test_that("results have the documented structure", {
   expect_s3_class(s, "summary.qsp_result")
   expect_output(print(s), "Simulation of PK model")
   d <- r$diagnostics
-  for (f in c("solver", "stats", "nonnegative_corrections", "event_log",
-              "dose_log", "skipped_doses", "discontinuities")) {
+  for (f in c(
+    "solver",
+    "stats",
+    "nonnegative_corrections",
+    "event_log",
+    "dose_log",
+    "skipped_doses",
+    "discontinuities"
+  )) {
     expect_true(f %in% names(d), info = f)
   }
   expect_identical(d$solver, "cvode_bdf")
@@ -127,14 +166,14 @@ test_that("repeated runs are identical and use the compiled-model cache", {
   expect_identical(colnames(r3$values), "amount(Drug)")
   # changing the model object is never served from a stale cache entry
   m2 <- add_parameter(m, "extra", 1, "1")
-  expect_identical(simulate(m2, dose = d, times = c(0, 1, 2))$values,
-                   r1$values)
+  expect_identical(simulate(m2, dose = d, times = c(0, 1, 2))$values, r1$values)
   m3 <- m
   m3$parameters$CL$value <- 10
-  expect_false(identical(simulate(m3, dose = d, times = c(0, 1, 2))$values,
-                         r1$values))
-  expect_identical(simulate(m, dose = d, times = c(0, 1, 2))$values,
-                   r1$values)
+  expect_false(identical(
+    simulate(m3, dose = d, times = c(0, 1, 2))$values,
+    r1$values
+  ))
+  expect_identical(simulate(m, dose = d, times = c(0, 1, 2))$values, r1$values)
 })
 
 test_that("variants and doses change values without recompiling", {
@@ -142,7 +181,12 @@ test_that("variants and doses change values without recompiling", {
   d <- dose("Drug", 100, "mg")
   simulate(m, dose = d, times = c(0, 1))
   n_before <- length(ls(qspforge:::qsp_cache))
-  a <- simulate(m, dose = d, times = c(0, 1), variant = variant(parameters = c(CL = 1)))
+  a <- simulate(
+    m,
+    dose = d,
+    times = c(0, 1),
+    variant = variant(parameters = c(CL = 1))
+  )
   b <- simulate(m, dose = dose("Drug", 50, "mg"), times = c(0, 1))
   expect_identical(length(ls(qspforge:::qsp_cache)), n_before)
   expect_false(identical(a$values, b$values))
@@ -151,8 +195,14 @@ test_that("variants and doses change values without recompiling", {
 # --- dosing --------------------------------------------------------------------
 
 test_that("the UX example matches the analytic solution (spec 1.5)", {
-  regimen <- dose(target = "Drug", amount = 100, unit = "mg", time = 0,
-                  interval = 24, n = 7)
+  regimen <- dose(
+    target = "Drug",
+    amount = 100,
+    unit = "mg",
+    time = 0,
+    interval = 24,
+    n = 7
+  )
   r <- simulate(pk(), dose = regimen, end = 168, step = 0.1)
   ref <- bolus_ref(r$time, seq(0, 144, 24), 100, 3, 5 / 3)
   expect_lte(rel_err(r$values[, "Drug"], ref), 1e-6)
@@ -160,53 +210,79 @@ test_that("the UX example matches the analytic solution (spec 1.5)", {
 })
 
 test_that("outputs at dose times are post-dose values (right-continuous)", {
-  r <- simulate(pk(), dose = dose("Drug", 30, "mg", time = 1), times = c(0, 1, 2))
+  r <- simulate(
+    pk(),
+    dose = dose("Drug", 30, "mg", time = 1),
+    times = c(0, 1, 2)
+  )
   expect_identical(unname(r$values[1, "Drug"]), 0)
   expect_equal(unname(r$values[2, "Drug"]), 10, tolerance = 1e-12)
 })
 
 test_that("infusions match the analytic solution", {
-  r <- simulate(pk(), dose = dose("Drug", 100, "mg", duration = 2),
-                times = c(0, 0.5, 1, 2, 3, 5))
+  r <- simulate(
+    pk(),
+    dose = dose("Drug", 100, "mg", duration = 2),
+    times = c(0, 0.5, 1, 2, 3, 5)
+  )
   k <- 5 / 3
-  ref <- ifelse(r$time <= 2, 50 / 5 * (1 - exp(-k * r$time)),
-                50 / 5 * (1 - exp(-k * 2)) * exp(-k * (r$time - 2)))
+  ref <- ifelse(
+    r$time <= 2,
+    50 / 5 * (1 - exp(-k * r$time)),
+    50 / 5 * (1 - exp(-k * 2)) * exp(-k * (r$time - 2))
+  )
   expect_lte(rel_err(r$values[, "Drug"], ref), 1e-6)
-  r2 <- simulate(pk(), dose = dose("Drug", 100, "mg", rate = 50),
-                 times = c(0, 0.5, 1, 2, 3, 5))
+  r2 <- simulate(
+    pk(),
+    dose = dose("Drug", 100, "mg", rate = 50),
+    times = c(0, 0.5, 1, 2, 3, 5)
+  )
   expect_lte(rel_err(r2$values[, "Drug"], ref), 1e-6)
 })
 
 test_that("dose units are converted and doses after the last time skipped", {
-  r <- simulate(pk(), dose = list(dose("Drug", 3000, "ug"),
-                                  dose("Drug", 1, "g", time = 50)),
-                times = c(0, 1))
+  r <- simulate(
+    pk(),
+    dose = list(dose("Drug", 3000, "ug"), dose("Drug", 1, "g", time = 50)),
+    times = c(0, 1)
+  )
   expect_equal(unname(r$values[1, "Drug"]), 1, tolerance = 1e-12)
   expect_identical(r$diagnostics$skipped_doses$time, 50)
 })
 
 test_that("bioavailability and lag are applied", {
-  r <- simulate(pk(), dose = dose("Drug", 30, "mg", lag = 0.5,
-                                  bioavailability = 0.5),
-                times = c(0, 0.5))
+  r <- simulate(
+    pk(),
+    dose = dose("Drug", 30, "mg", lag = 0.5, bioavailability = 0.5),
+    times = c(0, 0.5)
+  )
   expect_equal(unname(r$values[2, "Drug"]), 5, tolerance = 1e-12)
 })
 
 test_that("invalid dose targets are rejected", {
-  expect_error(simulate(pk(), dose = dose("CL", 1, "mg"), times = 1),
-               class = "qspforge_validation_error")
-  expect_error(simulate(pk(), dose = dose("Drug", 1, "mol"), times = 1),
-               class = "qspforge_unit_error")
+  expect_error(
+    simulate(pk(), dose = dose("CL", 1, "mg"), times = 1),
+    class = "qspforge_validation_error"
+  )
+  expect_error(
+    simulate(pk(), dose = dose("Drug", 1, "mol"), times = 1),
+    class = "qspforge_unit_error"
+  )
 })
 
 # --- variants ------------------------------------------------------------------
 
 test_that("variants change values without modifying the model", {
   m <- pk()
-  r <- simulate(m, dose = dose("Drug", 100, "mg"), times = c(0, 2),
-                variant = list(variant(parameters = c(CL = 1)),
-                               variant(parameters = c(CL = 2),
-                                       compartments = c(central = 4))))
+  r <- simulate(
+    m,
+    dose = dose("Drug", 100, "mg"),
+    times = c(0, 2),
+    variant = list(
+      variant(parameters = c(CL = 1)),
+      variant(parameters = c(CL = 2), compartments = c(central = 4))
+    )
+  )
   ref <- 100 / 4 * exp(-2 / 4 * 2)
   expect_equal(unname(r$values[2, "Drug"]), ref, tolerance = 1e-7)
   expect_identical(m$parameters$CL$value, 5)
@@ -224,8 +300,12 @@ test_that("first-order absorption via a depot matches the Bateman function", {
     add_species("Drug", "central", 0, "mg/L") |>
     add_parameter("ka", 1, "1/h") |>
     add_parameter("ke", 0.2, "1/h") |>
-    add_reaction("absorption", "Depot -> Drug", rate = "ka * amount(Depot)",
-                 rate_basis = "amount") |>
+    add_reaction(
+      "absorption",
+      "Depot -> Drug",
+      rate = "ka * amount(Depot)",
+      rate_basis = "amount"
+    ) |>
     add_reaction("elim", "Drug ->", rate = "ke * Drug")
   r <- simulate(m, dose = dose("Depot", 100, "mg"), times = seq(0, 24, 1))
   ref <- 100 / 10 / (1 - 0.2) * (exp(-0.2 * r$time) - exp(-r$time))
@@ -283,8 +363,10 @@ test_that("algebraic rules are solved with IDA", {
   r <- simulate(m, times = c(0, 1, 2))
   expect_identical(r$diagnostics$solver, "ida")
   expect_lte(rel_err(r$values[, "zobs"], 2 * exp(-c(0, 1, 2))), 1e-6)
-  expect_error(simulate(m, times = 1, solver = "cvode_bdf"),
-               class = "qspforge_solver_error")
+  expect_error(
+    simulate(m, times = 1, solver = "cvode_bdf"),
+    class = "qspforge_solver_error"
+  )
 })
 
 test_that("ODE models give the same answer with all deterministic solvers", {
@@ -308,8 +390,11 @@ test_that("concentration-basis ODEs handle dynamic volumes", {
     add_ode("S", "-S * g / V", basis = "concentration")
   r <- simulate(m, times = c(0, 1, 2), outputs = c("S", "amount(S)", "V"))
   expect_equal(unname(r$values[, "amount(S)"]), c(10, 10, 10), tolerance = 1e-8)
-  expect_equal(unname(r$values[, "S"]), 10 / (1 + 0.5 * c(0, 1, 2)),
-               tolerance = 1e-8)
+  expect_equal(
+    unname(r$values[, "S"]),
+    10 / (1 + 0.5 * c(0, 1, 2)),
+    tolerance = 1e-8
+  )
 })
 
 test_that("volumes that reach zero are solver errors", {
@@ -317,8 +402,10 @@ test_that("volumes that reach zero are solver errors", {
     add_compartment("V", 1, "L") |>
     add_parameter("g", 1, "L/h") |>
     add_ode("V", "-g")
-  expect_error(simulate(m, times = c(0, 2), outputs = "V"),
-               class = "qspforge_solver_error")
+  expect_error(
+    simulate(m, times = c(0, 2), outputs = "V"),
+    class = "qspforge_solver_error"
+  )
 })
 
 # --- events ------------------------------------------------------------------
@@ -346,8 +433,11 @@ test_that("time-triggered events stop exactly at their time", {
   r <- simulate(m, times = c(0, 1.25, 2))
   expect_identical(r$diagnostics$event_log$time, 1.25)
   expect_equal(unname(r$values[2, "x"]), exp(-1.25) + 1, tolerance = 1e-8)
-  expect_equal(unname(r$values[3, "x"]), (exp(-1.25) + 1) * exp(-0.75),
-               tolerance = 1e-7)
+  expect_equal(
+    unname(r$values[3, "x"]),
+    (exp(-1.25) + 1) * exp(-0.75),
+    tolerance = 1e-7
+  )
 })
 
 test_that("events with a true trigger at time 0 fire at time 0", {
@@ -414,8 +504,10 @@ test_that("non-finite right-hand sides are solver errors naming the equation", {
     add_state("x", 1, "1") |>
     add_parameter("k", 1, "1/h") |>
     add_ode("x", "k * log(x - 2)")
-  cnd <- tryCatch(simulate(m, times = c(0, 1)),
-                  qspforge_solver_error = function(e) e)
+  cnd <- tryCatch(
+    simulate(m, times = c(0, 1)),
+    qspforge_solver_error = function(e) e
+  )
   expect_s3_class(cnd, "qspforge_solver_error")
   expect_match(conditionMessage(cnd), "non-finite value")
   expect_match(conditionMessage(cnd), "d\\(x\\)/dt")
@@ -433,8 +525,10 @@ test_that("small negative values are corrected and recorded", {
   # Exponential decay to ~1e-30 makes the solver produce tiny negatives.
   r <- simulate(pk(), dose = dose("Drug", 100, "mg"), times = c(0, 100))
   corr <- r$diagnostics$nonnegative_corrections
-  expect_identical(names(corr),
-                   c("component_id", "count", "first_time", "min_value"))
+  expect_identical(
+    names(corr),
+    c("component_id", "count", "first_time", "min_value")
+  )
   if (nrow(corr) > 0L) {
     expect_true(all(corr$min_value >= -10 * 1e-10))
     expect_identical(corr$component_id, "Drug")
@@ -452,16 +546,26 @@ test_that("native batch runs agree with single runs and ignore the thread count"
   a <- qspforge:::qsp_simulate_many(m, ov, d, times, cores = 1)
   expect_identical(dim(a), c(length(times), 1L, 5L))
   for (i in 1:5) {
-    single <- simulate(m, dose = d, times = times,
-                       variant = variant(parameters = c(CL = unname(ov[i, "CL"])),
-                                         compartments = c(central = unname(ov[i, "central"]))))
+    single <- simulate(
+      m,
+      dose = d,
+      times = times,
+      variant = variant(
+        parameters = c(CL = unname(ov[i, "CL"])),
+        compartments = c(central = unname(ov[i, "central"]))
+      )
+    )
     expect_identical(a[, 1, i], unname(single$values[, "Drug"]))
   }
   expect_identical(qspforge:::qsp_simulate_many(m, ov, d, times, cores = 3), a)
-  expect_error(qspforge:::qsp_simulate_many(m, unname(ov), d, times),
-               class = "qspforge_error")
-  expect_error(qspforge:::qsp_simulate_many(m, cbind(nope = 1:2), d, times),
-               class = "qspforge_validation_error")
+  expect_error(
+    qspforge:::qsp_simulate_many(m, unname(ov), d, times),
+    class = "qspforge_error"
+  )
+  expect_error(
+    qspforge:::qsp_simulate_many(m, cbind(nope = 1:2), d, times),
+    class = "qspforge_validation_error"
+  )
 })
 
 test_that("a failing run is reported with its index", {
@@ -470,9 +574,14 @@ test_that("a failing run is reported with its index", {
     add_parameter("r", 0, "1/h") |>
     add_ode("x", "-r")
   ov <- cbind(r = c(0, 5))
-  cnd <- tryCatch(qspforge:::qsp_simulate_many(m, ov, NULL, c(0, 2)),
-                  qspforge_solver_error = function(e) e)
+  cnd <- tryCatch(
+    qspforge:::qsp_simulate_many(m, ov, NULL, c(0, 2)),
+    qspforge_solver_error = function(e) e
+  )
   expect_s3_class(cnd, "qspforge_solver_error")
-  expect_match(conditionMessage(cnd), "1 of 2 runs failed; first (run 2)",
-               fixed = TRUE)
+  expect_match(
+    conditionMessage(cnd),
+    "1 of 2 runs failed; first (run 2)",
+    fixed = TRUE
+  )
 })

@@ -4,8 +4,11 @@
 # with the default tolerances (rtol = 1e-8, atol = 1e-10).
 
 reference_model <- function(name) {
-  path <- system.file("examples", paste0(name, ".qsp.json"),
-                      package = "qspforge")
+  path <- system.file(
+    "examples",
+    paste0(name, ".qsp.json"),
+    package = "qspforge"
+  )
   expect_true(nzchar(path), label = name)
   read_model(path)
 }
@@ -23,17 +26,21 @@ expect_reference <- function(result, output, ref, label = output) {
 
 # Principal branch of the Lambert W function for x >= 0 (Halley iteration).
 lambert_w <- function(x) {
-  vapply(x, function(z) {
-    w <- log1p(z)
-    for (i in 1:100) {
-      ew <- exp(w)
-      f <- w * ew - z
-      step <- f / (ew * (w + 1) - (w + 2) * f / (2 * w + 2))
-      w <- w - step
-      if (abs(step) <= 1e-15 * (1 + abs(w))) break
-    }
-    w
-  }, numeric(1))
+  vapply(
+    x,
+    function(z) {
+      w <- log1p(z)
+      for (i in 1:100) {
+        ew <- exp(w)
+        f <- w * ew - z
+        step <- f / (ew * (w + 1) - (w + 2) * f / (2 * w + 2))
+        w <- w - step
+        if (abs(step) <= 1e-15 * (1 + abs(w))) break
+      }
+      w
+    },
+    numeric(1)
+  )
 }
 
 test_that("every reference model file is valid and round-trips", {
@@ -45,22 +52,32 @@ test_that("every reference model file is valid and round-trips", {
     expect_identical(validate(m), m)
     out <- withr::local_tempfile(fileext = ".qsp.json")
     write_model(m, out)
-    expect_identical(readBin(out, "raw", file.size(out)),
-                     readBin(f, "raw", file.size(f)), info = basename(f))
+    expect_identical(
+      readBin(out, "raw", file.size(out)),
+      readBin(f, "raw", file.size(f)),
+      info = basename(f)
+    )
   }
 })
 
 test_that("R01 one-compartment IV bolus matches the analytic solution", {
   m <- reference_model("R01_iv_bolus")
   times <- seq(0, 48, by = 0.5)
-  r <- simulate(m, times = times,
-                dose = dose("Drug", 100, "mg", interval = 12, n = 3))
+  r <- simulate(
+    m,
+    times = times,
+    dose = dose("Drug", 100, "mg", interval = 12, n = 3)
+  )
   k <- 2 / 10
-  ref <- vapply(times, function(t) {
-    d <- c(0, 12, 24)
-    d <- d[d <= t]
-    sum(100 / 10 * exp(-k * (t - d)))
-  }, numeric(1))
+  ref <- vapply(
+    times,
+    function(t) {
+      d <- c(0, 12, 24)
+      d <- d[d <= t]
+      sum(100 / 10 * exp(-k * (t - d)))
+    },
+    numeric(1)
+  )
   expect_reference(r, "Drug", ref)
 })
 
@@ -70,9 +87,11 @@ test_that("R02 one-compartment infusion matches the analytic solution", {
   r <- simulate(m, times = times, dose = dose("Drug", 100, "mg", duration = 2))
   k <- 0.2
   rate <- 50
-  ref <- ifelse(times <= 2,
-                rate / 2 * (1 - exp(-k * times)),
-                rate / 2 * (1 - exp(-k * 2)) * exp(-k * (times - 2)))
+  ref <- ifelse(
+    times <= 2,
+    rate / 2 * (1 - exp(-k * times)),
+    rate / 2 * (1 - exp(-k * 2)) * exp(-k * (times - 2))
+  )
   expect_reference(r, "Drug", ref)
 })
 
@@ -87,8 +106,9 @@ test_that("R03 two-compartment PK matches the bi-exponential solution", {
   disc <- sqrt(s^2 - 4 * k10 * k21)
   alpha <- (s + disc) / 2
   beta <- (s - disc) / 2
-  a1 <- 100 * ((alpha - k21) * exp(-alpha * times) -
-                 (beta - k21) * exp(-beta * times)) / (alpha - beta)
+  a1 <- 100 *
+    ((alpha - k21) * exp(-alpha * times) - (beta - k21) * exp(-beta * times)) /
+    (alpha - beta)
   a2 <- 100 * k12 * (exp(-beta * times) - exp(-alpha * times)) / (alpha - beta)
   expect_reference(r, "Drug_c", a1 / 10)
   expect_reference(r, "Drug_p", a2 / 20)
@@ -100,9 +120,17 @@ test_that("R04 first-order absorption matches the Bateman function", {
   r <- simulate(m, times = times, dose = dose("Depot", 100, "mg"))
   ref <- 100 / 10 * 1 / (1 - 0.2) * (exp(-0.2 * times) - exp(-times))
   expect_reference(r, "Drug", ref)
-  expect_reference(simulate(m, times = times, dose = dose("Depot", 100, "mg"),
-                            outputs = "amount(Depot)"),
-                   "amount(Depot)", 100 * exp(-times), "Depot")
+  expect_reference(
+    simulate(
+      m,
+      times = times,
+      dose = dose("Depot", 100, "mg"),
+      outputs = "amount(Depot)"
+    ),
+    "amount(Depot)",
+    100 * exp(-times),
+    "Depot"
+  )
 })
 
 test_that("R05 Michaelis-Menten elimination matches the Lambert W solution", {
@@ -135,8 +163,11 @@ test_that("R06 receptor-ligand binding matches the Riccati solution", {
   expect_reference(r, "R", R0 - C)
   # Equilibrium: kon * L * R = koff * C
   last <- nrow(r$values)
-  expect_equal(unname(kon * r$values[last, "L"] * r$values[last, "R"]),
-               unname(koff * r$values[last, "C"]), tolerance = 1e-6)
+  expect_equal(
+    unname(kon * r$values[last, "L"] * r$values[last, "R"]),
+    unname(koff * r$values[last, "C"]),
+    tolerance = 1e-6
+  )
 })
 
 read_reference <- function(name) {
@@ -147,9 +178,15 @@ read_reference <- function(name) {
 test_that("R07 TMDD matches the independent high-precision reference", {
   m <- reference_model("R07_tmdd")
   ref <- read_reference("R07_tmdd")
-  r <- simulate(m, times = ref$time, dose = dose("L", 100, "nmol"),
-                outputs = c("L", "R", "P"))
-  for (out in c("L", "R", "P")) expect_reference(r, out, ref[[out]])
+  r <- simulate(
+    m,
+    times = ref$time,
+    dose = dose("L", 100, "nmol"),
+    outputs = c("L", "R", "P")
+  )
+  for (out in c("L", "R", "P")) {
+    expect_reference(r, out, ref[[out]])
+  }
 })
 
 test_that("R08 indirect response models match the reference", {
@@ -157,7 +194,9 @@ test_that("R08 indirect response models match the reference", {
   ref <- read_reference("R08_indirect_response")
   outs <- c("C", "R1", "R2", "R3", "R4")
   r <- simulate(m, times = ref$time, outputs = outs)
-  for (out in outs) expect_reference(r, out, ref[[out]])
+  for (out in outs) {
+    expect_reference(r, out, ref[[out]])
+  }
 })
 
 test_that("R09 tumor growth inhibition matches the reference", {
@@ -165,7 +204,9 @@ test_that("R09 tumor growth inhibition matches the reference", {
   ref <- read_reference("R09_tumor_growth_inhibition")
   outs <- c("C", "x1", "x2", "x3", "x4", "w")
   r <- simulate(m, times = ref$time, outputs = outs)
-  for (out in outs) expect_reference(r, out, ref[[out]])
+  for (out in outs) {
+    expect_reference(r, out, ref[[out]])
+  }
 })
 
 test_that("R10 dynamic compartment matches the constructed solution", {
@@ -182,8 +223,11 @@ test_that("R10 dynamic compartment matches the constructed solution", {
 test_that("R11 assignment rules match the analytic solution", {
   m <- reference_model("R11_assignment_rule")
   times <- seq(0, 12, by = 0.25)
-  r <- simulate(m, times = times,
-                outputs = c("Drug", "kel", "total_dose", "Drug_ug_mL"))
+  r <- simulate(
+    m,
+    times = times,
+    outputs = c("Drug", "kel", "total_dose", "Drug_ug_mL")
+  )
   ref <- 5 * exp(-0.2 * (times + 0.1 * times^2 / 2))
   expect_reference(r, "Drug", ref)
   expect_reference(r, "Drug_ug_mL", ref)
@@ -206,22 +250,34 @@ test_that("R12 state and time events match the piecewise solution", {
     t_next <- t_next + L / 0.5
   }
   log <- r$diagnostics$event_log
-  expect_identical(log$event_id, c("reset", "reset", "switch",
-                                   rep("reset", length(resets) - 2)))
+  expect_identical(
+    log$event_id,
+    c("reset", "reset", "switch", rep("reset", length(resets) - 2))
+  )
   event_times <- log$time[log$event_id == "reset"]
   expect_lte(max(abs(event_times - resets) / pmax(1, resets)), 1e-6)
   expect_identical(log$time[log$event_id == "switch"], t_switch)
-  x_ref <- vapply(times, function(t) {
-    if (t < resets[1]) return(exp(-t))
-    if (t < resets[2]) return(exp(-(t - resets[1])))
-    if (t < t_switch) return(exp(-(t - resets[2])))
-    later <- resets[resets >= t_switch]
-    if (length(later) == 0L || t < later[1]) {
-      return(x_switch * exp(-0.5 * (t - t_switch)))
-    }
-    last <- max(later[later <= t])
-    exp(-0.5 * (t - last))
-  }, numeric(1))
+  x_ref <- vapply(
+    times,
+    function(t) {
+      if (t < resets[1]) {
+        return(exp(-t))
+      }
+      if (t < resets[2]) {
+        return(exp(-(t - resets[1])))
+      }
+      if (t < t_switch) {
+        return(exp(-(t - resets[2])))
+      }
+      later <- resets[resets >= t_switch]
+      if (length(later) == 0L || t < later[1]) {
+        return(x_switch * exp(-0.5 * (t - t_switch)))
+      }
+      last <- max(later[later <= t])
+      exp(-0.5 * (t - last))
+    },
+    numeric(1)
+  )
   expect_reference(r, "x", x_ref)
 })
 
@@ -238,15 +294,25 @@ test_that("R13 DAE model matches the analytic solution", {
 
 test_that("R15 UX acceptance example matches the analytic solution", {
   m <- reference_model("R15_ux_example")
-  regimen <- dose(target = "Drug", amount = 100, unit = "mg", time = 0,
-                  interval = 24, n = 7)
+  regimen <- dose(
+    target = "Drug",
+    amount = 100,
+    unit = "mg",
+    time = 0,
+    interval = 24,
+    n = 7
+  )
   r <- simulate(m, dose = regimen, end = 168, step = 0.1)
   k <- 5 / 3
-  ref <- vapply(r$time, function(t) {
-    d <- seq(0, 144, 24)
-    d <- d[d <= t]
-    sum(100 / 3 * exp(-k * (t - d)))
-  }, numeric(1))
+  ref <- vapply(
+    r$time,
+    function(t) {
+      d <- seq(0, 144, 24)
+      d <- d[d <= t]
+      sum(100 / 3 * exp(-k * (t - d)))
+    },
+    numeric(1)
+  )
   expect_reference(r, "Drug", ref)
 })
 
@@ -255,9 +321,13 @@ test_that("R16 time-0 initialisation follows the documented order", {
   outs <- c("p", "q", "S", "amount(S)", "S_double", "E")
   # 1 base values, 2 variants, 3 initial rules (q = 10 p, amount(S) = q),
   # 4 assignment rules, 5 dose at 0, 6-7 events, 8 output.
-  r <- simulate(m, times = c(0, 1), outputs = outs,
-                variant = variant(parameters = c(p = 2)),
-                dose = dose("S", 5, "mg"))
+  r <- simulate(
+    m,
+    times = c(0, 1),
+    outputs = outs,
+    variant = variant(parameters = c(p = 2)),
+    dose = dose("S", 5, "mg")
+  )
   expect_identical(
     unname(r$values[1, ]),
     c(2, 20, 12.5, 25, 25, 25)
@@ -266,8 +336,10 @@ test_that("R16 time-0 initialisation follows the documented order", {
   expect_identical(unname(r0$values[1, ]), c(1, 10, 7.5, 15, 15, 15))
   expect_identical(r0$diagnostics$event_log$time, 0)
   # A variant may not set a target of an initial rule (spec D-031).
-  expect_error(simulate(m, times = 0, variant = variant(parameters = c(q = 1))),
-               class = "qspforge_validation_error")
+  expect_error(
+    simulate(m, times = 0, variant = variant(parameters = c(q = 1))),
+    class = "qspforge_validation_error"
+  )
 })
 
 test_that("R14 stochastic birth-death matches the theoretical distribution", {
@@ -277,10 +349,19 @@ test_that("R14 stochastic birth-death matches the theoretical distribution", {
   m <- reference_model("R14_birth_death")
   times <- c(5, 20, 50)
   n <- 400
-  vals <- vapply(seq_len(n), function(s) {
-    simulate(m, times = times, solver = "ssa", seed = s,
-             outputs = "amount(X)")$values[, 1]
-  }, numeric(length(times)))
+  vals <- vapply(
+    seq_len(n),
+    function(s) {
+      simulate(
+        m,
+        times = times,
+        solver = "ssa",
+        seed = s,
+        outputs = "amount(X)"
+      )$values[, 1]
+    },
+    numeric(length(times))
+  )
   mean_theory <- 100 * (1 - exp(-0.1 * times))
   z <- (rowMeans(vals) - mean_theory) / sqrt(mean_theory / n)
   expect_true(all(abs(z) < stats::qnorm(1 - 0.001 / (2 * length(times)))))

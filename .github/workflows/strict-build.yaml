@@ -42,13 +42,16 @@ jobs:
 
       - name: Install air
         uses: posit-dev/setup-air@v1
+        with:
+          version: "0.13.0"
 
       - name: Check R formatting
         run: air format --check .
 
       - name: Check C++ formatting
         run: |
-          sudo apt-get install -y clang-format
+          # Pinned so that local and CI formatting agree.
+          pipx install clang-format==23.1.5
           find src -maxdepth 1 \( -name '*.cpp' -o -name '*.h' \) -print0 \
             | xargs -0 clang-format --dry-run --Werror
           find src/sundials-config -name '*.h' -print0 \

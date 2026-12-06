@@ -46,81 +46,127 @@
 #'                   parameters = list(CL = pop_lognormal(log(5), 0.3)))
 #' result <- simulate(pop, dose = dose("Drug", 100, "mg"), end = 24, step = 1)
 #' head(as.data.frame(result))
-population <- function(model, n = NULL, parameters, correlations = NULL,
-                       seed = 1) {
+population <- function(
+  model,
+  n = NULL,
+  parameters,
+  correlations = NULL,
+  seed = 1
+) {
   if (!inherits(model, "qsp_model")) {
     qsp_abort("`model` must be a qsp_model.")
   }
   if (missing(parameters)) {
-    qsp_abort("`parameters` is required: a named list of distributions or a data frame.")
+    qsp_abort(
+      "`parameters` is required: a named list of distributions or a data frame."
+    )
   }
   qsp_check_seed(seed)
   if (is.data.frame(parameters)) {
     if (!is.null(correlations)) {
       qsp_abort("`correlations` cannot be used with a data frame of values.")
     }
-    if (nrow(parameters) == 0L) qsp_abort("`parameters` has no rows.")
+    if (nrow(parameters) == 0L) {
+      qsp_abort("`parameters` has no rows.")
+    }
     subject <- seq_len(nrow(parameters))
     if ("id" %in% names(parameters)) {
       subject <- parameters$id
-      if (!is.numeric(subject) || anyNA(subject) || any(subject != round(subject)) ||
-            any(abs(subject) > .Machine$integer.max) || anyDuplicated(subject)) {
+      if (
+        !is.numeric(subject) ||
+          anyNA(subject) ||
+          any(subject != round(subject)) ||
+          any(abs(subject) > .Machine$integer.max) ||
+          anyDuplicated(subject)
+      ) {
         qsp_abort("Column `id` must hold distinct whole numbers.")
       }
       subject <- as.integer(subject)
       parameters <- parameters[setdiff(names(parameters), "id")]
     }
     if (!is.null(n) && !identical(as.integer(n), nrow(parameters))) {
-      qsp_abort(sprintf("`n` (%s) differs from the number of rows (%d).",
-                        format(n), nrow(parameters)))
+      qsp_abort(sprintf(
+        "`n` (%s) differs from the number of rows (%d).",
+        format(n),
+        nrow(parameters)
+      ))
     }
-    ok <- vapply(parameters, function(x) is.numeric(x) && all(is.finite(x)),
-                 logical(1))
+    ok <- vapply(
+      parameters,
+      function(x) is.numeric(x) && all(is.finite(x)),
+      logical(1)
+    )
     if (!all(ok)) {
-      qsp_abort(sprintf("Column '%s' must be numeric and finite.",
-                        names(parameters)[!ok][1]))
+      qsp_abort(sprintf(
+        "Column '%s' must be numeric and finite.",
+        names(parameters)[!ok][1]
+      ))
     }
     values <- as.matrix(parameters)
     storage.mode(values) <- "double"
     rownames(values) <- NULL
     spec <- list(type = "values")
   } else {
-    if (!is.list(parameters) ||
-          (length(parameters) > 0L && (is.null(names(parameters)) ||
-                                         any(names(parameters) == "")))) {
-      qsp_abort("`parameters` must be a named list of distributions or a data frame.")
+    if (
+      !is.list(parameters) ||
+        (length(parameters) > 0L &&
+          (is.null(names(parameters)) ||
+            any(names(parameters) == "")))
+    ) {
+      qsp_abort(
+        "`parameters` must be a named list of distributions or a data frame."
+      )
     }
-    if (is.null(n)) qsp_abort("`n` is required when parameters are drawn from distributions.")
+    if (is.null(n)) {
+      qsp_abort("`n` is required when parameters are drawn from distributions.")
+    }
     qsp_check_number(n, "n", lower = 1)
-    if (n != floor(n)) qsp_abort("`n` must be a whole number.")
+    if (n != floor(n)) {
+      qsp_abort("`n` must be a whole number.")
+    }
     for (id in names(parameters)) {
       if (!inherits(parameters[[id]], "qsp_pop_dist")) {
-        qsp_abort(sprintf("The distribution of '%s' must be made with pop_fixed(), pop_normal(), pop_lognormal(), pop_uniform() or pop_truncated_normal().",
-                          id))
+        qsp_abort(sprintf(
+          "The distribution of '%s' must be made with pop_fixed(), pop_normal(), pop_lognormal(), pop_uniform() or pop_truncated_normal().",
+          id
+        ))
       }
     }
     if (anyDuplicated(names(parameters))) {
-      qsp_abort(sprintf("Parameter '%s' is given twice.",
-                        names(parameters)[anyDuplicated(names(parameters))]))
+      qsp_abort(sprintf(
+        "Parameter '%s' is given twice.",
+        names(parameters)[anyDuplicated(names(parameters))]
+      ))
     }
-    values <- qsp_draw_population(parameters, as.integer(n), correlations,
-                                  seed)
-    spec <- list(type = "distributions", distributions = parameters,
-                 correlations = correlations)
+    values <- qsp_draw_population(parameters, as.integer(n), correlations, seed)
+    spec <- list(
+      type = "distributions",
+      distributions = parameters,
+      correlations = correlations
+    )
     subject <- seq_len(nrow(values))
   }
   if (ncol(values) > 0L) {
     if (anyDuplicated(colnames(values))) {
-      qsp_abort(sprintf("Parameter '%s' is given twice.",
-                        colnames(values)[anyDuplicated(colnames(values))]))
+      qsp_abort(sprintf(
+        "Parameter '%s' is given twice.",
+        colnames(values)[anyDuplicated(colnames(values))]
+      ))
     }
     probe <- stats::setNames(as.list(values[1, ]), colnames(values))
-    qsp_check_variants(model, list(do.call(variant, list(parameters = unlist(probe)))))
+    qsp_check_variants(
+      model,
+      list(do.call(variant, list(parameters = unlist(probe))))
+    )
   }
   structure(
-    list(model = model, parameters = values,
-         subject = subject, specification = spec,
-         seed = seed),
+    list(
+      model = model,
+      parameters = values,
+      subject = subject,
+      specification = spec,
+      seed = seed
+    ),
     class = "qsp_population"
   )
 }
@@ -159,7 +205,9 @@ pop_fixed <- function(value) qsp_pop_dist("fixed", value = value)
 #' @export
 pop_normal <- function(mean, sd) {
   d <- qsp_pop_dist("normal", mean = mean, sd = sd)
-  if (sd <= 0) qsp_abort("`sd` must be positive.")
+  if (sd <= 0) {
+    qsp_abort("`sd` must be positive.")
+  }
   d
 }
 
@@ -167,7 +215,9 @@ pop_normal <- function(mean, sd) {
 #' @export
 pop_lognormal <- function(meanlog, sdlog) {
   d <- qsp_pop_dist("lognormal", meanlog = meanlog, sdlog = sdlog)
-  if (sdlog <= 0) qsp_abort("`sdlog` must be positive.")
+  if (sdlog <= 0) {
+    qsp_abort("`sdlog` must be positive.")
+  }
   d
 }
 
@@ -175,26 +225,42 @@ pop_lognormal <- function(meanlog, sdlog) {
 #' @export
 pop_uniform <- function(min, max) {
   d <- qsp_pop_dist("uniform", min = min, max = max)
-  if (min >= max) qsp_abort("`min` must be smaller than `max`.")
+  if (min >= max) {
+    qsp_abort("`min` must be smaller than `max`.")
+  }
   d
 }
 
 #' @rdname pop_distributions
 #' @export
 pop_truncated_normal <- function(mean, sd, lower, upper) {
-  d <- qsp_pop_dist("truncated_normal", mean = mean, sd = sd, lower = lower,
-                    upper = upper)
-  if (sd <= 0) qsp_abort("`sd` must be positive.")
-  if (lower >= upper) qsp_abort("`lower` must be smaller than `upper`.")
+  d <- qsp_pop_dist(
+    "truncated_normal",
+    mean = mean,
+    sd = sd,
+    lower = lower,
+    upper = upper
+  )
+  if (sd <= 0) {
+    qsp_abort("`sd` must be positive.")
+  }
+  if (lower >= upper) {
+    qsp_abort("`lower` must be smaller than `upper`.")
+  }
   d
 }
 
 #' @export
 print.qsp_pop_dist <- function(x, ...) {
   args <- x[setdiff(names(x), "dist")]
-  cat("<qsp_pop_dist> ", x$dist, "(",
-      paste(names(args), vapply(args, format, ""), sep = " = ", collapse = ", "),
-      ")\n", sep = "")
+  cat(
+    "<qsp_pop_dist> ",
+    x$dist,
+    "(",
+    paste(names(args), vapply(args, format, ""), sep = " = ", collapse = ", "),
+    ")\n",
+    sep = ""
+  )
   invisible(x)
 }
 
@@ -204,11 +270,13 @@ print.qsp_pop_dist <- function(x, ...) {
 qsp_draw_population <- function(dists, n, correlations, seed) {
   ids <- as.character(names(dists))
   random <- ids[vapply(dists, function(d) d$dist != "fixed", logical(1))]
-  random <- random[order(random, method = "radix")]  # C-locale order
+  random <- random[order(random, method = "radix")] # C-locale order
   k <- length(random)
   chol_factor <- NULL
   if (!is.null(correlations)) {
-    if (k == 0L) qsp_abort("`correlations` needs non-fixed parameters.")
+    if (k == 0L) {
+      qsp_abort("`correlations` needs non-fixed parameters.")
+    }
     chol_factor <- qsp_correlation_factor(correlations, random)
   }
   z <- matrix(0, n, k, dimnames = list(NULL, random))
@@ -217,7 +285,9 @@ qsp_draw_population <- function(dists, n, correlations, seed) {
       u <- qsp_stream_uniforms(seed, i, "population", k)
       z[i, ] <- qsp_normal_quantile(u)
     }
-    if (!is.null(chol_factor)) z <- z %*% chol_factor
+    if (!is.null(chol_factor)) {
+      z <- z %*% chol_factor
+    }
     colnames(z) <- random
   }
   out <- matrix(0, n, length(ids), dimnames = list(NULL, ids))
@@ -243,8 +313,11 @@ qsp_draw_population <- function(dists, n, correlations, seed) {
 # with identity rows and columns for parameters not named in the matrix, so
 # that z %*% R has the requested correlation.
 qsp_correlation_factor <- function(correlations, random) {
-  if (!is.matrix(correlations) || !is.numeric(correlations) ||
-        nrow(correlations) != ncol(correlations)) {
+  if (
+    !is.matrix(correlations) ||
+      !is.numeric(correlations) ||
+      nrow(correlations) != ncol(correlations)
+  ) {
     qsp_abort("`correlations` must be a square numeric matrix.")
   }
   rn <- rownames(correlations)
@@ -253,14 +326,20 @@ qsp_correlation_factor <- function(correlations, random) {
   }
   unknown <- setdiff(rn, random)
   if (length(unknown) > 0L) {
-    qsp_abort(sprintf("`correlations` names '%s', which is not a non-fixed parameter.",
-                      unknown[1]))
+    qsp_abort(sprintf(
+      "`correlations` names '%s', which is not a non-fixed parameter.",
+      unknown[1]
+    ))
   }
-  if (any(!is.finite(correlations)) ||
-        max(abs(correlations - t(correlations))) > 1e-12 ||
-        any(abs(diag(correlations) - 1) > 1e-12) ||
-        any(abs(correlations) > 1)) {
-    qsp_abort("`correlations` must be symmetric with ones on the diagonal and values in [-1, 1].")
+  if (
+    any(!is.finite(correlations)) ||
+      max(abs(correlations - t(correlations))) > 1e-12 ||
+      any(abs(diag(correlations) - 1) > 1e-12) ||
+      any(abs(correlations) > 1)
+  ) {
+    qsp_abort(
+      "`correlations` must be symmetric with ones on the diagonal and values in [-1, 1]."
+    )
   }
   full <- diag(length(random))
   dimnames(full) <- list(random, random)
@@ -275,14 +354,29 @@ qsp_correlation_factor <- function(correlations, random) {
 #' @export
 print.qsp_population <- function(x, ...) {
   qsp_check_dots_empty(...)
-  cat("<qsp_population> ", nrow(x$parameters), " subjects of ", x$model$name,
-      "\n", sep = "")
+  cat(
+    "<qsp_population> ",
+    nrow(x$parameters),
+    " subjects of ",
+    x$model$name,
+    "\n",
+    sep = ""
+  )
   if (ncol(x$parameters) > 0L) {
-    q <- apply(x$parameters, 2, stats::quantile, c(0.05, 0.5, 0.95),
-               names = FALSE)
-    tab <- data.frame(parameter = colnames(x$parameters),
-                      q05 = q[1, ], median = q[2, ], q95 = q[3, ],
-                      row.names = NULL)
+    q <- apply(
+      x$parameters,
+      2,
+      stats::quantile,
+      c(0.05, 0.5, 0.95),
+      names = FALSE
+    )
+    tab <- data.frame(
+      parameter = colnames(x$parameters),
+      q05 = q[1, ],
+      median = q[2, ],
+      q95 = q[3, ],
+      row.names = NULL
+    )
     print(tab, row.names = FALSE, digits = 4)
   } else {
     cat("  all subjects use the model values\n")
@@ -305,11 +399,17 @@ print.qsp_population <- function(x, ...) {
 length.qsp_population <- function(x) nrow(x$parameters)
 
 #' @export
-as.data.frame.qsp_population <- function(x, row.names = NULL,
-                                          optional = FALSE, ...) {
+as.data.frame.qsp_population <- function(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  ...
+) {
   qsp_check_dots_empty(...)
   out <- data.frame(subject = x$subject, x$parameters, check.names = FALSE)
-  if (!is.null(row.names)) rownames(out) <- row.names
+  if (!is.null(row.names)) {
+    rownames(out) <- row.names
+  }
   out
 }
 
@@ -352,25 +452,43 @@ simulate.qsp_population <- function(
   }
   model <- object$model
   qsp_check_choice(
-    solver, "solver",
-    c("auto", "cvode_bdf", "cvode_adams", "ida", "ssa", "tau_explicit",
-      "tau_implicit")
+    solver,
+    "solver",
+    c(
+      "auto",
+      "cvode_bdf",
+      "cvode_adams",
+      "ida",
+      "ssa",
+      "tau_explicit",
+      "tau_implicit"
+    )
   )
   qsp_check_choice(backend, "backend", c("qspforge", "rxode2", "mrgsolve"))
   if (backend != "qspforge") {
     qsp_abort(
-      sprintf("Backend \"%s\" is not available in this version of qspforge.",
-              backend),
+      sprintf(
+        "Backend \"%s\" is not available in this version of qspforge.",
+        backend
+      ),
       class = "qspforge_backend_error"
     )
   }
   times <- qsp_resolve_times(times, end, step)
-  qsp_check_number(rtol, "rtol", lower = 0, lower_inclusive = FALSE,
-                   upper = 1, upper_inclusive = FALSE)
+  qsp_check_number(
+    rtol,
+    "rtol",
+    lower = 0,
+    lower_inclusive = FALSE,
+    upper = 1,
+    upper_inclusive = FALSE
+  )
   qsp_check_number(atol, "atol", lower = 0, lower_inclusive = FALSE)
   qsp_check_seed(seed)
   qsp_check_number(cores, "cores", lower = 1)
-  if (cores != floor(cores)) qsp_abort("`cores` must be a whole number.")
+  if (cores != floor(cores)) {
+    qsp_abort("`cores` must be a whole number.")
+  }
 
   ids <- object$subject
   groups <- qsp_population_dose_groups(dose, ids)
@@ -383,13 +501,21 @@ simulate.qsp_population <- function(
   }
   if (stochastic) {
     solver_used <- solver
-    options <- list(stochastic = TRUE, method = solver, seed = as.double(seed),
-                    times = as.double(times))
+    options <- list(
+      stochastic = TRUE,
+      method = solver,
+      seed = as.double(seed),
+      times = as.double(times)
+    )
   } else {
     solver_used <- qsp_select_solver(model, solver)
-    options <- list(stochastic = FALSE, solver = solver_used,
-                    rtol = as.double(rtol), atol = as.double(atol),
-                    times = as.double(times))
+    options <- list(
+      stochastic = FALSE,
+      solver = solver_used,
+      rtol = as.double(rtol),
+      atol = as.double(atol),
+      times = as.double(times)
+    )
   }
   n_t <- length(times)
   n_o <- length(entry$outputs$names)
@@ -407,15 +533,23 @@ simulate.qsp_population <- function(
     if (length(native$failed) > 0L) {
       failed <- ids[rows][native$failed]
       qsp_abort(
-        sprintf("%d of %d subjects failed; first (subject %d): %s",
-                length(failed), length(ids), failed[1], native$messages[[1]]),
+        sprintf(
+          "%d of %d subjects failed; first (subject %d): %s",
+          length(failed),
+          length(ids),
+          failed[1],
+          native$messages[[1]]
+        ),
         class = "qspforge_solver_error"
       )
     }
-    values[, , rows] <- native$values
+    values[,, rows] <- native$values
   }
-  flat <- matrix(aperm(values, c(1, 3, 2)), ncol = n_o,
-                 dimnames = list(NULL, entry$outputs$names))
+  flat <- matrix(
+    aperm(values, c(1, 3, 2)),
+    ncol = n_o,
+    dimnames = list(NULL, entry$outputs$names)
+  )
   structure(
     list(
       time = rep(as.double(times), length(ids)),
@@ -423,8 +557,11 @@ simulate.qsp_population <- function(
       values = flat,
       units = entry$outputs$units,
       outputs = entry$outputs$names,
-      diagnostics = list(solver = solver_used, stats = NULL,
-                         n_subjects = length(ids)),
+      diagnostics = list(
+        solver = solver_used,
+        stats = NULL,
+        n_subjects = length(ids)
+      ),
       model_name = model$name,
       time_unit = model$time_unit
     ),
@@ -436,15 +573,20 @@ simulate.qsp_population <- function(
 # names are all subject IDs gives one dose list per subject; anything else is
 # one dose list for all.
 qsp_population_dose_groups <- function(dose, ids) {
-  per_subject <- is.list(dose) && !inherits(dose, "qsp_dose") &&
-    length(dose) > 0L && !is.null(names(dose)) && any(names(dose) != "")
+  per_subject <- is.list(dose) &&
+    !inherits(dose, "qsp_dose") &&
+    length(dose) > 0L &&
+    !is.null(names(dose)) &&
+    any(names(dose) != "")
   if (!per_subject) {
     return(list(list(rows = seq_along(ids), doses = qsp_as_dose_list(dose))))
   }
   extra <- setdiff(names(dose), as.character(ids))
   if (length(extra) > 0L) {
-    qsp_abort(sprintf("`dose` names '%s', which is not a subject ID of the population.",
-                      extra[1]))
+    qsp_abort(sprintf(
+      "`dose` names '%s', which is not a subject ID of the population.",
+      extra[1]
+    ))
   }
   missing_ids <- setdiff(as.character(ids), names(dose))
   if (length(missing_ids) > 0L) {

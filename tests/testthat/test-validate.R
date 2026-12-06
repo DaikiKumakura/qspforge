@@ -3,8 +3,11 @@ pk_model <- function() {
     add_compartment("central", volume = 3, unit = "L") |>
     add_species("Drug", compartment = "central", initial = 0, unit = "mg/L") |>
     add_parameter("CL", value = 5, unit = "L/h") |>
-    add_ode(target = "Drug", rhs = "-CL / central * Drug",
-            basis = "concentration")
+    add_ode(
+      target = "Drug",
+      rhs = "-CL / central * Drug",
+      basis = "concentration"
+    )
 }
 
 issues_of <- function(model) {
@@ -19,7 +22,10 @@ expect_issue <- function(model, pattern, class = NULL, component = NULL) {
   iss <- issues_of(model)
   expect_false(is.null(iss), info = pattern)
   hit <- grepl(pattern, iss$message)
-  expect_true(any(hit), info = paste(pattern, "|", paste(iss$message, collapse = " / ")))
+  expect_true(
+    any(hit),
+    info = paste(pattern, "|", paste(iss$message, collapse = " / "))
+  )
   if (!is.null(class) && any(hit)) {
     expect_identical(iss$class[hit][1], class)
   }
@@ -44,9 +50,10 @@ test_that("validation errors list all issues with the documented fields", {
     add_species("Y", "nowhere2", 0, "mg/L")
   cnd <- tryCatch(validate(m), qspforge_validation_error = function(e) e)
   expect_s3_class(cnd, "qspforge_validation_error")
-  expect_identical(names(cnd$issues),
-                   c("class", "component", "component_id", "message",
-                     "suggestion"))
+  expect_identical(
+    names(cnd$issues),
+    c("class", "component", "component_id", "message", "suggestion")
+  )
   expect_identical(nrow(cnd$issues), 2L)
   expect_identical(cnd$component, "species")
   expect_identical(cnd$component_id, "X")
@@ -54,14 +61,21 @@ test_that("validation errors list all issues with the documented fields", {
 })
 
 test_that("missing compartments are reported", {
-  expect_issue(pk_model() |> add_species("X", "nowhere", 0, "mg/L"),
-               "Missing compartment 'nowhere'", component = "species")
+  expect_issue(
+    pk_model() |> add_species("X", "nowhere", 0, "mg/L"),
+    "Missing compartment 'nowhere'",
+    component = "species"
+  )
 })
 
 test_that("unknown symbols and undefined parameters are reported", {
   m <- pk_model() |> add_observable("O", "Drug * k_undefined", "mg/L")
-  expect_issue(m, "unknown symbol 'k_undefined'",
-               class = "qspforge_expression_error", component = "observable")
+  expect_issue(
+    m,
+    "unknown symbol 'k_undefined'",
+    class = "qspforge_expression_error",
+    component = "observable"
+  )
 })
 
 test_that("unit mismatches are reported (spec 13: mg + h)", {
@@ -74,8 +88,12 @@ test_that("unit mismatches are reported (spec 13: mg + h)", {
     add_species("Drug", "central", 0, "mg/L") |>
     add_parameter("CL", 5, "L/h") |>
     add_ode("Drug", "-CL * Drug", basis = "concentration")
-  expect_issue(m2, "must have unit", class = "qspforge_unit_error",
-               component = "ode")
+  expect_issue(
+    m2,
+    "must have unit",
+    class = "qspforge_unit_error",
+    component = "ode"
+  )
 })
 
 test_that("reaction structure is validated", {
@@ -85,17 +103,30 @@ test_that("reaction structure is validated", {
     add_species("Drug_p", "peripheral", 0, "mg/L") |>
     add_state("S", 0, "1") |>
     add_parameter("k", 1, "1/h")
-  expect_issue(base |> add_reaction("r", "Drug -> Nope", rate = "k * Drug"),
-               "Unknown species 'Nope'")
-  expect_issue(base |> add_reaction("r", "Drug -> S", rate = "k * Drug"),
-               "only species can take part")
-  expect_issue(base |> add_reaction("r", "Drug -> Drug_p", rate = "k * Drug"),
-               "different compartments")
-  expect_issue(base |> add_reaction("r", "Drug -> Target", rate = "k * Drug"),
-               "different kinds", class = "qspforge_unit_error")
+  expect_issue(
+    base |> add_reaction("r", "Drug -> Nope", rate = "k * Drug"),
+    "Unknown species 'Nope'"
+  )
+  expect_issue(
+    base |> add_reaction("r", "Drug -> S", rate = "k * Drug"),
+    "only species can take part"
+  )
+  expect_issue(
+    base |> add_reaction("r", "Drug -> Drug_p", rate = "k * Drug"),
+    "different compartments"
+  )
+  expect_issue(
+    base |> add_reaction("r", "Drug -> Target", rate = "k * Drug"),
+    "different kinds",
+    class = "qspforge_unit_error"
+  )
   ok <- base |>
-    add_reaction("transfer", "Drug -> Drug_p", rate = "k * amount(Drug)",
-                 rate_basis = "amount")
+    add_reaction(
+      "transfer",
+      "Drug -> Drug_p",
+      rate = "k * amount(Drug)",
+      rate_basis = "amount"
+    )
   # Drug now has both an ODE and a reaction
   expect_issue(ok, "Multiple equations for 'Drug'")
 })
@@ -108,24 +139,31 @@ test_that("reaction rate units depend on the basis", {
     add_parameter("k", 0.1, "1/h") |>
     add_reaction("r", "A -> B", rate = "k * A")
   expect_identical(validate(m), m)
-  expect_issue(m |> add_reaction("r2", "B -> A", rate = "k * amount(B)"),
-               "must have unit", class = "qspforge_unit_error")
-  m_amount <- m |> add_reaction("r2", "B -> A", rate = "k * amount(B)",
-                                rate_basis = "amount")
+  expect_issue(
+    m |> add_reaction("r2", "B -> A", rate = "k * amount(B)"),
+    "must have unit",
+    class = "qspforge_unit_error"
+  )
+  m_amount <- m |>
+    add_reaction("r2", "B -> A", rate = "k * amount(B)", rate_basis = "amount")
   expect_identical(validate(m_amount), m_amount)
 })
 
 test_that("ODE targets and bases are validated", {
   base <- pk_model() |> add_state("T", 1, "mm3") |> add_parameter("g", 1, "1/h")
   expect_issue(base |> add_ode("Nope", "0"), "Unknown ODE target")
-  expect_issue(base |> add_ode("T", "g * T", basis = "amount"),
-               "only used for species")
+  expect_issue(
+    base |> add_ode("T", "g * T", basis = "amount"),
+    "only used for species"
+  )
   expect_issue(
     base |> add_species("D2", "central", 0, "mg/L") |> add_ode("D2", "0"),
     "needs basis"
   )
-  expect_identical(validate(base |> add_ode("T", "g * T")),
-                   base |> add_ode("T", "g * T"))
+  expect_identical(
+    validate(base |> add_ode("T", "g * T")),
+    base |> add_ode("T", "g * T")
+  )
 })
 
 test_that("multiple equations for the same target are reported", {
@@ -137,23 +175,33 @@ test_that("rules are validated", {
   base <- pk_model() |>
     add_parameter("a", 1, "1") |>
     add_parameter("b", 1, "1")
-  expect_issue(base |> add_rule("assignment", "nope", "1"),
-               "Unknown rule target")
-  expect_issue(base |> add_rule("assignment", "amount(CL)", "1"),
-               "amount\\(\\) needs a species")
+  expect_issue(
+    base |> add_rule("assignment", "nope", "1"),
+    "Unknown rule target"
+  )
+  expect_issue(
+    base |> add_rule("assignment", "amount(CL)", "1"),
+    "amount\\(\\) needs a species"
+  )
   # circular assignment rules
-  m <- base |> add_rule("assignment", "a", "b") |>
+  m <- base |>
+    add_rule("assignment", "a", "b") |>
     add_rule("assignment", "b", "a")
   expect_issue(m, "Circular rule dependency: a -> b -> a")
-  expect_issue(base |> add_rule("initial", "a", "a * 2"),
-               "Circular rule dependency")
+  expect_issue(
+    base |> add_rule("initial", "a", "a * 2"),
+    "Circular rule dependency"
+  )
   # an expression made only of numbers takes the target unit
   ok <- base |> add_rule("assignment", "CL", "5")
   expect_identical(validate(ok), ok)
   ok <- base |> add_rule("assignment", "CL", "2 * 3")
   expect_identical(validate(ok), ok)
-  expect_issue(base |> add_rule("assignment", "CL", "2 * a"),
-               "must have unit", class = "qspforge_unit_error")
+  expect_issue(
+    base |> add_rule("assignment", "CL", "2 * a"),
+    "must have unit",
+    class = "qspforge_unit_error"
+  )
 })
 
 test_that("events are validated", {
@@ -162,16 +210,27 @@ test_that("events are validated", {
     add_parameter("rate", 1, "mg/h")
   ok <- base |> add_event("e", "time >= t_stop", c(rate = "0"))
   expect_identical(validate(ok), ok)
-  expect_issue(base |> add_event("e", "time >= t_stop", c(nope = "0")),
-               "Unknown event assignment target")
-  expect_issue(base |> add_event("e", "rate", c(rate = "0")),
-               "must be a condition", class = "qspforge_expression_error")
+  expect_issue(
+    base |> add_event("e", "time >= t_stop", c(nope = "0")),
+    "Unknown event assignment target"
+  )
+  expect_issue(
+    base |> add_event("e", "rate", c(rate = "0")),
+    "must be a condition",
+    class = "qspforge_expression_error"
+  )
   ok <- base |> add_event("e", "time >= 2", c(rate = "0"))
   expect_identical(validate(ok), ok)
-  expect_issue(base |> add_event("e", "time >= rate", c(rate = "0")),
-               "cannot apply '>='", class = "qspforge_unit_error")
-  expect_issue(base |> add_event("e", "time >= t_stop", c(rate = "t_stop")),
-               "must have unit", class = "qspforge_unit_error")
+  expect_issue(
+    base |> add_event("e", "time >= rate", c(rate = "0")),
+    "cannot apply '>='",
+    class = "qspforge_unit_error"
+  )
+  expect_issue(
+    base |> add_event("e", "time >= t_stop", c(rate = "t_stop")),
+    "must have unit",
+    class = "qspforge_unit_error"
+  )
   conflict <- base |>
     add_event("e1", "time >= t_stop", c(rate = "0")) |>
     add_event("e2", "Drug > 0", c(rate = "0"))
@@ -196,9 +255,12 @@ test_that("observables may use observables but not cyclically", {
     add_observable("A", "B", "mg/L") |>
     add_observable("B", "A", "mg/L")
   expect_issue(bad, "Circular observable dependency")
-  expect_issue(pk_model() |> add_observable("C", "Drug", "mg/L") |>
-                 add_rule("assignment", "CL", "C * central / central * 0 + CL"),
-               "only be used in observable expressions")
+  expect_issue(
+    pk_model() |>
+      add_observable("C", "Drug", "mg/L") |>
+      add_rule("assignment", "CL", "C * central / central * 0 + CL"),
+    "only be used in observable expressions"
+  )
 })
 
 test_that("observable units are converted or rejected", {
@@ -206,8 +268,11 @@ test_that("observable units are converted or rejected", {
   expect_identical(validate(ok), ok)
   ok2 <- pk_model() |> add_observable("C_ngml", "Drug", "ng/mL")
   expect_identical(validate(ok2), ok2)
-  expect_issue(pk_model() |> add_observable("C", "Drug", "mg"),
-               "must have unit", class = "qspforge_unit_error")
+  expect_issue(
+    pk_model() |> add_observable("C", "Drug", "mg"),
+    "must have unit",
+    class = "qspforge_unit_error"
+  )
 })
 
 test_that("algebraic systems are checked structurally", {
@@ -215,14 +280,16 @@ test_that("algebraic systems are checked structurally", {
     add_parameter("x", 1, "1") |>
     add_parameter("y", 1, "1") |>
     add_parameter("c", 2, "1")
-  ok <- base |> add_rule("algebraic", "x", "x + y - c") |>
+  ok <- base |>
+    add_rule("algebraic", "x", "x + y - c") |>
     add_rule("algebraic", "y", "x - y")
   expect_identical(validate(ok), ok)
   bad <- base |> add_rule("algebraic", "x", "y - c")
   expect_issue(bad, "does not depend on 'x'")
-  singular <- base |> add_rule("algebraic", "x", "x - c") |>
+  singular <- base |>
+    add_rule("algebraic", "x", "x - c") |>
     add_rule("algebraic", "y", "x - c + 0 * y")
-  expect_identical(validate(singular), singular)  # y appears structurally
+  expect_identical(validate(singular), singular) # y appears structurally
 })
 
 test_that("dynamic volume loops are reported", {
@@ -245,7 +312,8 @@ test_that("dynamic volume loops are reported", {
 })
 
 test_that("validation notes record unused declared values", {
-  m <- pk_model() |> add_parameter("WT", 70, "kg") |>
+  m <- pk_model() |>
+    add_parameter("WT", 70, "kg") |>
     add_parameter("CLkg", 0.1, "L/h/kg") |>
     add_rule("assignment", "CL", "CLkg * WT")
   res <- qspforge:::qsp_validate_model(m)

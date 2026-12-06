@@ -51,38 +51,64 @@
 #' d <- nonmem_data(nm, compartments = c("1" = "Drug"), amount_unit = "mg",
 #'                  covariates = "WT")
 #' d
-nonmem_data <- function(data, compartments, amount_unit, observables = NULL,
-                        dv_unit = NULL, covariates = NULL) {
-  if (!is.data.frame(data)) qsp_abort("`data` must be a data frame.")
-  if (nrow(data) == 0L) qsp_abort("`data` has no rows.")
+nonmem_data <- function(
+  data,
+  compartments,
+  amount_unit,
+  observables = NULL,
+  dv_unit = NULL,
+  covariates = NULL
+) {
+  if (!is.data.frame(data)) {
+    qsp_abort("`data` must be a data frame.")
+  }
+  if (nrow(data) == 0L) {
+    qsp_abort("`data` has no rows.")
+  }
   qsp_check_cmt_map(compartments, "compartments")
   qsp_check_string(amount_unit, "amount_unit")
   observables <- observables %||% compartments
   qsp_check_cmt_map(observables, "observables")
-  if (!is.null(dv_unit)) qsp_check_string(dv_unit, "dv_unit")
+  if (!is.null(dv_unit)) {
+    qsp_check_string(dv_unit, "dv_unit")
+  }
 
   upper <- toupper(names(data))
   if (anyDuplicated(upper)) {
-    qsp_abort(sprintf("Column '%s' appears twice (names are matched case-insensitively).",
-                      names(data)[anyDuplicated(upper)]))
+    qsp_abort(sprintf(
+      "Column '%s' appears twice (names are matched case-insensitively).",
+      names(data)[anyDuplicated(upper)]
+    ))
   }
   col <- function(name, default = NULL) {
     j <- match(name, upper)
-    if (is.na(j)) return(default)
+    if (is.na(j)) {
+      return(default)
+    }
     data[[j]]
   }
   for (req in c("ID", "TIME", "CMT")) {
-    if (is.null(col(req))) qsp_abort(sprintf("`data` needs the column '%s'.", req))
+    if (is.null(col(req))) {
+      qsp_abort(sprintf("`data` needs the column '%s'.", req))
+    }
   }
   n <- nrow(data)
   num <- function(name, default) {
     v <- col(name, rep(default, n))
-    if (all(is.na(v))) v <- rep(NA_real_, n) else if (is.logical(v)) v <- as.double(v)
-    if (!is.numeric(v)) qsp_abort(sprintf("Column '%s' must be numeric.", name))
+    if (all(is.na(v))) {
+      v <- rep(NA_real_, n)
+    } else if (is.logical(v)) {
+      v <- as.double(v)
+    }
+    if (!is.numeric(v)) {
+      qsp_abort(sprintf("Column '%s' must be numeric.", name))
+    }
     v
   }
   id <- num("ID", NA)
-  if (anyNA(id) || any(id != round(id)) || any(abs(id) > .Machine$integer.max)) {
+  if (
+    anyNA(id) || any(id != round(id)) || any(abs(id) > .Machine$integer.max)
+  ) {
     qsp_abort("`ID` must be whole numbers without missing values.")
   }
   time <- num("TIME", NA)
@@ -92,11 +118,15 @@ nonmem_data <- function(data, compartments, amount_unit, observables = NULL,
   amt <- num("AMT", 0)
   amt[is.na(amt)] <- 0
   evid <- if (is.null(col("EVID"))) ifelse(amt > 0, 1, 0) else num("EVID", 0)
-  if (anyNA(evid)) qsp_abort("`EVID` must not contain missing values.")
+  if (anyNA(evid)) {
+    qsp_abort("`EVID` must not contain missing values.")
+  }
   bad <- setdiff(unique(evid), c(0, 1, 2))
   if (length(bad) > 0L) {
-    qsp_abort(sprintf("EVID %s is not supported (only 0, 1 and 2; resets are not available).",
-                      format(bad[1])))
+    qsp_abort(sprintf(
+      "EVID %s is not supported (only 0, 1 and 2; resets are not available).",
+      format(bad[1])
+    ))
   }
   mdv <- num("MDV", 0)
   mdv[is.na(mdv)] <- 0
@@ -110,22 +140,31 @@ nonmem_data <- function(data, compartments, amount_unit, observables = NULL,
   ss[is.na(ss)] <- 0
   dv <- num("DV", NA)
   lloq <- col("LLOQ")
-  if (!is.null(lloq) && all(is.na(lloq))) lloq <- rep(NA_real_, n)
-  if (!is.null(lloq) && !is.numeric(lloq)) qsp_abort("Column 'LLOQ' must be numeric.")
+  if (!is.null(lloq) && all(is.na(lloq))) {
+    lloq <- rep(NA_real_, n)
+  }
+  if (!is.null(lloq) && !is.numeric(lloq)) {
+    qsp_abort("Column 'LLOQ' must be numeric.")
+  }
   cmt <- as.character(col("CMT"))
 
   is_dose <- evid == 1
   is_obs <- evid == 0 & mdv == 0
   dose_rows <- which(is_dose)
   if (any(ss[is_dose] != 0)) {
-    qsp_abort("Steady-state doses (SS != 0) are not supported.",
-              suggestion = "Give the doses explicitly with II and ADDL.")
+    qsp_abort(
+      "Steady-state doses (SS != 0) are not supported.",
+      suggestion = "Give the doses explicitly with II and ADDL."
+    )
   }
   if (any(rate[is_dose] < 0)) {
     qsp_abort("RATE -1 and -2 (modelled rate or duration) are not supported.")
   }
   if (any(amt[is_dose] <= 0)) {
-    qsp_abort(sprintf("Dose row %d has AMT <= 0.", dose_rows[which(amt[is_dose] <= 0)[1]]))
+    qsp_abort(sprintf(
+      "Dose row %d has AMT <= 0.",
+      dose_rows[which(amt[is_dose] <= 0)[1]]
+    ))
   }
   if (any(addl[is_dose] != round(addl[is_dose]) | addl[is_dose] < 0)) {
     qsp_abort("`ADDL` must be a non-negative whole number.")
@@ -135,19 +174,28 @@ nonmem_data <- function(data, compartments, amount_unit, observables = NULL,
   }
   unmapped <- setdiff(unique(cmt[is_dose]), names(compartments))
   if (length(unmapped) > 0L) {
-    qsp_abort(sprintf("Dose rows use CMT %s, which is not in `compartments`.", unmapped[1]))
+    qsp_abort(sprintf(
+      "Dose rows use CMT %s, which is not in `compartments`.",
+      unmapped[1]
+    ))
   }
   unmapped <- setdiff(unique(cmt[is_obs]), names(observables))
   if (length(unmapped) > 0L) {
-    qsp_abort(sprintf("Observation rows use CMT %s, which is not in `observables`.", unmapped[1]))
+    qsp_abort(sprintf(
+      "Observation rows use CMT %s, which is not in `observables`.",
+      unmapped[1]
+    ))
   }
 
   ids <- unique(id)
   doses <- lapply(ids, function(s) {
     lapply(dose_rows[id[dose_rows] == s], function(r) {
       dose(
-        target = compartments[[cmt[r]]], amount = amt[r], unit = amount_unit,
-        time = time[r], n = addl[r] + 1,
+        target = compartments[[cmt[r]]],
+        amount = amt[r],
+        unit = amount_unit,
+        time = time[r],
+        n = addl[r] + 1,
         interval = if (addl[r] > 0) ii[r] else NULL,
         rate = if (rate[r] > 0) rate[r] else NULL
       )
@@ -155,25 +203,43 @@ nonmem_data <- function(data, compartments, amount_unit, observables = NULL,
   })
   names(doses) <- as.character(ids)
 
-  obs <- data.frame(id = as.integer(id[is_obs]), time = time[is_obs],
-                    observable = unname(observables[cmt[is_obs]]),
-                    value = dv[is_obs], stringsAsFactors = FALSE)
-  if (!is.null(lloq)) obs$lloq <- lloq[is_obs]
-  if (!is.null(dv_unit)) obs$unit <- rep(dv_unit, nrow(obs))
+  obs <- data.frame(
+    id = as.integer(id[is_obs]),
+    time = time[is_obs],
+    observable = unname(observables[cmt[is_obs]]),
+    value = dv[is_obs],
+    stringsAsFactors = FALSE
+  )
+  if (!is.null(lloq)) {
+    obs$lloq <- lloq[is_obs]
+  }
+  if (!is.null(dv_unit)) {
+    obs$unit <- rep(dv_unit, nrow(obs))
+  }
   censored <- if (is.null(lloq)) rep(FALSE, nrow(obs)) else !is.na(obs$lloq)
   if (any(is.na(obs$value) & !censored)) {
-    qsp_abort("An observation row (EVID 0, MDV 0) has a missing DV.",
-              suggestion = "Set MDV = 1 for rows without a measurement, or give LLOQ.")
+    qsp_abort(
+      "An observation row (EVID 0, MDV 0) has a missing DV.",
+      suggestion = "Set MDV = 1 for rows without a measurement, or give LLOQ."
+    )
   }
 
   cov <- data.frame(id = as.integer(ids))
   if (!is.null(covariates)) {
-    if (!is.character(covariates) || anyNA(covariates) || anyDuplicated(covariates)) {
-      qsp_abort("`covariates` must be a character vector of distinct column names.")
+    if (
+      !is.character(covariates) ||
+        anyNA(covariates) ||
+        anyDuplicated(covariates)
+    ) {
+      qsp_abort(
+        "`covariates` must be a character vector of distinct column names."
+      )
     }
     for (cv in covariates) {
       j <- match(toupper(cv), upper)
-      if (is.na(j)) qsp_abort(sprintf("Covariate column '%s' is not in `data`.", cv))
+      if (is.na(j)) {
+        qsp_abort(sprintf("Covariate column '%s' is not in `data`.", cv))
+      }
       v <- data[[j]]
       if (!is.numeric(v) || anyNA(v) || any(!is.finite(v))) {
         qsp_abort(sprintf("Covariate '%s' must be numeric and finite.", cv))
@@ -181,22 +247,35 @@ nonmem_data <- function(data, compartments, amount_unit, observables = NULL,
       first <- v[match(ids, id)]
       varying <- v != first[match(id, ids)]
       if (any(varying)) {
-        qsp_abort(sprintf("Covariate '%s' changes within subject %s; time-varying covariates are not supported.",
-                          cv, format(id[which(varying)[1]])))
+        qsp_abort(sprintf(
+          "Covariate '%s' changes within subject %s; time-varying covariates are not supported.",
+          cv,
+          format(id[which(varying)[1]])
+        ))
       }
       cov[[cv]] <- first
     }
   }
 
-  structure(list(doses = doses, observations = obs, covariates = cov),
-            class = "qsp_nonmem")
+  structure(
+    list(doses = doses, observations = obs, covariates = cov),
+    class = "qsp_nonmem"
+  )
 }
 
 qsp_check_cmt_map <- function(x, arg) {
-  if (!is.character(x) || length(x) == 0L || anyNA(x) || is.null(names(x)) ||
-        any(names(x) == "") || anyDuplicated(names(x))) {
-    qsp_abort(sprintf("`%s` must be a character vector named by CMT value, e.g. c(\"1\" = \"Drug\").",
-                      arg))
+  if (
+    !is.character(x) ||
+      length(x) == 0L ||
+      anyNA(x) ||
+      is.null(names(x)) ||
+      any(names(x) == "") ||
+      anyDuplicated(names(x))
+  ) {
+    qsp_abort(sprintf(
+      "`%s` must be a character vector named by CMT value, e.g. c(\"1\" = \"Drug\").",
+      arg
+    ))
   }
 }
 
@@ -204,14 +283,31 @@ qsp_check_cmt_map <- function(x, arg) {
 print.qsp_nonmem <- function(x, ...) {
   qsp_check_dots_empty(...)
   n_dose <- sum(vapply(x$doses, length, integer(1)))
-  cat("<qsp_nonmem> ", length(x$doses), " subjects, ", n_dose, " dose records, ",
-      nrow(x$observations), " observations\n", sep = "")
+  cat(
+    "<qsp_nonmem> ",
+    length(x$doses),
+    " subjects, ",
+    n_dose,
+    " dose records, ",
+    nrow(x$observations),
+    " observations\n",
+    sep = ""
+  )
   if (nrow(x$observations) > 0L) {
-    cat("  observables: ", paste(unique(x$observations$observable), collapse = ", "),
-        "\n", sep = "")
+    cat(
+      "  observables: ",
+      paste(unique(x$observations$observable), collapse = ", "),
+      "\n",
+      sep = ""
+    )
   }
   if (ncol(x$covariates) > 1L) {
-    cat("  covariates: ", paste(names(x$covariates)[-1], collapse = ", "), "\n", sep = "")
+    cat(
+      "  covariates: ",
+      paste(names(x$covariates)[-1], collapse = ", "),
+      "\n",
+      sep = ""
+    )
   }
   invisible(x)
 }

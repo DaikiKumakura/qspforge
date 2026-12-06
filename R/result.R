@@ -38,26 +38,56 @@ qsp_new_result <- function(model, outputs, native, times) {
 print.qsp_result <- function(x, ...) {
   qsp_check_dots_empty(...)
   cat("<qsp_result> ", x$model_name, "\n", sep = "")
-  cat("  ", length(unique(x$time)), " time points from ", format(min(x$time)),
-      " to ", format(max(x$time)), " ", x$time_unit, "\n", sep = "")
-  cat("  outputs: ", qsp_truncate_list(paste0(x$outputs, " [",
-                                               x$units[x$outputs], "]")),
-      "\n", sep = "")
+  cat(
+    "  ",
+    length(unique(x$time)),
+    " time points from ",
+    format(min(x$time)),
+    " to ",
+    format(max(x$time)),
+    " ",
+    x$time_unit,
+    "\n",
+    sep = ""
+  )
+  cat(
+    "  outputs: ",
+    qsp_truncate_list(paste0(x$outputs, " [", x$units[x$outputs], "]")),
+    "\n",
+    sep = ""
+  )
   if (is.null(x$subject)) {
-    cat("  solver: ", x$diagnostics$solver, " (", x$diagnostics$stats$steps,
-        " steps)\n", sep = "")
+    cat(
+      "  solver: ",
+      x$diagnostics$solver,
+      " (",
+      x$diagnostics$stats$steps,
+      " steps)\n",
+      sep = ""
+    )
   } else {
-    cat("  ", length(unique(x$subject)), " subjects, solver: ",
-        x$diagnostics$solver, "\n", sep = "")
+    cat(
+      "  ",
+      length(unique(x$subject)),
+      " subjects, solver: ",
+      x$diagnostics$solver,
+      "\n",
+      sep = ""
+    )
   }
   n_corr <- nrow(x$diagnostics$nonnegative_corrections)
   if (n_corr > 0L) {
-    cat("  nonnegative corrections: ",
-        sum(x$diagnostics$nonnegative_corrections$count), " (see diagnostics)\n",
-        sep = "")
+    cat(
+      "  nonnegative corrections: ",
+      sum(x$diagnostics$nonnegative_corrections$count),
+      " (see diagnostics)\n",
+      sep = ""
+    )
   }
   n_events <- nrow(x$diagnostics$event_log)
-  if (n_events > 0L) cat("  events executed: ", n_events, "\n", sep = "")
+  if (n_events > 0L) {
+    cat("  events executed: ", n_events, "\n", sep = "")
+  }
   invisible(x)
 }
 
@@ -74,9 +104,13 @@ summary.qsp_result <- function(object, ...) {
     row.names = NULL
   )
   structure(
-    list(model_name = object$model_name, n_times = length(object$time),
-         stats = stats, solver = object$diagnostics$solver,
-         solver_stats = object$diagnostics$stats),
+    list(
+      model_name = object$model_name,
+      n_times = length(object$time),
+      stats = stats,
+      solver = object$diagnostics$solver,
+      solver_stats = object$diagnostics$stats
+    ),
     class = "summary.qsp_result"
   )
 }
@@ -84,8 +118,17 @@ summary.qsp_result <- function(object, ...) {
 #' @export
 print.summary.qsp_result <- function(x, ...) {
   qsp_check_dots_empty(...)
-  cat("Simulation of ", x$model_name, ": ", x$n_times, " time points, ",
-      "solver ", x$solver, "\n", sep = "")
+  cat(
+    "Simulation of ",
+    x$model_name,
+    ": ",
+    x$n_times,
+    " time points, ",
+    "solver ",
+    x$solver,
+    "\n",
+    sep = ""
+  )
   print(x$stats, row.names = FALSE)
   invisible(x)
 }
@@ -101,8 +144,13 @@ print.summary.qsp_result <- function(x, ...) {
 #' @param ... Not used; any other argument is an error.
 #' @return A data frame.
 #' @export
-as.data.frame.qsp_result <- function(x, row.names = NULL, optional = FALSE,
-                                      format = c("wide", "long"), ...) {
+as.data.frame.qsp_result <- function(
+  x,
+  row.names = NULL,
+  optional = FALSE,
+  format = c("wide", "long"),
+  ...
+) {
   qsp_check_dots_empty(...)
   format <- match.arg(format)
   if (format == "long") {
@@ -117,7 +165,9 @@ as.data.frame.qsp_result <- function(x, row.names = NULL, optional = FALSE,
     if (!is.null(x$subject)) {
       out <- cbind(subject = rep(x$subject, length(x$outputs)), out)
     }
-    if (!is.null(row.names)) rownames(out) <- row.names
+    if (!is.null(row.names)) {
+      rownames(out) <- row.names
+    }
     return(out)
   }
   out <- data.frame(time = x$time)
@@ -130,7 +180,9 @@ as.data.frame.qsp_result <- function(x, row.names = NULL, optional = FALSE,
     attr(col, "unit") <- x$units[[name]]
     out[[name]] <- col
   }
-  if (!is.null(row.names)) rownames(out) <- row.names
+  if (!is.null(row.names)) {
+    rownames(out) <- row.names
+  }
   out
 }
 
@@ -161,24 +213,48 @@ plot.qsp_result <- function(x, outputs = NULL, log = "", ...) {
   for (i in seq_along(outputs)) {
     name <- outputs[[i]]
     col <- qsp_okabe_ito[((i - 1L) %% length(qsp_okabe_ito)) + 1L]
-    labels <- list(xlab = sprintf("time [%s]", x$time_unit),
-                   ylab = sprintf("%s [%s]", name, x$units[[name]]),
-                   main = name)
+    labels <- list(
+      xlab = sprintf("time [%s]", x$time_unit),
+      ylab = sprintf("%s [%s]", name, x$units[[name]]),
+      main = name
+    )
     if (is.null(x$subject)) {
-      do.call(graphics::plot, c(list(x$time, x$values[, name], type = "l",
-                                     log = log, col = col, lwd = 1.5),
-                                labels))
+      do.call(
+        graphics::plot,
+        c(
+          list(
+            x$time,
+            x$values[, name],
+            type = "l",
+            log = log,
+            col = col,
+            lwd = 1.5
+          ),
+          labels
+        )
+      )
     } else {
       # one thin line per subject
-      do.call(graphics::plot, c(list(range(x$time), range(x$values[, name]),
-                                     type = "n", log = log), labels))
+      do.call(
+        graphics::plot,
+        c(
+          list(range(x$time), range(x$values[, name]), type = "n", log = log),
+          labels
+        )
+      )
       line_col <- grDevices::adjustcolor(col, alpha.f = 0.3)
       for (rows in split(seq_along(x$subject), x$subject)) {
         graphics::lines(x$time[rows], x$values[rows, name], col = line_col)
       }
     }
   }
-  graphics::mtext(x$model_name, outer = FALSE, side = 3, line = -1.2,
-                  cex = 0.7, adj = 1)
+  graphics::mtext(
+    x$model_name,
+    outer = FALSE,
+    side = 3,
+    line = -1.2,
+    cex = 0.7,
+    adj = 1
+  )
   invisible(x)
 }

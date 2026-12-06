@@ -23,8 +23,13 @@
 #'   add_rule("assignment", target = "CL", expression = "CL_per_kg * WT")
 add_rule <- function(model, type, target, expression) {
   qsp_check_model(model)
-  qsp_check_choice(type, "type", c("initial", "assignment", "algebraic"),
-                   "rule", if (is.character(target)) target[1] else NULL)
+  qsp_check_choice(
+    type,
+    "type",
+    c("initial", "assignment", "algebraic"),
+    "rule",
+    if (is.character(target)) target[1] else NULL
+  )
   if (missing(target) || is.null(target)) {
     qsp_abort(
       "`target` is required for every rule type.",

@@ -73,8 +73,15 @@ simulate.qsp_model <- function(
   qsp_check_choice(
     solver,
     "solver",
-    c("auto", "cvode_bdf", "cvode_adams", "ida", "ssa", "tau_explicit",
-      "tau_implicit")
+    c(
+      "auto",
+      "cvode_bdf",
+      "cvode_adams",
+      "ida",
+      "ssa",
+      "tau_explicit",
+      "tau_implicit"
+    )
   )
   stochastic <- solver %in% qsp_stochastic_solvers
   if (!is.null(nsim)) {
@@ -91,18 +98,28 @@ simulate.qsp_model <- function(
   qsp_check_choice(backend, "backend", c("qspforge", "rxode2", "mrgsolve"))
   if (backend != "qspforge") {
     qsp_abort(
-      sprintf("Backend \"%s\" is not available in this version of qspforge.",
-              backend),
+      sprintf(
+        "Backend \"%s\" is not available in this version of qspforge.",
+        backend
+      ),
       class = "qspforge_backend_error"
     )
   }
   times <- qsp_resolve_times(times, end, step)
-  qsp_check_number(rtol, "rtol", lower = 0, lower_inclusive = FALSE,
-                   upper = 1, upper_inclusive = FALSE)
+  qsp_check_number(
+    rtol,
+    "rtol",
+    lower = 0,
+    lower_inclusive = FALSE,
+    upper = 1,
+    upper_inclusive = FALSE
+  )
   qsp_check_number(atol, "atol", lower = 0, lower_inclusive = FALSE)
   qsp_check_seed(seed)
   qsp_check_number(cores, "cores", lower = 1)
-  if (cores != floor(cores)) qsp_abort("`cores` must be a whole number.")
+  if (cores != floor(cores)) {
+    qsp_abort("`cores` must be a whole number.")
+  }
 
   doses <- qsp_as_dose_list(dose)
   variants <- qsp_as_variant_list(variant)
@@ -116,13 +133,21 @@ simulate.qsp_model <- function(
   if (stochastic) {
     qsp_check_stochastic_model(model, doses)
     solver_used <- solver
-    options <- list(stochastic = TRUE, method = solver, seed = as.double(seed),
-                    times = as.double(times))
+    options <- list(
+      stochastic = TRUE,
+      method = solver,
+      seed = as.double(seed),
+      times = as.double(times)
+    )
   } else {
     solver_used <- qsp_select_solver(model, solver)
-    options <- list(stochastic = FALSE, solver = solver_used,
-                    rtol = as.double(rtol), atol = as.double(atol),
-                    times = as.double(times))
+    options <- list(
+      stochastic = FALSE,
+      solver = solver_used,
+      rtol = as.double(rtol),
+      atol = as.double(atol),
+      times = as.double(times)
+    )
   }
   native <- qsp_native(qspforge_run_, entry$handle, run, options)
   qsp_new_result(model, entry$outputs, native, times)
@@ -135,19 +160,29 @@ qsp_stochastic_solvers <- c("ssa", "tau_explicit", "tau_implicit")
 # unit conversion.
 qsp_check_stochastic_model <- function(model, doses) {
   fail <- function(component, id, message, suggestion = NULL) {
-    qsp_abort(message, class = "qspforge_validation_error",
-              component = component, component_id = id,
-              suggestion = suggestion)
+    qsp_abort(
+      message,
+      class = "qspforge_validation_error",
+      component = component,
+      component_id = id,
+      suggestion = suggestion
+    )
   }
   if (length(model$odes) > 0L) {
-    fail("ode", names(model$odes)[1],
-         "Stochastic solvers cannot be used with models that have ODEs.",
-         "Write the dynamics as reactions, or use a deterministic solver.")
+    fail(
+      "ode",
+      names(model$odes)[1],
+      "Stochastic solvers cannot be used with models that have ODEs.",
+      "Write the dynamics as reactions, or use a deterministic solver."
+    )
   }
   for (key in names(model$rules)) {
     if (model$rules[[key]]$type == "algebraic") {
-      fail("rule", key,
-           "Stochastic solvers cannot be used with algebraic rules.")
+      fail(
+        "rule",
+        key,
+        "Stochastic solvers cannot be used with algebraic rules."
+      )
     }
   }
   reacting <- character()
@@ -155,27 +190,35 @@ qsp_check_stochastic_model <- function(model, doses) {
     parsed <- qsp_parse_reaction(model$reactions[[rid]]$reaction, rid)
     coefs <- c(parsed$reactants, parsed$products)
     if (any(coefs != floor(coefs))) {
-      fail("reaction", rid,
-           "Stochastic solvers need whole-number stoichiometric coefficients.")
+      fail(
+        "reaction",
+        rid,
+        "Stochastic solvers need whole-number stoichiometric coefficients."
+      )
     }
     reacting <- c(reacting, names(coefs))
   }
   for (id in unique(reacting)) {
     unit <- qsp_species_amount_unit(model, id)
     info <- qsp_unit_info(unit)
-    counted <- identical(unname(info$dimensions),
-                         c(0L, 0L, 1L, 0L, 0L)) && info$scale == 1
+    counted <- identical(unname(info$dimensions), c(0L, 0L, 1L, 0L, 0L)) &&
+      info$scale == 1
     if (!counted) {
-      fail("species", id,
-           sprintf("Species '%s' takes part in reactions but its amount unit '%s' is not 'item'.",
-                   id, unit),
-           "Stochastic solvers count molecules: give reacting species in item or item/<volume>.")
+      fail(
+        "species",
+        id,
+        sprintf(
+          "Species '%s' takes part in reactions but its amount unit '%s' is not 'item'.",
+          id,
+          unit
+        ),
+        "Stochastic solvers count molecules: give reacting species in item or item/<volume>."
+      )
     }
   }
   for (d in doses) {
     if (identical(d$type, "infusion")) {
-      fail("dose", d$target,
-           "Stochastic solvers support bolus doses only.")
+      fail("dose", d$target, "Stochastic solvers support bolus doses only.")
     }
   }
   invisible(TRUE)
@@ -196,8 +239,12 @@ qsp_resolve_times <- function(times, end, step) {
     qsp_check_number(step, "step", lower = 0, lower_inclusive = FALSE)
     return(seq(0, end, by = step))
   }
-  if (!is.numeric(times) || length(times) == 0L || anyNA(times) ||
-        any(!is.finite(times))) {
+  if (
+    !is.numeric(times) ||
+      length(times) == 0L ||
+      anyNA(times) ||
+      any(!is.finite(times))
+  ) {
     qsp_abort("`times` must be a non-empty vector of finite numbers.")
   }
   if (any(times < 0)) {
@@ -207,28 +254,37 @@ qsp_resolve_times <- function(times, end, step) {
     qsp_abort("`times` must not contain duplicates.")
   }
   if (is.unsorted(times, strictly = TRUE)) {
-    qsp_abort("`times` must be increasing.",
-              suggestion = "Sort the times; they are not reordered automatically.")
+    qsp_abort(
+      "`times` must be increasing.",
+      suggestion = "Sort the times; they are not reordered automatically."
+    )
   }
   as.double(times)
 }
 
 qsp_check_seed <- function(seed) {
   qsp_check_number(seed, "seed", lower = 0, upper = 2^31 - 1)
-  if (seed != floor(seed)) qsp_abort("`seed` must be a whole number.")
+  if (seed != floor(seed)) {
+    qsp_abort("`seed` must be a whole number.")
+  }
   invisible(seed)
 }
 
 qsp_select_solver <- function(model, solver) {
-  has_algebraic <- any(vapply(model$rules, function(r) r$type == "algebraic",
-                              logical(1)))
+  has_algebraic <- any(vapply(
+    model$rules,
+    function(r) r$type == "algebraic",
+    logical(1)
+  ))
   if (solver == "auto") {
     return(if (has_algebraic) "ida" else "cvode_bdf")
   }
   if (has_algebraic && solver != "ida") {
     qsp_abort(
-      sprintf("The model has algebraic rules; solver \"%s\" cannot be used.",
-              solver),
+      sprintf(
+        "The model has algebraic rules; solver \"%s\" cannot be used.",
+        solver
+      ),
       class = "qspforge_solver_error",
       suggestion = "Use solver = \"ida\" or \"auto\"."
     )
@@ -240,43 +296,61 @@ qsp_sorted_ids <- function(x) sort(as.character(names(x)), method = "radix")
 
 qsp_resolve_outputs <- function(model, outputs) {
   if (is.null(outputs)) {
-    outputs <- c(qsp_sorted_ids(model$species), qsp_sorted_ids(model$states),
-                 qsp_sorted_ids(model$observables))
+    outputs <- c(
+      qsp_sorted_ids(model$species),
+      qsp_sorted_ids(model$states),
+      qsp_sorted_ids(model$observables)
+    )
     if (length(outputs) == 0L) {
-      qsp_abort("The model has no species, states or observables to output.",
-                suggestion = "Give `outputs` explicitly.")
+      qsp_abort(
+        "The model has no species, states or observables to output.",
+        suggestion = "Give `outputs` explicitly."
+      )
     }
   }
   if (!is.character(outputs) || length(outputs) == 0L || anyNA(outputs)) {
     qsp_abort("`outputs` must be a non-empty character vector.")
   }
   if (anyDuplicated(outputs)) {
-    qsp_abort(sprintf("`outputs` contains '%s' more than once.",
-                      outputs[anyDuplicated(outputs)]))
+    qsp_abort(sprintf(
+      "`outputs` contains '%s' more than once.",
+      outputs[anyDuplicated(outputs)]
+    ))
   }
-  units <- vapply(outputs, function(o) {
-    amount_pattern <- "^amount\\(([A-Za-z_][A-Za-z0-9_]*)\\)$"
-    if (grepl(amount_pattern, o)) {
-      id <- sub(amount_pattern, "\\1", o)
-      if (!id %in% names(model$species)) {
-        qsp_abort(sprintf("Unknown output '%s': '%s' is not a species.", o, id))
+  units <- vapply(
+    outputs,
+    function(o) {
+      amount_pattern <- "^amount\\(([A-Za-z_][A-Za-z0-9_]*)\\)$"
+      if (grepl(amount_pattern, o)) {
+        id <- sub(amount_pattern, "\\1", o)
+        if (!id %in% names(model$species)) {
+          qsp_abort(sprintf(
+            "Unknown output '%s': '%s' is not a species.",
+            o,
+            id
+          ))
+        }
+        return(qsp_species_amount_unit(model, id))
       }
-      return(qsp_species_amount_unit(model, id))
-    }
-    owner <- qsp_find_id(model, o)
-    if (is.null(owner) || owner %in% c("reaction", "event")) {
-      qsp_abort(sprintf("Unknown output '%s'.", o),
-                suggestion = "Outputs are species, amount(<species>), states, parameters, compartments or observables.")
-    }
-    switch(
-      owner,
-      species = qsp_species_concentration_unit(model, o),
-      state = model$states[[o]]$unit,
-      parameter = model$parameters[[o]]$unit,
-      compartment = model$compartments[[o]]$unit,
-      observable = model$observables[[o]]$unit
-    )
-  }, character(1), USE.NAMES = FALSE)
+      owner <- qsp_find_id(model, o)
+      if (is.null(owner) || owner %in% c("reaction", "event")) {
+        qsp_abort(
+          sprintf("Unknown output '%s'.", o),
+          suggestion = "Outputs are species, amount(<species>), states, parameters, compartments or observables."
+        )
+      }
+      switch(
+        owner,
+        species = qsp_species_concentration_unit(model, o),
+        state = model$states[[o]]$unit,
+        parameter = model$parameters[[o]]$unit,
+        compartment = model$compartments[[o]]$unit,
+        observable = model$observables[[o]]$unit
+      )
+    },
+    character(1),
+    USE.NAMES = FALSE
+  )
   list(names = outputs, units = stats::setNames(units, outputs))
 }
 
@@ -302,25 +376,39 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
   }
 
   compartments <- lapply(qsp_sorted_ids(model$compartments), function(id) {
-    list(id = id,
-         volume = value_or(merged$compartments, id,
-                           model$compartments[[id]]$volume))
+    list(
+      id = id,
+      volume = value_or(
+        merged$compartments,
+        id,
+        model$compartments[[id]]$volume
+      )
+    )
   })
   species <- lapply(qsp_sorted_ids(model$species), function(id) {
     s <- model$species[[id]]
-    list(id = id, compartment = s$compartment,
-         initial = value_or(merged$initials, id, s$initial),
-         initial_is_amount = identical(s$initial_type, "amount"),
-         nonnegative = s$nonnegative, boundary = s$boundary)
+    list(
+      id = id,
+      compartment = s$compartment,
+      initial = value_or(merged$initials, id, s$initial),
+      initial_is_amount = identical(s$initial_type, "amount"),
+      nonnegative = s$nonnegative,
+      boundary = s$boundary
+    )
   })
   states <- lapply(qsp_sorted_ids(model$states), function(id) {
     s <- model$states[[id]]
-    list(id = id, initial = value_or(merged$initials, id, s$initial),
-         nonnegative = s$nonnegative)
+    list(
+      id = id,
+      initial = value_or(merged$initials, id, s$initial),
+      nonnegative = s$nonnegative
+    )
   })
   parameters <- lapply(qsp_sorted_ids(model$parameters), function(id) {
-    list(id = id,
-         value = value_or(merged$parameters, id, model$parameters[[id]]$value))
+    list(
+      id = id,
+      value = value_or(merged$parameters, id, model$parameters[[id]]$value)
+    )
   })
   odes <- lapply(qsp_sorted_ids(model$odes), function(target) {
     ode <- model$odes[[target]]
@@ -329,17 +417,28 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
     } else {
       qsp_target_unit(model, target)
     }
-    list(target = target, kind = qsp_find_id(model, target),
-         basis = ode$basis %||% "", rhs = ode$rhs,
-         expected = qsp_per_time(base, model$time_unit))
+    list(
+      target = target,
+      kind = qsp_find_id(model, target),
+      basis = ode$basis %||% "",
+      rhs = ode$rhs,
+      expected = qsp_per_time(base, model$time_unit)
+    )
   })
   rules <- lapply(qsp_sorted_ids(model$rules), function(key) {
     rule <- model$rules[[key]]
     parsed <- qsp_parse_target(rule$target, "rule", rule$target)
-    list(target = key, target_amount = parsed$amount, type = rule$type,
-         expression = rule$expression,
-         expected = if (rule$type == "algebraic") "" else
-           qsp_target_unit(model, rule$target))
+    list(
+      target = key,
+      target_amount = parsed$amount,
+      type = rule$type,
+      expression = rule$expression,
+      expected = if (rule$type == "algebraic") {
+        ""
+      } else {
+        qsp_target_unit(model, rule$target)
+      }
+    )
   })
   reactions <- lapply(qsp_sorted_ids(model$reactions), function(rid) {
     r <- model$reactions[[rid]]
@@ -347,12 +446,20 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
     participants <- unique(c(names(parsed$reactants), names(parsed$products)))
     ref <- c(names(parsed$reactants), names(parsed$products))[[1]]
     ref_amount <- qsp_species_amount_unit(model, ref)
-    coef <- vapply(participants, function(s) {
-      (parsed$products[s] %|na|% 0) - (parsed$reactants[s] %|na|% 0)
-    }, numeric(1))
-    factor <- vapply(participants, function(s) {
-      qsp_unit_factor(ref_amount, qsp_species_amount_unit(model, s))
-    }, numeric(1))
+    coef <- vapply(
+      participants,
+      function(s) {
+        (parsed$products[s] %|na|% 0) - (parsed$reactants[s] %|na|% 0)
+      },
+      numeric(1)
+    )
+    factor <- vapply(
+      participants,
+      function(s) {
+        qsp_unit_factor(ref_amount, qsp_species_amount_unit(model, s))
+      },
+      numeric(1)
+    )
     list(
       id = rid,
       basis = r$rate_basis,
@@ -364,12 +471,20 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
         species = participants,
         coefficient = unname(coef),
         factor = unname(factor),
-        reactant = unname(vapply(participants, function(s) {
-          parsed$reactants[s] %|na|% 0
-        }, numeric(1))),
-        product = unname(vapply(participants, function(s) {
-          parsed$products[s] %|na|% 0
-        }, numeric(1)))
+        reactant = unname(vapply(
+          participants,
+          function(s) {
+            parsed$reactants[s] %|na|% 0
+          },
+          numeric(1)
+        )),
+        product = unname(vapply(
+          participants,
+          function(s) {
+            parsed$products[s] %|na|% 0
+          },
+          numeric(1)
+        ))
       )
     )
   })
@@ -378,7 +493,10 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
     targets <- names(e$assignments)
     parsed <- lapply(targets, function(t) qsp_parse_target(t, "event", eid))
     list(
-      id = eid, trigger = e$trigger, delay = e$delay, priority = e$priority,
+      id = eid,
+      trigger = e$trigger,
+      delay = e$delay,
+      priority = e$priority,
       trigger_initial_value = e$trigger_initial_value,
       persistent = e$persistent,
       use_values_from_trigger_time = e$use_values_from_trigger_time,
@@ -386,8 +504,12 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
         target = vapply(parsed, `[[`, "", "id"),
         target_amount = vapply(parsed, `[[`, TRUE, "amount"),
         expression = unname(unlist(e$assignments)),
-        expected = vapply(targets, function(t) qsp_target_unit(model, t), "",
-                          USE.NAMES = FALSE)
+        expected = vapply(
+          targets,
+          function(t) qsp_target_unit(model, t),
+          "",
+          USE.NAMES = FALSE
+        )
       )
     )
   })
@@ -399,44 +521,96 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
   list(
     time_unit = model$time_unit,
     table = table,
-    compartments = qsp_columns(compartments, list(
-      qsp_col("id", character()), qsp_col("volume", numeric()))),
-    species = qsp_columns(species, list(
-      qsp_col("id", character()), qsp_col("compartment", character()),
-      qsp_col("initial", numeric()), qsp_col("initial_is_amount", logical()),
-      qsp_col("nonnegative", logical()), qsp_col("boundary", logical()))),
-    states = qsp_columns(states, list(
-      qsp_col("id", character()), qsp_col("initial", numeric()),
-      qsp_col("nonnegative", logical()))),
-    parameters = qsp_columns(parameters, list(
-      qsp_col("id", character()), qsp_col("value", numeric()))),
-    odes = qsp_columns(odes, list(
-      qsp_col("target", character()), qsp_col("kind", character()),
-      qsp_col("basis", character()), qsp_col("rhs", character()),
-      qsp_col("expected", character()))),
-    rules = qsp_columns(rules, list(
-      qsp_col("target", character()), qsp_col("target_amount", logical()),
-      qsp_col("type", character()), qsp_col("expression", character()),
-      qsp_col("expected", character()))),
+    compartments = qsp_columns(
+      compartments,
+      list(
+        qsp_col("id", character()),
+        qsp_col("volume", numeric())
+      )
+    ),
+    species = qsp_columns(
+      species,
+      list(
+        qsp_col("id", character()),
+        qsp_col("compartment", character()),
+        qsp_col("initial", numeric()),
+        qsp_col("initial_is_amount", logical()),
+        qsp_col("nonnegative", logical()),
+        qsp_col("boundary", logical())
+      )
+    ),
+    states = qsp_columns(
+      states,
+      list(
+        qsp_col("id", character()),
+        qsp_col("initial", numeric()),
+        qsp_col("nonnegative", logical())
+      )
+    ),
+    parameters = qsp_columns(
+      parameters,
+      list(
+        qsp_col("id", character()),
+        qsp_col("value", numeric())
+      )
+    ),
+    odes = qsp_columns(
+      odes,
+      list(
+        qsp_col("target", character()),
+        qsp_col("kind", character()),
+        qsp_col("basis", character()),
+        qsp_col("rhs", character()),
+        qsp_col("expected", character())
+      )
+    ),
+    rules = qsp_columns(
+      rules,
+      list(
+        qsp_col("target", character()),
+        qsp_col("target_amount", logical()),
+        qsp_col("type", character()),
+        qsp_col("expression", character()),
+        qsp_col("expected", character())
+      )
+    ),
     reactions = c(
-      qsp_columns(reactions, list(
-        qsp_col("id", character()), qsp_col("basis", character()),
-        qsp_col("compartment", character()), qsp_col("expected", character()),
-        qsp_col("forward", character()), qsp_col("reverse", character()))),
+      qsp_columns(
+        reactions,
+        list(
+          qsp_col("id", character()),
+          qsp_col("basis", character()),
+          qsp_col("compartment", character()),
+          qsp_col("expected", character()),
+          qsp_col("forward", character()),
+          qsp_col("reverse", character())
+        )
+      ),
       list(stoichiometry = lapply(reactions, `[[`, "stoichiometry"))
     ),
     events = c(
-      qsp_columns(events, list(
-        qsp_col("id", character()), qsp_col("trigger", character()),
-        qsp_col("delay", numeric()), qsp_col("priority", numeric()),
-        qsp_col("trigger_initial_value", logical()),
-        qsp_col("persistent", logical()),
-        qsp_col("use_values_from_trigger_time", logical()))),
+      qsp_columns(
+        events,
+        list(
+          qsp_col("id", character()),
+          qsp_col("trigger", character()),
+          qsp_col("delay", numeric()),
+          qsp_col("priority", numeric()),
+          qsp_col("trigger_initial_value", logical()),
+          qsp_col("persistent", logical()),
+          qsp_col("use_values_from_trigger_time", logical())
+        )
+      ),
       list(assignments = lapply(events, `[[`, "assignments"))
     ),
-    observables = qsp_columns(observables, list(
-      qsp_col("id", character()), qsp_col("expression", character()),
-      qsp_col("unit", character()))),
+    observables = qsp_columns(
+      observables,
+      list(
+        qsp_col("id", character()),
+        qsp_col("expression", character()),
+        qsp_col("unit", character())
+      )
+    ),
     outputs = outputs,
     doses = qsp_dose_table(model, doses)
   )

@@ -43,8 +43,13 @@ add_ode <- function(model, target, rhs, basis = NULL) {
   }
   qsp_check_expression_syntax(rhs, "rhs", "ode", target)
   if (!is.null(basis)) {
-    qsp_check_choice(basis, "basis", c("concentration", "amount"), "ode",
-                     target)
+    qsp_check_choice(
+      basis,
+      "basis",
+      c("concentration", "amount"),
+      "ode",
+      target
+    )
   }
   qsp_add_component(model, "odes", target, list(rhs = rhs, basis = basis))
 }

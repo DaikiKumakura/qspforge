@@ -45,8 +45,13 @@ add_reaction <- function(
   qsp_check_model(model)
   qsp_check_new_id(model, id, "reaction")
   parsed <- qsp_parse_reaction(reaction, id)
-  qsp_check_choice(rate_basis, "rate_basis", c("concentration", "amount"),
-                   "reaction", id)
+  qsp_check_choice(
+    rate_basis,
+    "rate_basis",
+    c("concentration", "amount"),
+    "reaction",
+    id
+  )
   qsp_check_optional_string(label, "label", "reaction", id)
 
   if (parsed$reversible) {
@@ -128,12 +133,15 @@ qsp_parse_reaction <- function(reaction, id = NULL) {
       component_id = id
     )
   }
-  n_reversible <- lengths(regmatches(reaction, gregexpr("<->", reaction,
-                                                        fixed = TRUE)))
+  n_reversible <- lengths(regmatches(
+    reaction,
+    gregexpr("<->", reaction, fixed = TRUE)
+  ))
   without_reversible <- gsub("<->", "", reaction, fixed = TRUE)
-  n_forward <- lengths(regmatches(without_reversible,
-                                  gregexpr("->", without_reversible,
-                                           fixed = TRUE)))
+  n_forward <- lengths(regmatches(
+    without_reversible,
+    gregexpr("->", without_reversible, fixed = TRUE)
+  ))
   if (n_reversible + n_forward != 1L) {
     fail("it must contain exactly one arrow ('->' or '<->')")
   }

@@ -59,9 +59,9 @@ using CvodePtr = std::unique_ptr<void, CvodeDeleter>;
 
 void check_flag(int flag, const char* what) {
   if (flag < 0) {
-    throw Error(ErrorKind::kSolver,
-                std::string("SUNDIALS call failed: ") + what +
-                    " (flag " + std::to_string(flag) + ")");
+    throw Error(ErrorKind::kSolver, std::string("SUNDIALS call failed: ") +
+                                        what + " (flag " +
+                                        std::to_string(flag) + ")");
   }
 }
 
@@ -125,7 +125,8 @@ SEXP qspforge_cvodes_decay_(SEXP y0_, SEXP k_, SEXP t_end_, SEXP rtol_,
 
     MatrixPtr A(SUNDenseMatrix(1, 1, ctx.get()));
     LinSolPtr LS(SUNLinSol_Dense(y.get(), A.get(), ctx.get()));
-    if (!A || !LS) throw Error(ErrorKind::kSolver, "Dense solver setup failed.");
+    if (!A || !LS)
+      throw Error(ErrorKind::kSolver, "Dense solver setup failed.");
     check_flag(CVodeSetLinearSolver(mem.get(), LS.get(), A.get()),
                "CVodeSetLinearSolver");
 

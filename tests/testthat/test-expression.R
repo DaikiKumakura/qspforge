@@ -1,12 +1,42 @@
 parse <- function(x) qspforge:::qsp_expr_parse(x)
 
 symbols <- qspforge:::qsp_symbol_table(
-  names = c("central", "Drug", "Target", "CL", "k", "Cthr", "Tumor", "RO",
-            "kon", "ratio"),
-  kinds = c("compartment", "species", "species", "parameter", "parameter",
-            "parameter", "state", "observable", "parameter", "parameter"),
-  units = c("L", "mg/L", "nmol/L", "L/h", "1/h", "ug/L", "mm3", "1",
-            "L/nmol/h", "mg/kg"),
+  names = c(
+    "central",
+    "Drug",
+    "Target",
+    "CL",
+    "k",
+    "Cthr",
+    "Tumor",
+    "RO",
+    "kon",
+    "ratio"
+  ),
+  kinds = c(
+    "compartment",
+    "species",
+    "species",
+    "parameter",
+    "parameter",
+    "parameter",
+    "state",
+    "observable",
+    "parameter",
+    "parameter"
+  ),
+  units = c(
+    "L",
+    "mg/L",
+    "nmol/L",
+    "L/h",
+    "1/h",
+    "ug/L",
+    "mm3",
+    "1",
+    "L/nmol/h",
+    "mg/kg"
+  ),
   amount_units = c(NA, "mg", "nmol", NA, NA, NA, NA, NA, NA, NA)
 )
 
@@ -24,8 +54,10 @@ test_that("operator precedence and associativity follow the grammar", {
   expect_identical(parse("a / b / c"), "((a / b) / c)")
   expect_identical(parse("a + b * c"), "(a + (b * c))")
   expect_identical(parse("-a * b"), "((-a) * b)")
-  expect_identical(parse("a < b && c >= d || !e"),
-                   "(((a < b) && (c >= d)) || (!e))")
+  expect_identical(
+    parse("a < b && c >= d || !e"),
+    "(((a < b) && (c >= d)) || (!e))"
+  )
   expect_identical(parse("a || b && c"), "(a || (b && c))")
   expect_identical(parse("(a + b) * c"), "((a + b) * c)")
   expect_identical(parse("  kon *Drug*\tTarget "), "((kon * Drug) * Target)")
@@ -46,11 +78,41 @@ test_that("functions and amount() parse", {
 })
 
 test_that("syntax errors are expression errors with a position", {
-  bad <- c("", "   ", "a +", "a < b < c", "a = b", "a & b", "a | b",
-           "f(x)", "exp", "exp(1, 2)", "min(1)", "piecewise(1, a > 0)",
-           "amount(1)", "amount(a + b)", "TRUE", "1x", ".5", "(a", "a)",
-           "a,b", "1e", "1e+", "#", "a $ b", "a..b", "1.2.3", "*a", "a ^",
-           "log()", "eval(x)", "Drug[1]", "a; b", "'a'")
+  bad <- c(
+    "",
+    "   ",
+    "a +",
+    "a < b < c",
+    "a = b",
+    "a & b",
+    "a | b",
+    "f(x)",
+    "exp",
+    "exp(1, 2)",
+    "min(1)",
+    "piecewise(1, a > 0)",
+    "amount(1)",
+    "amount(a + b)",
+    "TRUE",
+    "1x",
+    ".5",
+    "(a",
+    "a)",
+    "a,b",
+    "1e",
+    "1e+",
+    "#",
+    "a $ b",
+    "a..b",
+    "1.2.3",
+    "*a",
+    "a ^",
+    "log()",
+    "eval(x)",
+    "Drug[1]",
+    "a; b",
+    "'a'"
+  )
   for (b in bad) {
     expect_error(parse(b), class = "qspforge_expression_error", info = b)
   }
@@ -96,9 +158,16 @@ test_that("amount() requires a species", {
 })
 
 test_that("type errors are expression errors", {
-  for (e in c("!Drug", "Drug && Drug > 0", "(Drug > 0) + 1", "-(Drug > 0)",
-              "piecewise(Drug, Drug, 0)", "piecewise(Drug > 0, time > 0, 0)",
-              "exp(Drug > 0)", "min(Drug > 0, 1)")) {
+  for (e in c(
+    "!Drug",
+    "Drug && Drug > 0",
+    "(Drug > 0) + 1",
+    "-(Drug > 0)",
+    "piecewise(Drug, Drug, 0)",
+    "piecewise(Drug > 0, time > 0, 0)",
+    "exp(Drug > 0)",
+    "min(Drug > 0, 1)"
+  )) {
     expect_error(check(e), class = "qspforge_expression_error", info = e)
   }
   expect_true(check("Drug > 0 && !(time < 0)")$boolean)
@@ -123,12 +192,27 @@ test_that("arithmetic units are derived", {
 })
 
 test_that("dimension mismatches are unit errors (spec: mg + h)", {
-  bad <- c("Drug + k", "Drug - CL", "Drug + Target", "Drug < time",
-           "min(Drug, k)", "max(Drug, Drug, Tumor)",
-           "piecewise(Drug, time > 1, k)", "exp(Drug)", "log(time)",
-           "log10(CL)", "floor(Drug)", "ceiling(time)", "Drug^k",
-           "Drug^0.5", "Drug^(1/3)", "sqrt(Drug)", "2^Drug",
-           "Drug + amount(Target) * 0", "Drug + 2 * k")
+  bad <- c(
+    "Drug + k",
+    "Drug - CL",
+    "Drug + Target",
+    "Drug < time",
+    "min(Drug, k)",
+    "max(Drug, Drug, Tumor)",
+    "piecewise(Drug, time > 1, k)",
+    "exp(Drug)",
+    "log(time)",
+    "log10(CL)",
+    "floor(Drug)",
+    "ceiling(time)",
+    "Drug^k",
+    "Drug^0.5",
+    "Drug^(1/3)",
+    "sqrt(Drug)",
+    "2^Drug",
+    "Drug + amount(Target) * 0",
+    "Drug + 2 * k"
+  )
   for (b in bad) {
     expect_error(check(b), class = "qspforge_unit_error", info = b)
   }
@@ -146,8 +230,10 @@ test_that("numbers take the unit of the quantity next to them (spec D-022)", {
   expect_identical(check("Drug + -1")$unit, "mg/L")
   # the number is read in that unit, so no conversion is inserted
   expect_identical(check("Cthr > 10")$checked, "(Cthr > 10)")
-  expect_identical(check("max(1, Drug, Cthr)")$checked,
-                   "max(1, Drug, (0.001 * Cthr))")
+  expect_identical(
+    check("max(1, Drug, Cthr)")$checked,
+    "max(1, Drug, (0.001 * Cthr))"
+  )
   expect_identical(check("piecewise(5, time > 1, Drug)")$unit, "mg/L")
   # multiplication keeps numbers dimensionless
   expect_identical(check("2 * Drug")$unit, "mg/L")
@@ -176,25 +262,36 @@ test_that("compatible units with different scales are converted", {
 })
 
 test_that("dimensionless quantities with a scale become plain numbers", {
-  expect_identical(check("exp(ratio)")$checked, "exp((9.9999999999999995e-07 * ratio))")
+  expect_identical(
+    check("exp(ratio)")$checked,
+    "exp((9.9999999999999995e-07 * ratio))"
+  )
   expect_identical(check("(Drug / Cthr)^(k * time)")$unit, "1")
   expect_identical(check("(Drug / Cthr)^(k * time) * Drug")$unit, "mg/L")
   # x * 0 is not the literal 0 and keeps its dimension
-  expect_error(check("Drug + amount(Target) * 0"), class = "qspforge_unit_error")
-  expect_identical(check("log(Drug / Cthr)")$checked,
-                   "log((1000 * (Drug / Cthr)))")
+  expect_error(
+    check("Drug + amount(Target) * 0"),
+    class = "qspforge_unit_error"
+  )
+  expect_identical(
+    check("log(Drug / Cthr)")$checked,
+    "log((1000 * (Drug / Cthr)))"
+  )
 })
 
 test_that("expressions are coerced to an expected unit", {
-  expect_identical(check("k * Drug", expected = "mg/L/h")$checked,
-                   "(k * Drug)")
+  expect_identical(check("k * Drug", expected = "mg/L/h")$checked, "(k * Drug)")
   res <- check("k * Drug", expected = "ug/L/h")
   expect_identical(res$checked, "(1000 * (k * Drug))")
   expect_identical(res$unit, "ug/L/h")
-  expect_error(check("k * Drug", expected = "mg/h"),
-               class = "qspforge_unit_error")
-  expect_error(check("Drug > 0", expected = "mg/L"),
-               class = "qspforge_expression_error")
+  expect_error(
+    check("k * Drug", expected = "mg/h"),
+    class = "qspforge_unit_error"
+  )
+  expect_error(
+    check("Drug > 0", expected = "mg/L"),
+    class = "qspforge_expression_error"
+  )
 })
 
 test_that("an expression made only of numbers takes the target unit", {
@@ -205,15 +302,25 @@ test_that("an expression made only of numbers takes the target unit", {
   expect_identical(check("5", expected = "ug/L")$checked, "5")
   expect_identical(check("5", expected = "1")$unit, "1")
   # a quantity still has to match the target
-  expect_error(check("2 * k", expected = "mg/L"),
-               class = "qspforge_unit_error")
+  expect_error(check("2 * k", expected = "mg/L"), class = "qspforge_unit_error")
 })
 
 # --- evaluation --------------------------------------------------------------
 
-values <- c(central = 3, Drug = 2.5, Target = 0.7, CL = 5, k = 0.1,
-            Cthr = 800, Tumor = 120, kon = 0.02, ratio = 4,
-            "amount(Drug)" = 7.5, "amount(Target)" = 2.1, time = 1.5)
+values <- c(
+  central = 3,
+  Drug = 2.5,
+  Target = 0.7,
+  CL = 5,
+  k = 0.1,
+  Cthr = 800,
+  Tumor = 120,
+  kon = 0.02,
+  ratio = 4,
+  "amount(Drug)" = 7.5,
+  "amount(Target)" = 2.1,
+  time = 1.5
+)
 
 # Evaluation and differentiation are tested on dimensionless symbols so that
 # arbitrary arithmetic is unit-consistent.
@@ -254,8 +361,11 @@ test_that("tape and AST evaluation agree bit for bit", {
 
 test_that("optimisation does not change results (spec 06 §6.4)", {
   for (e in eval_cases) {
-    expect_identical(evaluate(e, optimize = TRUE)$tape,
-                     evaluate(e, optimize = FALSE)$tape, info = e)
+    expect_identical(
+      evaluate(e, optimize = TRUE)$tape,
+      evaluate(e, optimize = FALSE)$tape,
+      info = e
+    )
   }
 })
 
@@ -277,7 +387,7 @@ test_that("constant folding and common subexpressions shrink the graph", {
   instructions <- function(res) res$n_static + res$n_dynamic
   folded <- evaluate("2 * 3 + k")
   plain <- evaluate("2 * 3 + k", optimize = FALSE)
-  expect_identical(instructions(folded), 3L)  # 6, k, +
+  expect_identical(instructions(folded), 3L) # 6, k, +
   expect_identical(instructions(plain), 5L)
   cse <- evaluate("k * Drug + k * Drug")
   no_cse <- evaluate("k * Drug + k * Drug", optimize = FALSE)
@@ -287,7 +397,10 @@ test_that("constant folding and common subexpressions shrink the graph", {
 test_that("parameter-only subexpressions are evaluated once per run", {
   res <- evaluate("CL / central * Drug")
   expect_gt(res$n_static, 0)
-  expect_identical(evaluate("CL / central * Drug", optimize = FALSE)$n_static, 0L)
+  expect_identical(
+    evaluate("CL / central * Drug", optimize = FALSE)$n_static,
+    0L
+  )
 })
 
 # --- symbolic differentiation -------------------------------------------------
@@ -327,8 +440,12 @@ test_that("symbolic derivatives match central finite differences", {
   for (case in deriv_cases) {
     res <- evaluate(case[[1]], wrt = case[[2]])
     fd <- central_difference(case[[1]], case[[2]])
-    expect_equal(res$derivative, fd, tolerance = 1e-6,
-                 info = paste(case, collapse = " d/d "))
+    expect_equal(
+      res$derivative,
+      fd,
+      tolerance = 1e-6,
+      info = paste(case, collapse = " d/d ")
+    )
   }
 })
 
@@ -346,8 +463,14 @@ test_that("derivative conventions at kinks take the documented side", {
   at <- values
   at[["Drug"]] <- 3
   # abs'(0) = +1 (right-hand value)
-  expect_identical(evaluate("abs(Drug - 3)", wrt = "Drug", vals = at)$derivative, 1)
+  expect_identical(
+    evaluate("abs(Drug - 3)", wrt = "Drug", vals = at)$derivative,
+    1
+  )
   # min(a, b) with a == b takes d(b); here b = 3 is constant
-  expect_identical(evaluate("min(Drug, 3)", wrt = "Drug", vals = at)$derivative, 0)
+  expect_identical(
+    evaluate("min(Drug, 3)", wrt = "Drug", vals = at)$derivative,
+    0
+  )
   expect_identical(evaluate("Drug > 2", wrt = "Drug")$derivative, 0)
 })

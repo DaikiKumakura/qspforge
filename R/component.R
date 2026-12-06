@@ -19,8 +19,14 @@
 add_compartment <- function(model, id, volume, unit, label = NULL) {
   qsp_check_model(model)
   qsp_check_new_id(model, id, "compartment")
-  qsp_check_number(volume, "volume", "compartment", id, lower = 0,
-                   lower_inclusive = FALSE)
+  qsp_check_number(
+    volume,
+    "volume",
+    "compartment",
+    id,
+    lower = 0,
+    lower_inclusive = FALSE
+  )
   qsp_check_string(unit, "unit", "compartment", id)
   qsp_check_unit(unit, "volume", "compartment", id, "Compartment volume")
   qsp_check_optional_string(label, "label", "compartment", id)
@@ -71,8 +77,13 @@ add_species <- function(
   qsp_check_string(compartment, "compartment", "species", id)
   qsp_check_number(initial, "initial", "species", id)
   qsp_check_string(unit, "unit", "species", id)
-  qsp_check_choice(initial_type, "initial_type",
-                   c("concentration", "amount"), "species", id)
+  qsp_check_choice(
+    initial_type,
+    "initial_type",
+    c("concentration", "amount"),
+    "species",
+    id
+  )
   qsp_check_optional_string(label, "label", "species", id)
   qsp_check_flag(nonnegative, "nonnegative", "species", id)
   qsp_check_flag(boundary, "boundary", "species", id)
@@ -85,8 +96,10 @@ add_species <- function(
   )
   if (nonnegative && initial < 0) {
     qsp_abort(
-      sprintf("Initial value %s is negative but nonnegative = TRUE.",
-              format(initial)),
+      sprintf(
+        "Initial value %s is negative but nonnegative = TRUE.",
+        format(initial)
+      ),
       class = "qspforge_validation_error",
       component = "species",
       component_id = id
@@ -147,8 +160,10 @@ add_state <- function(
   qsp_check_optional_string(label, "label", "state", id)
   if (nonnegative && initial < 0) {
     qsp_abort(
-      sprintf("Initial value %s is negative but nonnegative = TRUE.",
-              format(initial)),
+      sprintf(
+        "Initial value %s is negative but nonnegative = TRUE.",
+        format(initial)
+      ),
       class = "qspforge_validation_error",
       component = "state",
       component_id = id
