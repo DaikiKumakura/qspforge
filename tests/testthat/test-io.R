@@ -221,8 +221,8 @@ test_that("read_model checks encoding and paths", {
   )
   expect_error(read_model("model.json"), class = "qspforge_io_error")
   expect_error(
-    read_model("m.qsp.json", format = "sbml"),
-    class = "qspforge_backend_error"
+    read_model("missing.xml", format = "sbml"),
+    class = "qspforge_io_error"
   )
 })
 

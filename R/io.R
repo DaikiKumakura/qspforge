@@ -112,18 +112,53 @@ write_model <- function(model, path, format = "qsp_json", overwrite = FALSE) {
 
 #' Read a model from a file
 #'
-#' Reads a model saved by [write_model()]. The file is checked strictly
-#' against the model schema: unknown, missing or duplicated keys and wrong
-#' types are errors. Reading a model never evaluates code.
+#' Reads a model saved by [write_model()] or an SBML file. Native files are
+#' checked strictly against the model schema: unknown, missing or duplicated
+#' keys and wrong types are errors. Reading a model never evaluates code.
 #'
-#' @param path File path ending in `.qsp.json`.
-#' @param format `"qsp_json"` (default). `"sbml"` is planned for a later
-#'   release.
+#' SBML Level 2 and Level 3 core models (for example from BioModels) are
+#' read with `format = "sbml"` (needs the xml2 package). Function
+#' definitions are inlined, local parameters become global parameters
+#' named `<reaction>_<parameter>`, rate rules on parameters become states,
+#' and kinetic laws are amount/time rates. Units come from the file; where
+#' a parameter has none, its unit is inferred from the equations it appears
+#' in. [import_report()] lists every assumption, and [validate()] then
+#' checks the units of the whole model.
+#'
+#' @param path File path: ending in `.qsp.json` for native files.
+#' @param format `"qsp_json"` (default) or `"sbml"`.
+#' @param units SBML only: named list overriding the model-wide default
+#'   units, with any of `substance`, `volume` and `time` (for example
+#'   `list(time = "day")` for a model whose time is in days but declares
+#'   none).
+#' @param parameter_units SBML only: named character vector of units for
+#'   parameters, used before inference (for example `c(k1 = "1/h")`).
+#' @param unit_check SBML only. `"report"` (default): numbers are used as
+#'   written in the file, as SBML simulators do. Every quantity takes the
+#'   model-wide unit of its dimension (declared units that differ are listed
+#'   in [import_report()]), and unit mismatches are reported as notes by
+#'   [validate()] instead of stopping the simulation. `"strict"`: declared
+#'   units are kept, converted where needed, and mismatches are errors, as
+#'   for models built in code. See [set_unit_check()].
 #'
 #' @return A `qsp_model`.
 #' @export
-read_model <- function(path, format = "qsp_json") {
-  qsp_check_io_format(format)
+read_model <- function(
+  path,
+  format = "qsp_json",
+  units = list(),
+  parameter_units = character(),
+  unit_check = "report"
+) {
+  qsp_check_choice(format, "format", c("qsp_json", "sbml"))
+  if (format == "sbml") {
+    return(qsp_read_sbml(
+      path,
+      units = units,
+      parameter_units = parameter_units,
+      unit_check = unit_check
+    ))
+  }
   qsp_check_model_path(path)
   if (!file.exists(path)) {
     qsp_abort(
@@ -166,7 +201,7 @@ qsp_check_io_format <- function(format) {
   qsp_check_choice(format, "format", c("qsp_json", "sbml"))
   if (format == "sbml") {
     qsp_abort(
-      "SBML import and export are not available in this version of qspforge.",
+      "SBML export is not available yet; SBML files can be read with read_model(format = \"sbml\").",
       class = "qspforge_backend_error"
     )
   }

@@ -109,6 +109,7 @@ struct DoseSpec {
 struct ModelSpec {
   std::string time_unit;
   SymbolTable symbols;
+  bool lenient = false;  // unit_check = "report"
   std::vector<CompartmentSpec> compartments;
   std::vector<SpeciesSpec> species;
   std::vector<StateSpec> states;

@@ -177,6 +177,8 @@ M1 状況（2026-10-08）: 63/63 タスク完了（ローカル）。Windows x86
 ## M2. Standards and stochastic simulation
 
 > **2026-11-30 改訂:** T2-SBM-* と T2-DOC-01 の SBML 部分は同梱をやめたため**中止**（branch `wip-sbml-libsbml` に退避）。M2 の完了条件から SBML Test Suite を外す。確率的シミュレーションは実装済み。design/README §0.0 参照。
+>
+> **2026-12-06 改訂（本人決定）:** SBML を**読み込み限定**で再開。libSBML は同梱せず、Suggests の xml2 で SBML core（L2/L3）の部分集合を読む（`read_model(format = "sbml")`、`R/sbml.R`）。既定は `unit_check = "report"`（SBML 実装と同じく換算せず、単位の矛盾は validate の notes に出す）。BIOMD0000000765（TMDD）を libRoadRunner 2.11.0 と比較して相対差 < 1e-6（test-sbml.R）。ほかに 788・521・238 も相対差 ≤ 5e-5 で一致（490 は fast reaction のため libRoadRunner 側が非対応）。T2-SBM-01 は不要、T2-SBM-02 は xml2 方式で実装、書き出し（T2-SBM-04）と Test Suite（T2-SBM-05）は未着手。
 
 > 2026-10-08: ユーザー指示により、M1 の「4 OS CI 緑」が未確認（GitHub remote 未作成）のまま M2 に着手した（設計 07 §7.10 の順序規則からの明示的な例外）。CI 実行後に M1 側で失敗が出た場合は M2 より優先して修正する。
 

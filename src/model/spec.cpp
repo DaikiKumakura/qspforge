@@ -41,6 +41,7 @@ ModelSpec model_spec_from_r(SEXP spec_) {
   ModelSpec out;
   out.time_unit = cpp11::as_cpp<std::string>(spec["time_unit"]);
   out.symbols = symbol_table_from_r(spec["table"]);
+  out.lenient = symbol_table_lenient(spec["table"]);
 
   cpp11::list c = table(spec, "compartments");
   for (R_xlen_t i = 0; i < rows(c, "id"); ++i) {
@@ -50,7 +51,8 @@ ModelSpec model_spec_from_r(SEXP spec_) {
   cpp11::list s = table(spec, "species");
   for (R_xlen_t i = 0; i < rows(s, "id"); ++i) {
     out.species.push_back({str(s, "id", i), str(s, "compartment", i),
-                           num(s, "initial", i), flag(s, "initial_is_amount", i),
+                           num(s, "initial", i),
+                           flag(s, "initial_is_amount", i),
                            flag(s, "nonnegative", i), flag(s, "boundary", i)});
   }
 
@@ -82,9 +84,12 @@ ModelSpec model_spec_from_r(SEXP spec_) {
   cpp11::list rx = table(spec, "reactions");
   cpp11::list stoich(rx["stoichiometry"]);
   for (R_xlen_t i = 0; i < rows(rx, "id"); ++i) {
-    ReactionSpec reaction{str(rx, "id", i),       str(rx, "basis", i),
-                          str(rx, "compartment", i), str(rx, "expected", i),
-                          str(rx, "forward", i),   str(rx, "reverse", i),
+    ReactionSpec reaction{str(rx, "id", i),
+                          str(rx, "basis", i),
+                          str(rx, "compartment", i),
+                          str(rx, "expected", i),
+                          str(rx, "forward", i),
+                          str(rx, "reverse", i),
                           {}};
     cpp11::list sto(stoich[i]);
     cpp11::strings sp(sto["species"]);
@@ -112,10 +117,9 @@ ModelSpec model_spec_from_r(SEXP spec_) {
                     {}};
     cpp11::list a(assigns[i]);
     for (R_xlen_t j = 0; j < rows(a, "target"); ++j) {
-      event.assignments.push_back({str(a, "target", j),
-                                   flag(a, "target_amount", j),
-                                   str(a, "expression", j),
-                                   str(a, "expected", j)});
+      event.assignments.push_back(
+          {str(a, "target", j), flag(a, "target_amount", j),
+           str(a, "expression", j), str(a, "expected", j)});
     }
     out.events.push_back(event);
   }

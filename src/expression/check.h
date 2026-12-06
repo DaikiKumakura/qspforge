@@ -15,7 +15,13 @@
 
 namespace qspforge {
 
-enum class SymbolKind { kCompartment, kSpecies, kState, kParameter, kObservable };
+enum class SymbolKind {
+  kCompartment,
+  kSpecies,
+  kState,
+  kParameter,
+  kObservable
+};
 
 const char* symbol_kind_name(SymbolKind kind);
 
@@ -31,6 +37,10 @@ struct CheckContext {
   const SymbolTable* symbols = nullptr;
   Unit time_unit;
   bool allow_observables = false;
+  // Lenient (unit_check = "report"): unit mismatches are recorded in
+  // CheckedExpression::unit_notes instead of thrown, and no conversion
+  // factor is inserted between quantities of different dimension.
+  bool lenient = false;
 };
 
 struct UnitConversion {
@@ -51,6 +61,7 @@ struct CheckedExpression {
   bool constant = false;  // the whole expression is built only from numbers
   std::vector<SymbolUse> symbols;
   std::vector<UnitConversion> conversions;
+  std::vector<std::string> unit_notes;  // lenient mode only
 };
 
 // Checks a parsed expression. Throws Error (expression or unit).
@@ -63,7 +74,8 @@ CheckedExpression check_expression(const std::string& source,
 // is read in `expected` (spec D-022). `what` describes the expression for
 // messages.
 void coerce_to_unit(CheckedExpression& expr, const Unit& expected,
-                    const std::string& source, const std::string& what);
+                    const std::string& source, const std::string& what,
+                    bool lenient = false);
 
 // Requires a boolean expression.
 void require_boolean(const CheckedExpression& expr, const std::string& source,

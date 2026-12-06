@@ -4,19 +4,50 @@
 \alias{read_model}
 \title{Read a model from a file}
 \usage{
-read_model(path, format = "qsp_json")
+read_model(
+  path,
+  format = "qsp_json",
+  units = list(),
+  parameter_units = character(),
+  unit_check = "report"
+)
 }
 \arguments{
-\item{path}{File path ending in \code{.qsp.json}.}
+\item{path}{File path: ending in \code{.qsp.json} for native files.}
 
-\item{format}{\code{"qsp_json"} (default). \code{"sbml"} is planned for a later
-release.}
+\item{format}{\code{"qsp_json"} (default) or \code{"sbml"}.}
+
+\item{units}{SBML only: named list overriding the model-wide default
+units, with any of \code{substance}, \code{volume} and \code{time} (for example
+\code{list(time = "day")} for a model whose time is in days but declares
+none).}
+
+\item{parameter_units}{SBML only: named character vector of units for
+parameters, used before inference (for example \code{c(k1 = "1/h")}).}
+
+\item{unit_check}{SBML only. \code{"report"} (default): numbers are used as
+written in the file, as SBML simulators do. Every quantity takes the
+model-wide unit of its dimension (declared units that differ are listed
+in \code{\link[=import_report]{import_report()}}), and unit mismatches are reported as notes by
+\code{\link[=validate]{validate()}} instead of stopping the simulation. \code{"strict"}: declared
+units are kept, converted where needed, and mismatches are errors, as
+for models built in code. See \code{\link[=set_unit_check]{set_unit_check()}}.}
 }
 \value{
 A \code{qsp_model}.
 }
 \description{
-Reads a model saved by \code{\link[=write_model]{write_model()}}. The file is checked strictly
-against the model schema: unknown, missing or duplicated keys and wrong
-types are errors. Reading a model never evaluates code.
+Reads a model saved by \code{\link[=write_model]{write_model()}} or an SBML file. Native files are
+checked strictly against the model schema: unknown, missing or duplicated
+keys and wrong types are errors. Reading a model never evaluates code.
+}
+\details{
+SBML Level 2 and Level 3 core models (for example from BioModels) are
+read with \code{format = "sbml"} (needs the xml2 package). Function
+definitions are inlined, local parameters become global parameters
+named \verb{<reaction>_<parameter>}, rate rules on parameters become states,
+and kinetic laws are amount/time rates. Units come from the file; where
+a parameter has none, its unit is inferred from the equations it appears
+in. \code{\link[=import_report]{import_report()}} lists every assumption, and \code{\link[=validate]{validate()}} then
+checks the units of the whole model.
 }

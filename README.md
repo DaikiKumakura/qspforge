@@ -3,9 +3,9 @@
 **Quantitative Systems Pharmacology modeling and simulation in R.**
 
 > [!WARNING]
-> Early development (milestone M1, deterministic modeling core). Model building, unit checking, validation,
-> deterministic simulation and model files are available. Fitting, sensitivity analysis, population simulation,
-> SBML and the GUI are planned (see [`docs/tasks.md`](docs/tasks.md)).
+> Early development. Model building, unit checking, validation, deterministic and stochastic simulation,
+> model files, fitting, sensitivity analysis, population simulation and SBML import (`read_model(path, format = "sbml")`,
+> Level 2/3 core, needs xml2) are available. SBML export and the GUI are planned (see [`docs/tasks.md`](docs/tasks.md)).
 
 qspforge aims to provide a single, open environment for QSP, PBPK and PK/PD work (model building, deterministic and
 stochastic simulation, parameter estimation, sensitivity analysis, population simulation and model exchange) with

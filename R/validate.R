@@ -134,7 +134,10 @@ qsp_validate_model <- function(model) {
   }
 
   qsp_validate_dependencies(model, checks, issues)
-  notes <- qsp_validation_notes(model)
+  notes <- c(
+    qsp_validation_notes(model),
+    unique(unlist(lapply(checks, `[[`, "unit_notes")))
+  )
   list(issues = issues$table(), notes = notes, table = table, checks = checks)
 }
 
@@ -456,7 +459,9 @@ qsp_model_symbol_table <- function(model) {
   for (id in names(model$observables)) {
     add(id, "observable", model$observables[[id]]$unit)
   }
-  qsp_symbol_table(names, kinds, units, amount_units)
+  table <- qsp_symbol_table(names, kinds, units, amount_units)
+  table$lenient <- identical(model$metadata$unit_check, "report")
+  table
 }
 
 # Unit a variable (ID or amount(ID)) has as an assignment target.
@@ -626,6 +631,7 @@ qsp_check_model_expressions <- function(model, table, issues) {
     items[[i]]$symbols <- res$symbols[[i]]
     items[[i]]$conversions <- res$conversions[[i]]
     items[[i]]$unit <- res$unit[[i]]
+    items[[i]]$unit_notes <- res$notes[[i]]
     if (!res$ok[[i]]) {
       issues$add(
         items[[i]]$component,

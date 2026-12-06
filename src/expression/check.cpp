@@ -15,7 +15,7 @@ constexpr double kPi = 3.14159265358979323846;
 struct NodeInfo {
   bool boolean = false;
   Unit unit;
-  bool constant = false;      // built only from numbers (unitless)
+  bool constant = false;  // built only from numbers (unitless)
   double constant_value = 0.0;
 };
 
@@ -58,17 +58,23 @@ class Checker {
 
   [[noreturn]] void expression_error(const std::string& detail,
                                      int position) const {
-    throw Error(ErrorKind::kExpression,
-                "Invalid expression '" + source_ + "': " + detail +
-                    " at position " + std::to_string(position) + ".");
+    throw Error(ErrorKind::kExpression, "Invalid expression '" + source_ +
+                                            "': " + detail + " at position " +
+                                            std::to_string(position) + ".");
   }
 
-  [[noreturn]] void unit_error(const std::string& detail, int position,
-                               const std::string& suggestion = "") const {
-    throw Error(ErrorKind::kUnit,
-                "Unit mismatch in '" + source_ + "': " + detail +
-                    " at position " + std::to_string(position) + ".",
-                "", "", suggestion);
+  // Throws, or in lenient mode records the mismatch and returns; callers
+  // then continue with a defined unit and no conversion.
+  void unit_error(const std::string& detail, int position,
+                  const std::string& suggestion = "") const {
+    const std::string message = "Unit mismatch in '" + source_ +
+                                "': " + detail + " at position " +
+                                std::to_string(position) + ".";
+    if (context_.lenient) {
+      out_.unit_notes.push_back(message);
+      return;
+    }
+    throw Error(ErrorKind::kUnit, message, "", "", suggestion);
   }
 
   void require_numeric(const NodeInfo& info, const std::string& what,
@@ -81,8 +87,9 @@ class Checker {
   void require_bool(const NodeInfo& info, const std::string& what,
                     int position) const {
     if (!info.boolean) {
-      expression_error(what + " must be a condition (comparison or logical "
-                              "expression)",
+      expression_error(what +
+                           " must be a condition (comparison or logical "
+                           "expression)",
                        position);
     }
   }
@@ -157,8 +164,8 @@ class Checker {
       info.constant_value =
           node.text == "-" ? -a.constant_value : a.constant_value;
     }
-    AstPtr n =
-        std::make_unique<AstNode>(AstNode::Kind::kUnary, node.text, node.position);
+    AstPtr n = std::make_unique<AstNode>(AstNode::Kind::kUnary, node.text,
+                                         node.position);
     n->args.push_back(std::move(arg));
     return n;
   }
@@ -180,6 +187,8 @@ class Checker {
       unit_error("cannot apply '" + op + "' to " + unit_text(li.unit) +
                      " and " + unit_text(ri.unit),
                  position);
+      result = li.unit;
+      return;
     }
     const double factor = conversion_factor(ri.unit, li.unit);
     rhs = wrap_convert(std::move(rhs), factor, ri.unit, li.unit);
@@ -231,8 +240,8 @@ class Checker {
       throw Error(ErrorKind::kGeneric, "internal error: unknown operator");
     }
 
-    AstPtr n = std::make_unique<AstNode>(AstNode::Kind::kBinary, op,
-                                         node.position);
+    AstPtr n =
+        std::make_unique<AstNode>(AstNode::Kind::kBinary, op, node.position);
     n->args.push_back(std::move(lhs));
     n->args.push_back(std::move(rhs));
     return n;
@@ -252,7 +261,9 @@ class Checker {
                      unit_text(exponent.unit),
                  position);
     }
-    exponent_ast = to_plain_number(std::move(exponent_ast), exponent.unit);
+    if (exponent.unit.is_dimensionless()) {
+      exponent_ast = to_plain_number(std::move(exponent_ast), exponent.unit);
+    }
     if (base.unit.is_dimensionless()) {
       base_ast = to_plain_number(std::move(base_ast), base.unit);
       return Unit();
@@ -261,12 +272,14 @@ class Checker {
       unit_error("a quantity with unit " + unit_text(base.unit) +
                      " can only be raised to a constant number",
                  position);
+      return Unit();
     }
     const double e = exponent.constant_value;
     if (std::floor(e) != e || std::fabs(e) > 64) {
       unit_error("raising " + unit_text(base.unit) + " to the power " +
                      std::to_string(e) + " does not give a valid unit",
                  position);
+      return Unit();
     }
     return base.unit.pow(static_cast<int>(e));
   }
@@ -286,16 +299,18 @@ class Checker {
         unit_error(fn + "() needs a dimensionless argument, not " +
                        unit_text(infos[0].unit),
                    pos);
+      } else {
+        args[0] = to_plain_number(std::move(args[0]), infos[0].unit);
       }
-      args[0] = to_plain_number(std::move(args[0]), infos[0].unit);
     } else if (fn == "floor" || fn == "ceiling") {
       require_numeric(infos[0], "the argument of " + fn + "()", pos);
       if (!infos[0].unit.is_dimensionless()) {
         unit_error(fn + "() needs a dimensionless argument, not " +
                        unit_text(infos[0].unit),
                    pos);
+      } else {
+        args[0] = to_plain_number(std::move(args[0]), infos[0].unit);
       }
-      args[0] = to_plain_number(std::move(args[0]), infos[0].unit);
     } else if (fn == "abs") {
       require_numeric(infos[0], "the argument of abs()", pos);
       info.unit = infos[0].unit;
@@ -303,12 +318,13 @@ class Checker {
       require_numeric(infos[0], "the argument of sqrt()", pos);
       info.unit = sqrt_unit(infos[0].unit, pos);
     } else if (fn == "pow") {
-      info.unit = power_unit(args[0], infos[0], args[1], infos[1], pos, "pow()");
+      info.unit =
+          power_unit(args[0], infos[0], args[1], infos[1], pos, "pow()");
     } else if (fn == "min" || fn == "max") {
       for (std::size_t i = 0; i < infos.size(); ++i) {
-        require_numeric(infos[i], "argument " + std::to_string(i + 1) +
-                                      " of " + fn + "()",
-                        pos);
+        require_numeric(
+            infos[i], "argument " + std::to_string(i + 1) + " of " + fn + "()",
+            pos);
       }
       info.unit = unify_all(args, infos, fn + "()", pos, {});
     } else if (fn == "piecewise") {
@@ -316,16 +332,15 @@ class Checker {
       for (std::size_t i = 0; i < infos.size(); ++i) {
         const bool is_value = (i % 2 == 0);
         if (is_value) {
-          require_numeric(infos[i],
-                          "value " + std::to_string(i / 2 + 1) +
-                              " of piecewise()",
-                          pos);
+          require_numeric(
+              infos[i],
+              "value " + std::to_string(i / 2 + 1) + " of piecewise()", pos);
           values.push_back(i);
         } else {
-          require_bool(infos[i],
-                       "condition " + std::to_string(i / 2 + 1) +
-                           " of piecewise()",
-                       pos);
+          require_bool(
+              infos[i],
+              "condition " + std::to_string(i / 2 + 1) + " of piecewise()",
+              pos);
         }
       }
       info.unit = unify_all(args, infos, "piecewise()", pos, values);
@@ -350,6 +365,7 @@ class Checker {
       if (d % 2 != 0) {
         unit_error("sqrt() of " + unit_text(u) + " does not give a valid unit",
                    pos);
+        return Unit();
       }
     }
     for (int s : u.scale()) {
@@ -358,6 +374,7 @@ class Checker {
                        " cannot be expressed exactly; convert the argument "
                        "first",
                    pos);
+        return Unit();
       }
     }
     return Unit::sqrt_of(u);
@@ -386,6 +403,7 @@ class Checker {
         unit_error("arguments of " + what + " have different units " +
                        unit_text(target) + " and " + unit_text(infos[i].unit),
                    pos);
+        continue;
       }
       args[i] = wrap_convert(std::move(args[i]),
                              conversion_factor(infos[i].unit, target),
@@ -427,7 +445,8 @@ CheckedExpression check_expression(const std::string& source,
 }
 
 void coerce_to_unit(CheckedExpression& expr, const Unit& expected,
-                    const std::string& source, const std::string& what) {
+                    const std::string& source, const std::string& what,
+                    bool lenient) {
   if (expr.boolean) {
     throw Error(ErrorKind::kExpression,
                 "Invalid expression '" + source + "': " + what +
@@ -438,10 +457,18 @@ void coerce_to_unit(CheckedExpression& expr, const Unit& expected,
     return;
   }
   if (!expr.unit.same_dimension(expected)) {
-    throw Error(ErrorKind::kUnit,
-                "Unit mismatch in '" + source + "': " + what + " must have "
-                    "unit " + unit_text(expected) + " but has " +
-                    unit_text(expr.unit) + ".");
+    if (lenient) {
+      expr.unit_notes.push_back("Unit mismatch in '" + source + "': " + what +
+                                " must have unit " + unit_text(expected) +
+                                " but has " + unit_text(expr.unit) + ".");
+      expr.unit = expected;
+      return;
+    }
+    throw Error(ErrorKind::kUnit, "Unit mismatch in '" + source + "': " + what +
+                                      " must have "
+                                      "unit " +
+                                      unit_text(expected) + " but has " +
+                                      unit_text(expr.unit) + ".");
   }
   const double factor = conversion_factor(expr.unit, expected);
   if (factor != 1.0) {

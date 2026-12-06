@@ -46,10 +46,10 @@ struct TriggerLeaf {
 
 struct EventAssignmentTarget {
   enum class Kind { kY, kP } kind;
-  int index;                 // y index or p index
-  bool concentration;        // species concentration: value * volume
-  int volume_output = -1;    // event program output with the volume
-  int value_output;          // event program output with the value
+  int index;               // y index or p index
+  bool concentration;      // species concentration: value * volume
+  int volume_output = -1;  // event program output with the volume
+  int value_output;        // event program output with the value
 };
 
 struct CompiledEvent {
@@ -214,8 +214,7 @@ class CompiledModel {
 
   void build_layout();
   int lower(const std::string& text, const std::string& expected,
-            bool allow_observables,
-            const std::string& what);
+            bool allow_observables, const std::string& what);
   int resolve(const std::string& name, bool amount);
   int value_node(const std::string& id);
   int amount_node(const std::string& species);

@@ -17,16 +17,16 @@ namespace {
 int lower_into(ExprGraph& graph, const SymbolResolver& resolve,
                const SymbolTable& symbols, const Unit& time_unit,
                const std::string& text, const std::string& expected,
-               bool allow_observables,
-               const std::string& what) {
+               bool allow_observables, const std::string& what, bool lenient) {
   CheckContext context;
   context.symbols = &symbols;
   context.time_unit = time_unit;
   context.allow_observables = allow_observables;
+  context.lenient = lenient;
   AstPtr ast = parse_expression(text);
   CheckedExpression checked = check_expression(text, *ast, context);
   if (!expected.empty()) {
-    coerce_to_unit(checked, Unit::parse(expected), text, what);
+    coerce_to_unit(checked, Unit::parse(expected), text, what, lenient);
   } else if (checked.boolean) {
     throw Error(ErrorKind::kExpression,
                 "Invalid expression '" + text + "': " + what +
@@ -79,9 +79,9 @@ CompiledModel::CompiledModel(const ModelSpec& spec, bool optimize)
   for (int i = 0; i < n_y(); ++i) rhs_outputs.push_back(f_node(i));
   for (int k = 0; k < n_z(); ++k) {
     const RuleSpec* rule = rule_of_.at(z_vars_[k].id);
-    rhs_outputs.push_back(lower(rule->expression, "", false,
-                                "the algebraic rule for '" + rule->target +
-                                    "'"));
+    rhs_outputs.push_back(
+        lower(rule->expression, "", false,
+              "the algebraic rule for '" + rule->target + "'"));
   }
 
   // Jacobian with respect to y and z.
@@ -103,8 +103,7 @@ CompiledModel::CompiledModel(const ModelSpec& spec, bool optimize)
   for (const auto& name : spec_.outputs) {
     output_names_.push_back(name);
     if (name.rfind("amount(", 0) == 0) {
-      output_nodes.push_back(
-          amount_node(name.substr(7, name.size() - 8)));
+      output_nodes.push_back(amount_node(name.substr(7, name.size() - 8)));
     } else {
       output_nodes.push_back(resolve(name, false));
     }
@@ -191,9 +190,11 @@ void CompiledModel::build_layout() {
     p_index_[id] = n_p();
     p_ids_.push_back(id);
   };
-  for (const auto& s : spec_.species) place(s.id, "species", s.nonnegative, false);
+  for (const auto& s : spec_.species)
+    place(s.id, "species", s.nonnegative, false);
   for (const auto& s : spec_.states) place(s.id, "state", s.nonnegative, false);
-  for (const auto& c : spec_.compartments) place(c.id, "compartment", false, true);
+  for (const auto& c : spec_.compartments)
+    place(c.id, "compartment", false, true);
   for (const auto& p : spec_.parameters) place(p.id, "parameter", false, true);
 
   for (const auto& c : spec_.compartments) {
@@ -220,15 +221,14 @@ void CompiledModel::build_layout() {
 // Run-time graph
 
 int CompiledModel::lower(const std::string& text, const std::string& expected,
-                         bool allow_observables,
-                         const std::string& what) {
+                         bool allow_observables, const std::string& what) {
   return lower_into(
       graph_,
       [this](const std::string& name, bool amount) {
         return resolve(name, amount);
       },
       spec_.symbols, Unit::parse(spec_.time_unit), text, expected,
-      allow_observables, what);
+      allow_observables, what, spec_.lenient);
 }
 
 int CompiledModel::resolve(const std::string& name, bool amount) {
@@ -244,8 +244,8 @@ int CompiledModel::resolve(const std::string& name, bool amount) {
     const std::string key = "observable:" + name;
     auto memo = memo_value_.find(key);
     if (memo != memo_value_.end()) return memo->second;
-    const int node = lower(obs->second->expression, obs->second->unit,
-                           true, "observable '" + name + "'");
+    const int node = lower(obs->second->expression, obs->second->unit, true,
+                           "observable '" + name + "'");
     memo_value_[key] = node;
     return node;
   }
@@ -314,8 +314,9 @@ void CompiledModel::build_reactions() {
   for (const auto& r : spec_.reactions) {
     const bool by_volume = r.basis == "concentration";
     auto amount_rate = [&](int rate) {
-      return by_volume ? graph_.binary(Op::kMul, rate, volume_node(r.compartment))
-                       : rate;
+      return by_volume
+                 ? graph_.binary(Op::kMul, rate, volume_node(r.compartment))
+                 : rate;
     };
     const int forward = lower(r.forward, r.expected, false,
                               "the rate of reaction '" + r.id + "'");
@@ -494,8 +495,8 @@ int CompiledModel::build_trigger(const AstNode& ast, CompiledEvent& event,
   TriggerNode node;
   if (ast.kind == AstNode::Kind::kBinary &&
       (ast.text == "&&" || ast.text == "||")) {
-    node.kind = ast.text == "&&" ? TriggerNode::Kind::kAnd
-                                 : TriggerNode::Kind::kOr;
+    node.kind =
+        ast.text == "&&" ? TriggerNode::Kind::kAnd : TriggerNode::Kind::kOr;
     const int index = static_cast<int>(event.nodes.size());
     event.nodes.push_back(node);
     const int a = build_trigger(*ast.args[0], event, event_outputs);
@@ -576,6 +577,7 @@ void CompiledModel::build_events(std::vector<int>& event_outputs) {
     CheckContext context;
     context.symbols = &spec_.symbols;
     context.time_unit = time_unit;
+    context.lenient = spec_.lenient;
     AstPtr ast = parse_expression(e.trigger);
     CheckedExpression trigger = check_expression(e.trigger, *ast, context);
     require_boolean(trigger, e.trigger, "the trigger of event '" + e.id + "'");
@@ -606,10 +608,9 @@ void CompiledModel::build_events(std::vector<int>& event_outputs) {
             volume_node(species_of_.at(a.target)->compartment));
       }
       target.value_output = static_cast<int>(event_outputs.size());
-      event_outputs.push_back(
-          lower(a.expression, a.expected, false,
-                "the assignment to '" + a.target + "' in event '" + e.id +
-                    "'"));
+      event_outputs.push_back(lower(
+          a.expression, a.expected, false,
+          "the assignment to '" + a.target + "' in event '" + e.id + "'"));
       event.assignments.push_back(target);
     }
     compiled_events_.push_back(event);
@@ -748,7 +749,8 @@ int CompiledModel::init_value(const std::string& id) {
         spec_.symbols, Unit::parse(spec_.time_unit), rule->second->expression,
         rule->second->expected, false,
         "the " + rule->second->type + " rule for '" + rule->second->target +
-            "'");
+            "'",
+        spec_.lenient);
   } else {
     node = init_graph_.variable(declared_slot_.at(id));
   }

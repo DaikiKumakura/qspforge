@@ -51,6 +51,17 @@ SymbolTable symbol_table_from_r(SEXP table_) {
   return out;
 }
 
+bool symbol_table_lenient(SEXP table_) {
+  SEXP names = Rf_getAttrib(table_, R_NamesSymbol);
+  for (R_xlen_t i = 0; i < Rf_xlength(table_); ++i) {
+    if (std::string(CHAR(STRING_ELT(names, i))) == "lenient") {
+      SEXP v = VECTOR_ELT(table_, i);
+      return Rf_xlength(v) == 1 && LOGICAL(v)[0] == TRUE;
+    }
+  }
+  return false;
+}
+
 }  // namespace qspforge
 
 extern "C" {
@@ -62,6 +73,7 @@ SEXP qspforge_check_expressions_(SEXP table_, SEXP time_unit_, SEXP items_) {
   return qspforge::guard([&]() -> SEXP {
     using namespace cpp11::literals;
     const qspforge::SymbolTable table = qspforge::symbol_table_from_r(table_);
+    const bool lenient = qspforge::symbol_table_lenient(table_);
     const qspforge::Unit time_unit =
         qspforge::Unit::parse(cpp11::as_cpp<std::string>(time_unit_));
 
@@ -74,9 +86,8 @@ SEXP qspforge_check_expressions_(SEXP table_, SEXP time_unit_, SEXP items_) {
     const R_xlen_t n = texts.size();
 
     cpp11::writable::logicals ok(n);
-    cpp11::writable::strings error_class(n), message(n), suggestion(n),
-        unit(n);
-    cpp11::writable::list symbols(n), conversions(n);
+    cpp11::writable::strings error_class(n), message(n), suggestion(n), unit(n);
+    cpp11::writable::list symbols(n), conversions(n), notes(n);
 
     for (R_xlen_t i = 0; i < n; ++i) {
       const std::string text(texts[i]);
@@ -86,6 +97,7 @@ SEXP qspforge_check_expressions_(SEXP table_, SEXP time_unit_, SEXP items_) {
         context.symbols = &table;
         context.time_unit = time_unit;
         context.allow_observables = allow_obs[i] == TRUE;
+        context.lenient = lenient;
         qspforge::AstPtr ast = qspforge::parse_expression(text);
         qspforge::CheckedExpression expr =
             qspforge::check_expression(text, *ast, context);
@@ -93,8 +105,8 @@ SEXP qspforge_check_expressions_(SEXP table_, SEXP time_unit_, SEXP items_) {
           qspforge::require_boolean(expr, text, description);
         } else if (expected[i] != NA_STRING) {
           qspforge::coerce_to_unit(
-              expr, qspforge::Unit::parse(std::string(expected[i])),
-              text, description);
+              expr, qspforge::Unit::parse(std::string(expected[i])), text,
+              description, lenient);
         } else if (expr.boolean) {
           throw Error(ErrorKind::kExpression,
                       "Invalid expression '" + text + "': " + description +
@@ -119,25 +131,26 @@ SEXP qspforge_check_expressions_(SEXP table_, SEXP time_unit_, SEXP items_) {
         symbols[i] = used;
         conversions[i] = cpp11::writable::list(
             {"from"_nm = from, "to"_nm = to, "factor"_nm = factor});
+        cpp11::writable::strings expr_notes;
+        for (const auto& note : expr.unit_notes) expr_notes.push_back(note);
+        notes[i] = expr_notes;
       } catch (const qspforge::Error& e) {
         ok[i] = FALSE;
         error_class[i] = qspforge::error_kind_class(e.kind());
         message[i] = e.what();
-        suggestion[i] =
-            e.suggestion().empty() ? cpp11::r_string(NA_STRING)
-                                   : cpp11::r_string(e.suggestion());
+        suggestion[i] = e.suggestion().empty()
+                            ? cpp11::r_string(NA_STRING)
+                            : cpp11::r_string(e.suggestion());
         unit[i] = NA_STRING;
         symbols[i] = cpp11::writable::strings();
         conversions[i] = R_NilValue;
+        notes[i] = cpp11::writable::strings();
       }
     }
-    return cpp11::writable::list({"ok"_nm = ok,
-                                  "class"_nm = error_class,
-                                  "message"_nm = message,
-                                  "suggestion"_nm = suggestion,
-                                  "unit"_nm = unit,
-                                  "symbols"_nm = symbols,
-                                  "conversions"_nm = conversions});
+    return cpp11::writable::list(
+        {"ok"_nm = ok, "class"_nm = error_class, "message"_nm = message,
+         "suggestion"_nm = suggestion, "unit"_nm = unit, "symbols"_nm = symbols,
+         "conversions"_nm = conversions, "notes"_nm = notes});
   });
 }
 
