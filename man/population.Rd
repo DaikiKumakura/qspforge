@@ -15,8 +15,13 @@ frame it must be \code{NULL} or equal to the number of rows.}
 \item{parameters}{Either a named list with one element per parameter,
 each made with \code{\link[=pop_fixed]{pop_fixed()}}, \code{\link[=pop_normal]{pop_normal()}}, \code{\link[=pop_lognormal]{pop_lognormal()}},
 \code{\link[=pop_uniform]{pop_uniform()}} or \code{\link[=pop_truncated_normal]{pop_truncated_normal()}}; or a data frame whose
-columns are parameter IDs and whose rows are subjects. \code{list()} gives
-\code{n} subjects with the model values (useful for stochastic solvers).}
+columns are parameter IDs and whose rows are subjects. An optional
+column \code{id} (distinct whole numbers) gives the subject IDs, as in the
+\code{covariates} of \code{\link[=nonmem_data]{nonmem_data()}}; otherwise subjects are numbered from
+\enumerate{
+\item \code{list()} gives
+\code{n} subjects with the model values (useful for stochastic solvers).
+}}
 
 \item{correlations}{\code{NULL}, or a correlation matrix whose row and column
 names are a subset of the non-fixed parameters. The correlation acts on

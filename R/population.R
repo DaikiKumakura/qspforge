@@ -12,7 +12,10 @@
 #' @param parameters Either a named list with one element per parameter,
 #'   each made with [pop_fixed()], [pop_normal()], [pop_lognormal()],
 #'   [pop_uniform()] or [pop_truncated_normal()]; or a data frame whose
-#'   columns are parameter IDs and whose rows are subjects. `list()` gives
+#'   columns are parameter IDs and whose rows are subjects. An optional
+#'   column `id` (distinct whole numbers) gives the subject IDs, as in the
+#'   `covariates` of [nonmem_data()]; otherwise subjects are numbered from
+#'   1. `list()` gives
 #'   `n` subjects with the model values (useful for stochastic solvers).
 #' @param correlations `NULL`, or a correlation matrix whose row and column
 #'   names are a subset of the non-fixed parameters. The correlation acts on
@@ -57,6 +60,16 @@ population <- function(model, n = NULL, parameters, correlations = NULL,
       qsp_abort("`correlations` cannot be used with a data frame of values.")
     }
     if (nrow(parameters) == 0L) qsp_abort("`parameters` has no rows.")
+    subject <- seq_len(nrow(parameters))
+    if ("id" %in% names(parameters)) {
+      subject <- parameters$id
+      if (!is.numeric(subject) || anyNA(subject) || any(subject != round(subject)) ||
+            any(abs(subject) > .Machine$integer.max) || anyDuplicated(subject)) {
+        qsp_abort("Column `id` must hold distinct whole numbers.")
+      }
+      subject <- as.integer(subject)
+      parameters <- parameters[setdiff(names(parameters), "id")]
+    }
     if (!is.null(n) && !identical(as.integer(n), nrow(parameters))) {
       qsp_abort(sprintf("`n` (%s) differs from the number of rows (%d).",
                         format(n), nrow(parameters)))
@@ -94,6 +107,7 @@ population <- function(model, n = NULL, parameters, correlations = NULL,
                                   seed)
     spec <- list(type = "distributions", distributions = parameters,
                  correlations = correlations)
+    subject <- seq_len(nrow(values))
   }
   if (ncol(values) > 0L) {
     if (anyDuplicated(colnames(values))) {
@@ -105,7 +119,7 @@ population <- function(model, n = NULL, parameters, correlations = NULL,
   }
   structure(
     list(model = model, parameters = values,
-         subject = seq_len(nrow(values)), specification = spec,
+         subject = subject, specification = spec,
          seed = seed),
     class = "qsp_population"
   )

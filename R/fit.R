@@ -22,7 +22,9 @@ generics::fit
 #'   `!is.na(lloq)` and (`is.na(value)` or `value < lloq`) is censored: only
 #'   the information that the concentration was below `lloq` is used (M3
 #'   method, `P(Y < lloq)`). Censored rows need `method =
-#'   "maximum_likelihood"`. Other columns are an error.
+#'   "maximum_likelihood"`. Other columns are an error. A [nonmem_data()]
+#'   object is also accepted: its observations are used, and its doses and
+#'   covariates when `dose` and `covariates` are `NULL`.
 #' @param parameters Character vector of the parameter IDs to estimate. The
 #'   start values are the model values after `variant`.
 #' @param dose `NULL`, a [dose()] or list of doses shared by all subjects,
@@ -30,6 +32,11 @@ generics::fit
 #'   list of doses).
 #' @param variant `NULL`, a [variant()] or a list of them, applied before
 #'   estimation.
+#' @param covariates `NULL`, or a data frame with a column `id` and one
+#'   column per model parameter, giving fixed per-subject values (for
+#'   example body weight used by an assignment rule). Applied after
+#'   `variant`; a covariate cannot also be estimated. Every subject in
+#'   `data` needs a row.
 #' @param method `"least_squares"` or `"maximum_likelihood"`. Population
 #'   methods (`"foce"`, `"saem"` and others) are not available in this
 #'   version.
@@ -86,6 +93,7 @@ fit.qsp_model <- function(
   parameters,
   dose = NULL,
   variant = NULL,
+  covariates = NULL,
   method = "least_squares",
   bounds = NULL,
   error_model = "additive",
@@ -110,6 +118,11 @@ fit.qsp_model <- function(
   if (length(unknown) > 0L) {
     qsp_abort(sprintf("Unknown parameter '%s'.", unknown[1]), class = "qspforge_validation_error")
   }
+  if (inherits(data, "qsp_nonmem")) {
+    if (is.null(dose)) dose <- data$doses
+    if (is.null(covariates) && ncol(data$covariates) > 1L) covariates <- data$covariates
+    data <- data$observations
+  }
   d <- qsp_fit_data(data)
   d <- qsp_fit_convert_units(model, d)
   if (!ml && any(d$cens)) {
@@ -127,6 +140,7 @@ fit.qsp_model <- function(
   emodel <- qsp_fit_error_models(error_model, unique(d$observable), ml)
   d$error_model <- emodel[d$observable]
   dose_by_id <- qsp_fit_doses(dose, unique(d$id))
+  cov_by_id <- qsp_fit_covariates(model, covariates, unique(d$id), parameters)
   k <- length(parameters)
   if (any(d$error_model == "lognormal" & !d$cens & d$value <= 0)) {
     qsp_abort("The lognormal error model needs positive values.")
@@ -142,7 +156,8 @@ fit.qsp_model <- function(
       obs <- unique(d$observable[rows])
       s <- sensitivity(model, parameters, outputs = obs, times = times,
                        dose = dose_by_id[[as.character(sid)]],
-                       variant = c(variants, list(variant(parameters = theta))),
+                       variant = c(variants, cov_by_id[[as.character(sid)]],
+                                   list(variant(parameters = theta))),
                        rtol = 1e-12, atol = 1e-14)
       ti <- match(d$time[rows], times)
       for (r in seq_along(rows)) {
@@ -404,6 +419,41 @@ qsp_fit_doses <- function(dose, ids) {
   extra <- setdiff(names(dose), ids)
   if (length(extra) > 0L) qsp_abort(sprintf("`dose` names '%s', which is not a subject ID in `data`.", extra[1]))
   dose[ids]
+}
+
+# Per-subject covariate values as a list (by subject ID) of variant lists.
+qsp_fit_covariates <- function(model, covariates, ids, parameters) {
+  ids <- as.character(ids)
+  out <- stats::setNames(rep(list(list()), length(ids)), ids)
+  if (is.null(covariates)) return(out)
+  if (!is.data.frame(covariates) || !"id" %in% names(covariates)) {
+    qsp_abort("`covariates` must be a data frame with a column `id`.")
+  }
+  cols <- setdiff(names(covariates), "id")
+  if (length(cols) == 0L) return(out)
+  both <- intersect(cols, parameters)
+  if (length(both) > 0L) {
+    qsp_abort(sprintf("'%s' is both a covariate and an estimated parameter.", both[1]))
+  }
+  if (anyDuplicated(covariates$id)) {
+    qsp_abort(sprintf("Subject %s has more than one row in `covariates`.",
+                      format(covariates$id[anyDuplicated(covariates$id)])))
+  }
+  missing <- setdiff(ids, as.character(covariates$id))
+  if (length(missing) > 0L) qsp_abort(sprintf("No covariates are given for subject %s.", missing[1]))
+  for (cv in cols) {
+    v <- covariates[[cv]]
+    if (!is.numeric(v) || anyNA(v) || any(!is.finite(v))) {
+      qsp_abort(sprintf("Covariate '%s' must be numeric and finite.", cv))
+    }
+  }
+  rows <- match(ids, as.character(covariates$id))
+  for (i in seq_along(ids)) {
+    vals <- unlist(covariates[rows[i], cols, drop = FALSE])
+    out[[i]] <- list(variant(parameters = stats::setNames(as.double(vals), cols)))
+  }
+  qsp_check_variants(model, out[[1]])
+  out
 }
 
 qsp_fit_error_start <- function(d, f, emodel, err_ids) {

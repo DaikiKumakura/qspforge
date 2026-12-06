@@ -10,6 +10,7 @@
   parameters,
   dose = NULL,
   variant = NULL,
+  covariates = NULL,
   method = "least_squares",
   bounds = NULL,
   error_model = "additive",
@@ -29,7 +30,9 @@ the output; without it values are in the output's unit) and \code{lloq}
 (lower limit of quantification, \verb{>= 0}, or \code{NA}). A row with
 \code{!is.na(lloq)} and (\code{is.na(value)} or \code{value < lloq}) is censored: only
 the information that the concentration was below \code{lloq} is used (M3
-method, \code{P(Y < lloq)}). Censored rows need \code{method = "maximum_likelihood"}. Other columns are an error.}
+method, \code{P(Y < lloq)}). Censored rows need \code{method = "maximum_likelihood"}. Other columns are an error. A \code{\link[=nonmem_data]{nonmem_data()}}
+object is also accepted: its observations are used, and its doses and
+covariates when \code{dose} and \code{covariates} are \code{NULL}.}
 
 \item{parameters}{Character vector of the parameter IDs to estimate. The
 start values are the model values after \code{variant}.}
@@ -40,6 +43,12 @@ list of doses).}
 
 \item{variant}{\code{NULL}, a \code{\link[=variant]{variant()}} or a list of them, applied before
 estimation.}
+
+\item{covariates}{\code{NULL}, or a data frame with a column \code{id} and one
+column per model parameter, giving fixed per-subject values (for
+example body weight used by an assignment rule). Applied after
+\code{variant}; a covariate cannot also be estimated. Every subject in
+\code{data} needs a row.}
 
 \item{method}{\code{"least_squares"} or \code{"maximum_likelihood"}. Population
 methods (\code{"foce"}, \code{"saem"} and others) are not available in this

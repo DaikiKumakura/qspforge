@@ -1,5 +1,17 @@
 # qspforge 0.0.0.9000
 
+## NONMEM-style data and covariates (2026-12-06)
+
+* `nonmem_data()` reads a NONMEM-style event table (ID, TIME, EVID, AMT,
+  RATE, CMT, DV, MDV, II, ADDL, LLOQ; names matched case-insensitively) into
+  per-subject doses, long-format observations and per-subject covariates.
+  Steady-state doses, resets (EVID 3/4), modelled rates (RATE -1/-2) and
+  time-varying covariates are errors.
+* `fit()` gains `covariates` (fixed per-subject parameter values) and
+  accepts a `nonmem_data()` object as `data`.
+* `population()` with a data frame takes subject IDs from an optional `id`
+  column, so per-subject doses from `nonmem_data()` match by ID.
+
 ## Sensitivity and parameter estimation (2026-12-03)
 
 * `sensitivity()` computes local sensitivities of outputs to parameters by
