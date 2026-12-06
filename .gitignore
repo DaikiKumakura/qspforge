@@ -17,3 +17,8 @@ qspforge.Rcheck/
 .env
 vignettes/*.html
 vignettes/*.R
+
+# Internal work logs (kept locally, not published)
+docs/progress.md
+docs/session-log.md
+docs/analysis-log.md

@@ -46,4 +46,3 @@ R CMD check --no-manual qspforge_0.0.0.9000.tar.gz
 - `src/util/`: SHA-256、乱数（Philox）、数値の書式
 - `inst/examples/`: 参照モデル（`tools/make-reference.R` で生成）
 - `tests/testthat/reference/`: 数値参照解（R07〜R09）
-- Claude のメモリ（Claude Code の自動記憶）: `C:\Users\daiki\.claude\projects\C--Users-daiki-Desktop-codex-qspforge\memory\`（プロジェクトの経緯、方針、採用性の見直し）
