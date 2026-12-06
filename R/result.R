@@ -75,7 +75,7 @@ print.qsp_result <- function(x, ...) {
       sep = ""
     )
   }
-  n_corr <- nrow(x$diagnostics$nonnegative_corrections)
+  n_corr <- NROW(x$diagnostics$nonnegative_corrections)
   if (n_corr > 0L) {
     cat(
       "  nonnegative corrections: ",
@@ -84,7 +84,7 @@ print.qsp_result <- function(x, ...) {
       sep = ""
     )
   }
-  n_events <- nrow(x$diagnostics$event_log)
+  n_events <- NROW(x$diagnostics$event_log)
   if (n_events > 0L) {
     cat("  events executed: ", n_events, "\n", sep = "")
   }

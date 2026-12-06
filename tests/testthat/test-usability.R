@@ -52,3 +52,13 @@ test_that("fit accepts an `output` column and positive parameters get positive i
   expect_gt(e$upper_ci, e$estimate)
   expect_equal(log(e$upper_ci / e$estimate), log(e$estimate / e$lower_ci))
 })
+
+test_that("a population result prints", {
+  pop <- population(
+    pk_model(),
+    n = 3,
+    parameters = list(CL = pop_lognormal(log(5), 0.3))
+  )
+  r <- simulate(pop, dose = dose("Drug", 100, "mg"), times = c(1, 4))
+  expect_output(print(r), "3 subjects")
+})
