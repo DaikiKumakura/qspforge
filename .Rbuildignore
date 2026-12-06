@@ -21,3 +21,4 @@
 \.a$
 ^vignettes/.*\.html$
 ^vignettes/.*\.R$
+^validation$
