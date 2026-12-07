@@ -114,6 +114,7 @@ ModelSpec model_spec_from_r(SEXP spec_) {
                     flag(e, "trigger_initial_value", i),
                     flag(e, "persistent", i),
                     flag(e, "use_values_from_trigger_time", i),
+                    flag(e, "values_at_trigger", i),
                     {}};
     cpp11::list a(assigns[i]);
     for (R_xlen_t j = 0; j < rows(a, "target"); ++j) {

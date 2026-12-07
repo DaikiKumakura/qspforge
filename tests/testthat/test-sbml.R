@@ -387,3 +387,40 @@ test_that("the exported file is SBML Level 3 Version 2 with amounts", {
   sp <- xml2::xml_find_all(doc, "//species")
   expect_true(all(xml2::xml_attr(sp, "hasOnlySubstanceUnits") == "true"))
 })
+
+test_that("simultaneous SBML events use trigger-time values (test suite 01330)", {
+  ev <- function(id, prio, var, val) {
+    paste0(
+      '<event id="',
+      id,
+      '" useValuesFromTriggerTime="true">',
+      '<trigger initialValue="true" persistent="true">',
+      mathml(
+        '<apply><gt/><csymbol encoding="text" definitionURL="http://www.sbml.org/sbml/symbols/time">t</csymbol><cn>3.5</cn></apply>'
+      ),
+      "</trigger><priority>",
+      mathml(paste0("<cn>", prio, "</cn>")),
+      "</priority>",
+      '<listOfEventAssignments><eventAssignment variable="',
+      var,
+      '">',
+      mathml(val),
+      "</eventAssignment></listOfEventAssignments></event>"
+    )
+  }
+  body <- paste0(
+    '<listOfParameters><parameter id="x" value="3" constant="false"/>',
+    '<parameter id="y" value="0" constant="false"/></listOfParameters>',
+    "<listOfEvents>",
+    ev("E1", 10, "x", "<cn>7</cn>"),
+    ev("E2", 5, "y", "<ci>x</ci>"),
+    "</listOfEvents>"
+  )
+  m <- read_model(
+    sbml_file(body, model_attrs = 'timeUnits="second"'),
+    format = "sbml"
+  )
+  r <- as.data.frame(simulate(m, times = c(0, 4), outputs = c("x", "y")))
+  expect_equal(as.numeric(r$x[2]), 7)
+  expect_equal(as.numeric(r$y[2]), 3)
+})

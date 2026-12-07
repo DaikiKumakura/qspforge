@@ -88,6 +88,7 @@ struct EventSpec {
   bool trigger_initial_value;
   bool persistent;
   bool use_values_from_trigger_time;
+  bool values_at_trigger;  // zero-delay events too (SBML semantics)
   std::vector<AssignmentSpec> assignments;
 };
 

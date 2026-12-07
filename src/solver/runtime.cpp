@@ -360,16 +360,24 @@ void EventEngine::run(double t, bool include_scheduled) {
           d.order = delayed_order_++;
           delayed_.push_back(d);
         } else {
-          pending.push_back({static_cast<int>(e), {}, order++});
+          // SBML models (values_at_trigger): values are fixed when the trigger
+          // fires, before higher-priority events of the same instant run.
+          pending.push_back({static_cast<int>(e),
+                             ce.values_at_trigger
+                                 ? assignment_values(ce)
+                                 : std::vector<double>(),
+                             order++});
         }
       }
       trigger_prev_[e] = now;
     }
-    // Non-persistent delayed events are cancelled if the trigger is false.
+    // Non-persistent events are cancelled if their trigger became false
+    // before they run (also through higher-priority events of the same
+    // instant).
     pending.erase(std::remove_if(pending.begin(), pending.end(),
                                  [&](const Pending& p) {
                                    const CompiledEvent& ce = events[p.event];
-                                   return ce.delay > 0.0 && !ce.persistent &&
+                                   return !ce.persistent &&
                                           !trigger_value(ce, 0);
                                  }),
                   pending.end());

@@ -573,6 +573,7 @@ void CompiledModel::build_events(std::vector<int>& event_outputs) {
     event.trigger_initial_value = e.trigger_initial_value;
     event.persistent = e.persistent;
     event.use_values_from_trigger_time = e.use_values_from_trigger_time;
+    event.values_at_trigger = e.values_at_trigger;
 
     CheckContext context;
     context.symbols = &spec_.symbols;

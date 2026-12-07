@@ -500,6 +500,11 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
       trigger_initial_value = e$trigger_initial_value,
       persistent = e$persistent,
       use_values_from_trigger_time = e$use_values_from_trigger_time,
+      # SBML semantics: values of zero-delay events are also fixed when the
+      # trigger fires (imported models only; spec 02 §2.12 keeps the
+      # native rule that lower-priority events see earlier assignments).
+      values_at_trigger = isTRUE(e$use_values_from_trigger_time) &&
+        startsWith(as.character(model$metadata$source %||% ""), "SBML"),
       assignments = list(
         target = vapply(parsed, `[[`, "", "id"),
         target_amount = vapply(parsed, `[[`, TRUE, "amount"),
@@ -598,7 +603,8 @@ qsp_compile_spec <- function(model, table, merged, doses, outputs) {
           qsp_col("priority", numeric()),
           qsp_col("trigger_initial_value", logical()),
           qsp_col("persistent", logical()),
-          qsp_col("use_values_from_trigger_time", logical())
+          qsp_col("use_values_from_trigger_time", logical()),
+          qsp_col("values_at_trigger", logical())
         )
       ),
       list(assignments = lapply(events, `[[`, "assignments"))

@@ -748,10 +748,7 @@ qsp_sbml_parse <- function(path, units, unit_check = "report") {
     }
     lhs <- side("./listOfReactants/speciesReference")
     rhs <- side("./listOfProducts/speciesReference")
-    if (!nzchar(lhs) && !nzchar(rhs)) {
-      note("reaction", rid, "ignored", "no reactants or products")
-      next
-    }
+    empty <- !nzchar(lhs) && !nzchar(rhs)
     law <- xml2::xml_find_first(r, "./kineticLaw")
     if (inherits(law, "xml_missing")) {
       qsp_sbml_abort(sprintf("Reaction '%s' has no kinetic law.", rid), rid)
@@ -789,6 +786,7 @@ qsp_sbml_parse <- function(path, units, unit_check = "report") {
     math <- xml2::xml_find_first(law, "./math")
     rx[[rid]] <- list(
       id = rid,
+      empty = empty,
       label = qsp_sbml_attr(r, "name"),
       equation = paste(lhs, "->", rhs),
       rate = qsp_sbml_math(
@@ -928,7 +926,9 @@ qsp_sbml_parse <- function(path, units, unit_check = "report") {
     r$id <- new_id
     r$rate <- rid
     rx[[rid]] <- NULL
-    rx[[new_id]] <- r
+    if (!isTRUE(r$empty)) {
+      rx[[new_id]] <- r
+    }
     note(
       "reaction",
       rid,
@@ -939,6 +939,12 @@ qsp_sbml_parse <- function(path, units, unit_check = "report") {
         new_id
       )
     )
+  }
+  for (rid in names(rx)) {
+    if (isTRUE(rx[[rid]]$empty)) {
+      note("reaction", rid, "ignored", "no reactants or products")
+      rx[[rid]] <- NULL
+    }
   }
   d$reactions <- rx
   d$parameters <- par
