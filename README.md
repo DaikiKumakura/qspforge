@@ -22,11 +22,14 @@ compiles models to native code and solves them with the bundled SUNDIALS solvers
 - **Sensitivity**: local (forward) and global (Sobol, Morris, MPGSA).
 - **Populations**: virtual populations from distributions with correlations, or from a data set; parallel and
   reproducible regardless of the number of threads.
-- **Exchange**: SBML Level 2/3 core import (`read_model(path, format = "sbml")`, needs xml2) and a readable JSON
-  model file.
+- **Exchange**: SBML Level 2/3 core import and Level 3 Version 2 export (`read_model()` / `write_model()` with
+  `format = "sbml"`, needs xml2) and a readable JSON model file. On the SBML Test Suite 3.5.0, 848 cases pass,
+  924 use constructs that qspforge refuses with a reason (never silently), and 1 fails; see
+  [`validation/sbml-test-suite`](validation/sbml-test-suite).
 
-Not available yet: population (mixed-effects) estimation, SBML export, steady-state dosing, time-varying covariates
-and a GUI. See [`docs/tasks.md`](docs/tasks.md).
+Out of scope: population (mixed-effects) estimation; use nlmixr2, NONMEM or Monolix for that, with models
+exchanged through SBML. Not available yet: steady-state dosing, time-varying covariates and a GUI. See
+[`docs/tasks.md`](docs/tasks.md).
 
 ## Example
 

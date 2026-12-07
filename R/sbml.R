@@ -480,6 +480,9 @@ qsp_sbml_functions <- function(model_node) {
     "./listOfFunctionDefinitions/functionDefinition"
   )) {
     lambda <- xml2::xml_find_first(f, ".//lambda")
+    if (inherits(lambda, "xml_missing")) {
+      next # a definition without math cannot be called; unused ones are harmless
+    }
     kids <- xml2::xml_children(lambda)
     is_bvar <- xml2::xml_name(kids) == "bvar"
     out[[qsp_sbml_attr(f, "id")]] <- list(
@@ -687,6 +690,16 @@ qsp_sbml_parse <- function(path, units, unit_check = "report") {
   for (p in qsp_sbml_children(m, "./listOfParameters/parameter")) {
     id <- qsp_sbml_attr(p, "id")
     v <- qsp_sbml_num(p, "value")
+    if (!is.na(v) && !is.finite(v)) {
+      qsp_sbml_abort(
+        sprintf(
+          "Parameter '%s' has the non-finite value %s, which is not supported.",
+          id,
+          format(v)
+        ),
+        id
+      )
+    }
     if (is.na(v)) {
       v <- 0
       note(
@@ -737,6 +750,15 @@ qsp_sbml_parse <- function(path, units, unit_check = "report") {
       }
       if (length(ids) == 0L) {
         return("")
+      }
+      if (any(!is.finite(st) | st <= 0)) {
+        qsp_sbml_abort(
+          sprintf(
+            "Reaction '%s' has a zero or negative stoichiometry, which is not supported.",
+            rid
+          ),
+          rid
+        )
       }
       # A species listed twice on one side: coefficients add up
       st <- vapply(unique(ids), function(i) sum(st[ids == i]), 0)
@@ -848,6 +870,10 @@ qsp_sbml_parse <- function(path, units, unit_check = "report") {
     tr <- xml2::xml_find_first(e, "./trigger")
     w <- sprintf("event '%s'", eid)
     asg <- qsp_sbml_children(e, "./listOfEventAssignments/eventAssignment")
+    if (!length(asg)) {
+      note("event", eid, "ignored", "no event assignments")
+      next
+    }
     delay <- xml2::xml_find_first(e, "./delay/math")
     prio <- xml2::xml_find_first(e, "./priority/math")
     events[[eid]] <- list(
@@ -892,6 +918,22 @@ qsp_sbml_parse <- function(path, units, unit_check = "report") {
         TRUE
       )
     )
+  }
+  # A constant speciesReference ID used in math is its stoichiometry.
+  for (ref in qsp_sbml_children(
+    m,
+    "./listOfReactions/reaction/*/speciesReference"
+  )) {
+    sid <- qsp_sbml_attr(ref, "id")
+    if (!is.na(sid) && is.null(par[[sid]])) {
+      par[[sid]] <- list(
+        id = sid,
+        label = qsp_sbml_attr(ref, "name"),
+        value = qsp_sbml_num(ref, "stoichiometry", 1),
+        unit = "1",
+        constant = TRUE
+      )
+    }
   }
   # A reaction ID used in math stands for the reaction rate (SBML): the
   # rate becomes a parameter set by an assignment rule, and the reaction
@@ -1464,6 +1506,19 @@ qsp_sbml_reject_unsupported <- function(root, m) {
     "id"
   ))
   ref_ids <- ref_ids[!is.na(ref_ids)]
+  for (ref in qsp_sbml_children(
+    m,
+    "./listOfReactions/reaction/*/speciesReference"
+  )) {
+    if (identical(qsp_sbml_attr(ref, "constant"), "false")) {
+      qsp_sbml_abort(
+        sprintf(
+          "Species reference '%s' has a non-constant stoichiometry, which is not supported.",
+          qsp_sbml_attr(ref, "id", qsp_sbml_attr(ref, "species"))
+        )
+      )
+    }
+  }
   for (r in qsp_sbml_children(m, "./listOfReactions/reaction")) {
     if (identical(tolower(qsp_sbml_attr(r, "fast", "false")), "true")) {
       rid <- qsp_sbml_attr(r, "id")

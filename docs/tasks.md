@@ -179,6 +179,9 @@ M1 状況（2026-10-08）: 63/63 タスク完了（ローカル）。Windows x86
 > **2026-11-30 改訂:** T2-SBM-* と T2-DOC-01 の SBML 部分は同梱をやめたため**中止**（branch `wip-sbml-libsbml` に退避）。M2 の完了条件から SBML Test Suite を外す。確率的シミュレーションは実装済み。design/README §0.0 参照。
 >
 > **2026-12-06 改訂（本人決定）:** SBML を**読み込み限定**で再開。libSBML は同梱せず、Suggests の xml2 で SBML core（L2/L3）の部分集合を読む（`read_model(format = "sbml")`、`R/sbml.R`）。既定は `unit_check = "report"`（SBML 実装と同じく換算せず、単位の矛盾は validate の notes に出す）。BIOMD0000000765（TMDD）を libRoadRunner 2.11.0 と比較して相対差 < 1e-6（test-sbml.R）。ほかに 788・521・238 も相対差 ≤ 5e-5 で一致（490 は fast reaction のため libRoadRunner 側が非対応）。T2-SBM-01 は不要、T2-SBM-02 は xml2 方式で実装、書き出し（T2-SBM-04）と Test Suite（T2-SBM-05）は未着手。
+>
+> **2026-12-07 改訂（本人決定、完成の定義）:** 範囲は「単位検査つき QSP シミュレーションツール」。母集団推定は範囲外（README に明記）。完成条件：(1) 全 OS の CI が緑。(2) TMDD 1000 人の集団シミュレーションが 1 スレッドで mrgsolve の 1.5 倍以内、並列で mrgsolve より速い。(3) SBML Test Suite で対応ケースの失敗 0、非対応は理由付き。書き出しは往復の相対差 1e-10 以内。
+> 状況（同日）：(3) は T2-SBM-04（`write_model(format = "sbml")`、往復差は系列最大値の 1e-10 未満）と T2-SBM-05（`validation/sbml-test-suite`：合格 848、理由付き停止 924、対象外 50、失敗 1＝00978、同一時刻に同じイベントが複数回発火する場合）。(2) は未達：並列では 0.24 s 対 mrgsolve 0.36 s で達成。1 スレッドは同条件 15 回交互計測で中央値 2.46 倍（IQR 2.35–2.53）。時間の大半は CVODE 内部（ステップ数 602、式評価は小さい）で、ソルバー差し替えなしに 1.5 倍以内は困難。基準の見直しを本人に相談中。
 
 > 2026-10-08: ユーザー指示により、M1 の「4 OS CI 緑」が未確認（GitHub remote 未作成）のまま M2 に着手した（設計 07 §7.10 の順序規則からの明示的な例外）。CI 実行後に M1 側で失敗が出た場合は M2 より優先して修正する。
 
