@@ -410,8 +410,16 @@ qsp_sbml_apply <- function(node, ctx, env, where, unsupported, rec) {
         paste0("(log(", a[[1]], ") / log(", b, "))")
       }
     },
-    min = paste0("min(", paste(unlist(a), collapse = ", "), ")"),
-    max = paste0("max(", paste(unlist(a), collapse = ", "), ")"),
+    min = if (n == 1L) {
+      a[[1]]
+    } else {
+      paste0("min(", paste(unlist(a), collapse = ", "), ")")
+    },
+    max = if (n == 1L) {
+      a[[1]]
+    } else {
+      paste0("max(", paste(unlist(a), collapse = ", "), ")")
+    },
     eq = rel("=="),
     neq = rel("!="),
     gt = rel(">"),
@@ -505,6 +513,7 @@ qsp_sbml_parse <- function(path, units, unit_check = "report") {
   if (inherits(m, "xml_missing")) {
     qsp_sbml_abort("The SBML document has no model.")
   }
+  qsp_sbml_reject_unsupported(root, m)
   if (
     length(xml2::xml_find_all(root, "./model/listOfConstraints/constraint"))
   ) {
@@ -729,6 +738,9 @@ qsp_sbml_parse <- function(path, units, unit_check = "report") {
       if (length(ids) == 0L) {
         return("")
       }
+      # A species listed twice on one side: coefficients add up
+      st <- vapply(unique(ids), function(i) sum(st[ids == i]), 0)
+      ids <- unique(ids)
       paste(
         ifelse(st == 1, ids, paste(vapply(st, qsp_sbml_number, ""), ids)),
         collapse = " + "
@@ -872,9 +884,63 @@ qsp_sbml_parse <- function(path, units, unit_check = "report") {
         "0"
       } else {
         qsp_sbml_math(prio, ctx, character(), w)
-      }
+      },
+      # Level 2 events cannot fire at time 0 and are persistent.
+      trigger_initial_value = qsp_sbml_bool(tr, "initialValue", TRUE),
+      persistent = qsp_sbml_bool(tr, "persistent", TRUE),
+      use_values_from_trigger_time = qsp_sbml_bool(
+        e,
+        "useValuesFromTriggerTime",
+        TRUE
+      )
     )
   }
+  # A reaction ID used in math stands for the reaction rate (SBML): the
+  # rate becomes a parameter set by an assignment rule, and the reaction
+  # (renamed <id>_reaction) uses it.
+  exprs <- c(
+    vapply(rules, `[[`, "", "expression"),
+    vapply(inits, `[[`, "", "expression"),
+    unlist(lapply(events, function(e) {
+      c(e$trigger, e$assignments, e$delay, e$priority)
+    })),
+    vapply(rx, `[[`, "", "rate")
+  )
+  used <- unique(unlist(lapply(exprs, function(x) all.names(str2lang(x)))))
+  for (rid in intersect(names(rx), used)) {
+    new_id <- paste0(rid, "_reaction")
+    while (new_id %in% c(names(par), names(sp), names(comp), names(rx))) {
+      new_id <- paste0(new_id, "_")
+    }
+    par[[rid]] <- list(
+      id = rid,
+      label = rx[[rid]]$label,
+      value = 0,
+      unit = NA_character_,
+      constant = FALSE
+    )
+    rules[[length(rules) + 1L]] <- list(
+      kind = "assignmentRule",
+      variable = rid,
+      expression = rx[[rid]]$rate
+    )
+    r <- rx[[rid]]
+    r$id <- new_id
+    r$rate <- rid
+    rx[[rid]] <- NULL
+    rx[[new_id]] <- r
+    note(
+      "reaction",
+      rid,
+      "renamed",
+      sprintf(
+        "'%s' is used as its rate in expressions; reaction renamed '%s'",
+        rid,
+        new_id
+      )
+    )
+  }
+  d$reactions <- rx
   d$parameters <- par
   d$rules <- rules
   d$initial_assignments <- inits
@@ -1283,6 +1349,10 @@ qsp_read_sbml <- function(
       sprintf("event '%s'", e$id),
       add_event(model, e$id, e$trigger, asg, delay = delay, priority = prio)
     )
+    model$events[[e$id]]$trigger_initial_value <- e$trigger_initial_value
+    model$events[[e$id]]$persistent <- e$persistent
+    model$events[[e$id]]$use_values_from_trigger_time <-
+      e$use_values_from_trigger_time
   }
   report <- d$report
   for (id in names(d$inferred_units)) {
@@ -1346,4 +1416,94 @@ set_unit_check <- function(model, mode = c("strict", "report")) {
   mode <- match.arg(mode)
   model$metadata$unit_check <- mode
   model
+}
+
+# Constructs that would change the numbers if ignored are errors, never
+# silently dropped.
+qsp_sbml_reject_unsupported <- function(root, m) {
+  attrs <- xml2::xml_attrs(root)
+  # Core SBML has no 'required' attribute: any is a package flag
+  # (namespace prefixes may have been stripped).
+  req <- attrs[grepl("(^|:)required$", names(attrs))]
+  req <- req[tolower(req) == "true"]
+  if (length(req)) {
+    pkg <- sub(":?required$", "", names(req)[[1]])
+    qsp_sbml_abort(sprintf(
+      "An SBML package%s is required by this file but not supported.",
+      if (nzchar(pkg)) paste0(" ('", pkg, "')") else ""
+    ))
+  }
+  if (!is.na(qsp_sbml_attr(m, "conversionFactor"))) {
+    qsp_sbml_abort("Conversion factors are not supported.")
+  }
+  for (s in qsp_sbml_children(m, "./listOfSpecies/species")) {
+    if (!is.na(qsp_sbml_attr(s, "conversionFactor"))) {
+      qsp_sbml_abort(
+        sprintf(
+          "Species '%s' has a conversion factor, which is not supported.",
+          qsp_sbml_attr(s, "id")
+        ),
+        qsp_sbml_attr(s, "id")
+      )
+    }
+  }
+  # Variable stoichiometry: a speciesReference id assigned by a rule,
+  # initial assignment or event (Level 3).
+  ref_ids <- unlist(lapply(
+    qsp_sbml_children(
+      m,
+      "./listOfReactions/reaction/*/speciesReference"
+    ),
+    qsp_sbml_attr,
+    "id"
+  ))
+  ref_ids <- ref_ids[!is.na(ref_ids)]
+  for (r in qsp_sbml_children(m, "./listOfReactions/reaction")) {
+    if (identical(tolower(qsp_sbml_attr(r, "fast", "false")), "true")) {
+      rid <- qsp_sbml_attr(r, "id")
+      qsp_sbml_abort(
+        sprintf(
+          "Reaction '%s' is a fast reaction, which is not supported.",
+          rid
+        ),
+        rid
+      )
+    }
+  }
+  if (length(ref_ids)) {
+    targets <- c(
+      vapply(
+        qsp_sbml_children(m, "./listOfRules/*"),
+        qsp_sbml_attr,
+        "",
+        "variable"
+      ),
+      vapply(
+        qsp_sbml_children(m, "./listOfInitialAssignments/initialAssignment"),
+        qsp_sbml_attr,
+        "",
+        "symbol"
+      ),
+      vapply(
+        qsp_sbml_children(
+          m,
+          "./listOfEvents/event/listOfEventAssignments/eventAssignment"
+        ),
+        qsp_sbml_attr,
+        "",
+        "variable"
+      )
+    )
+    hit <- intersect(ref_ids, targets)
+    if (length(hit)) {
+      qsp_sbml_abort(
+        sprintf(
+          "Stoichiometry '%s' is set by a rule or event (variable stoichiometry), which is not supported.",
+          hit[[1]]
+        ),
+        hit[[1]]
+      )
+    }
+  }
+  invisible(TRUE)
 }

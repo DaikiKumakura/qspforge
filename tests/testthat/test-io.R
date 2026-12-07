@@ -133,10 +133,6 @@ test_that("write_model validates arguments and the model", {
     write_model(m, sub("\\.qsp\\.json$", ".json", path)),
     class = "qspforge_io_error"
   )
-  expect_error(
-    write_model(m, path, format = "sbml"),
-    class = "qspforge_backend_error"
-  )
   expect_error(write_model(m, path, format = "rds"), class = "qspforge_error")
   write_model(m, path)
   expect_error(write_model(m, path), class = "qspforge_io_error")

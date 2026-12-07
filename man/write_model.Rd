@@ -9,10 +9,13 @@ write_model(model, path, format = "qsp_json", overwrite = FALSE)
 \arguments{
 \item{model}{A \code{qsp_model}.}
 
-\item{path}{File path ending in \code{.qsp.json}.}
+\item{path}{File path ending in \code{.qsp.json} (any path for SBML).}
 
-\item{format}{\code{"qsp_json"} (default). \code{"sbml"} is planned for a later
-release.}
+\item{format}{\code{"qsp_json"} (default) or \code{"sbml"}: SBML Level 3 Version 2
+core. Species are written as amounts and all values in one coherent
+unit system, because SBML simulators do not convert units. The file is
+read back and simulated against \code{model} before it is written; a
+mismatch is an error (needs the xml2 package).}
 
 \item{overwrite}{If \code{FALSE} (default), an existing file is an error.}
 }

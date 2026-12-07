@@ -326,3 +326,64 @@ test_that("a BioModels TMDD model matches libRoadRunner", {
     expect_lt(max(abs(r[[v]] - ref[[v]]) / scale), 1e-6)
   }
 })
+
+round_trip_diff <- function(m, outs, times = 0:24) {
+  f <- withr::local_tempfile(fileext = ".xml")
+  write_model(m, f, format = "sbml")
+  b <- read_model(f, format = "sbml")
+  a1 <- simulate(m, times = times, outputs = outs, rtol = 1e-12, atol = 1e-14)
+  b1 <- simulate(b, times = times, outputs = outs, rtol = 1e-12, atol = 1e-14)
+  max(vapply(
+    outs,
+    function(o) {
+      x <- as.numeric(a1$values[, o])
+      y <- as.numeric(b1$values[, o])
+      max(abs(x - y)) / max(abs(x), 1e-300)
+    },
+    0
+  ))
+}
+
+test_that("SBML export round-trips within 1e-10 (mixed units, ODE, event)", {
+  pk <- qsp_model("PK", time_unit = "h") |>
+    add_compartment("central", 3, "L") |>
+    add_species("Drug", "central", 10, "mg/L") |>
+    add_parameter("CL", 5, "L/h") |>
+    add_ode("Drug", "-CL / central * Drug", basis = "concentration")
+  expect_lt(round_trip_diff(pk, "amount(Drug)"), 1e-10)
+  mixed <- qsp_model("mixed", time_unit = "h") |>
+    add_compartment("c", 500, "mL") |>
+    add_species("A", "c", 2, "umol/L") |>
+    add_species("B", "c", 0, "umol/L") |>
+    add_parameter("k", 0.05, "1/min") |>
+    add_reaction(
+      "conv",
+      "A <-> B",
+      forward_rate = "k * A",
+      reverse_rate = "k / 2 * B"
+    ) |>
+    add_event("e", "time >= 5", c(A = "A * 2"))
+  expect_lt(round_trip_diff(mixed, c("amount(A)", "amount(B)")), 1e-10)
+  path <- system.file(
+    "extdata",
+    "sbml",
+    "BIOMD0000000765.xml",
+    package = "qspforge"
+  )
+  m <- read_model(path, format = "sbml")
+  expect_lt(
+    round_trip_diff(m, c("amount(C)", "amount(R)", "amount(RC)")),
+    1e-10
+  )
+})
+
+test_that("the exported file is SBML Level 3 Version 2 with amounts", {
+  m <- tmdd_model(amount_unit = "nmol")
+  f <- withr::local_tempfile(fileext = ".xml")
+  write_model(m, f, format = "sbml")
+  doc <- xml2::xml_ns_strip(xml2::read_xml(f))
+  expect_identical(xml2::xml_attr(doc, "level"), "3")
+  expect_identical(xml2::xml_attr(doc, "version"), "2")
+  sp <- xml2::xml_find_all(doc, "//species")
+  expect_true(all(xml2::xml_attr(sp, "hasOnlySubstanceUnits") == "true"))
+})
