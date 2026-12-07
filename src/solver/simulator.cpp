@@ -59,6 +59,9 @@ int cv_rhs(sunrealtype t, N_Vector y, N_Vector ydot, void* user_data) {
     }
     out[i] = v;
   }
+  // A model without ODE states is solved with one constant placeholder
+  // state, because SUNDIALS needs a vector of length >= 1.
+  for (sunindextype i = c->n_y; i < NV_LENGTH_S(ydot); ++i) out[i] = 0.0;
   return 0;
 }
 
@@ -234,8 +237,12 @@ class CvodeStepper : public Stepper {
                bool bdf, double rtol, double atol)
       : ctx_(ctx), model_(m), data_(data), bdf_(bdf), rtol_(rtol),
         atol_(atol) {
-    y_.reset(N_VNew_Serial(m.n_y(), ctx));
-    tmp_.reset(N_VNew_Serial(m.n_y(), ctx));
+    // At least one entry: a model without ODE states gets a constant
+    // placeholder state (see cv_rhs).
+    n_ = std::max(1, m.n_y());
+    y_.reset(N_VNew_Serial(n_, ctx));
+    tmp_.reset(N_VNew_Serial(n_, ctx));
+    N_VConst(0.0, y_.get());
     if (!y_ || !tmp_) throw Error(ErrorKind::kSolver, "N_VNew_Serial failed.");
   }
   ~CvodeStepper() override {
@@ -256,7 +263,7 @@ class CvodeStepper : public Stepper {
       // and the analytic Jacobian. For Adams this needs fewer right-hand-side
       // evaluations than fixed-point iteration and is faster on small
       // models (docs/session-log.md 7.1b).
-      A_.reset(SUNDenseMatrix(model_.n_y(), model_.n_y(), ctx_));
+      A_.reset(SUNDenseMatrix(n_, n_, ctx_));
       LS_.reset(SUNLinSol_Dense(y_.get(), A_.get(), ctx_));
       if (!A_ || !LS_) throw Error(ErrorKind::kSolver, "Dense solver setup failed.");
       check(CVodeSetLinearSolver(mem_, LS_.get(), A_.get()),
@@ -330,6 +337,7 @@ class CvodeStepper : public Stepper {
   const CompiledModel& model_;
   CallbackData& data_;
   bool bdf_;
+  sunindextype n_ = 1;
   double rtol_, atol_;
   void* mem_ = nullptr;
   VectorPtr y_, tmp_;

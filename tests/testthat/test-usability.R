@@ -62,3 +62,14 @@ test_that("a population result prints", {
   r <- simulate(pop, dose = dose("Drug", 100, "mg"), times = c(1, 4))
   expect_output(print(r), "3 subjects")
 })
+
+test_that("a model without ODE states simulates (SBML test suite 00029)", {
+  m <- qsp_model("rules only", "h") |>
+    add_compartment("c", 1, "L") |>
+    add_parameter("k", 2, "1/h") |>
+    add_parameter("S0", 7, "mol/L") |>
+    add_species("S", "c", 0, "mol/L") |>
+    add_rule("S", "S0 * exp(-k * time)", type = "assignment")
+  r <- as.data.frame(simulate(m, times = c(0, 1, 2)))
+  expect_equal(as.numeric(r$S), 7 * exp(-2 * c(0, 1, 2)), tolerance = 1e-12)
+})

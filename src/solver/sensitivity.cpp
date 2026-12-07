@@ -243,6 +243,12 @@ SensitivityResult sensitivity_model(const CompiledModel& m, const RunInputs& run
   SUNContext_ClearErrHandlers(ctx);
   SUNContext_PushErrHandler(ctx, error_handler, &d);
 
+  if (n == 0) {
+    throw Error(ErrorKind::kSolver,
+                "Local sensitivity needs at least one ODE state; this model "
+                "has none.",
+                "solver", "");
+  }
   const sunindextype N = static_cast<sunindextype>(n) * (K + 1);
   std::unique_ptr<_generic_N_Vector, Deleters::Vec> x(N_VNew_Serial(N, ctx));
   if (!x) throw Error(ErrorKind::kSolver, "N_VNew_Serial failed.");
