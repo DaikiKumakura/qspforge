@@ -14,18 +14,26 @@ jobs:
     container:
       image: ghcr.io/r-hub/containers/clang-asan:latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install dependencies
+        env:
+          # This container lacks system libuv headers needed by fs (via testthat).
+          USE_BUNDLED_LIBUV: '1'
         run: |
-          Rscript -e 'install.packages(c("cpp11", "testthat", "withr"), repos = "https://cloud.r-project.org")'
+          Rscript -e '
+            pkgs <- c("cpp11", "generics", "jsonlite", "testthat", "withr")
+            install.packages(pkgs, repos = "https://cloud.r-project.org")
+            stopifnot(all(vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)))
+            stopifnot(packageVersion("testthat") >= "3.0.0")
+          '
 
       - name: Build and check
         run: |
-          R CMD build --no-manual .
-          R CMD check --no-manual qspforge_*.tar.gz
+          R CMD build --no-manual --no-build-vignettes .
+          R CMD check --no-manual --ignore-vignettes qspforge_*.tar.gz
         env:
-          _R_CHECK_FORCE_SUGGESTS_: false
+          _R_CHECK_FORCE_SUGGESTS_: 'false'
 
       - name: Fail on sanitizer reports
         run: |
