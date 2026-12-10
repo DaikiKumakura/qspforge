@@ -16,6 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Install CMake for bundled libuv
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends cmake
+
       - name: Install dependencies
         env:
           # This container lacks system libuv headers needed by fs (via testthat).
